@@ -32,6 +32,8 @@ py -3.13 -m venv .venv
 .venv\Scripts\python.exe -m ruff check .
 ```
 
+GitHub runs the same checks on every push (`.github/workflows/checks.yml`): the tests, ruff, a check for missing migrations, and schema generation. Each pull request shows the result.
+
 ## Run
 
 ```powershell
@@ -52,6 +54,7 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 
 - Settings are for local development only. The secret key is random on each start unless `DJANGO_SECRET_KEY` is set.
 - The git rules in `.claude/settings.json` apply only to Claude Code. They do not protect `main` on GitHub.
+- The GitHub checks report a result but do not block a merge: `main` has no branch protection.
 
 ## Project documents
 
