@@ -135,3 +135,47 @@ Every project has this set of documents. Create each one when it is first needed
 - Anything that departed from the plan during the build, with the reason.
 
 The spec and plan are records, not approval gates. The agent drafts the spec from the user's request, records every gap it fills as a decision (section 2), asks only the questions that section 1 allows, and then builds.
+
+# Project: Job Release Gate
+
+A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. These sections add to the universal rules above.
+
+## P1. Overrides
+
+- **Git (replaces section 3's confirmation rule, and the matching lines in section 9):** work on a `slice-*` branch. Commit and push there without asking, staging files by name, then show the commit message and file list in the reply. Never commit or push to `main`, and never force-push. Never merge a pull request; Graham squash-merges them. Do not change git config.
+- Graham writes `docs/domain_primer.md` and the seed-data specification. Do not create or edit them.
+- No front end before Slice 5.
+
+## P2. Values from standards
+
+**You must ask Graham for any value that comes from a standard (default ratings, envelope limits).** Never supply one from memory, a web page, or inference, including in tests, fixtures, and examples.
+
+## P3. Commands
+
+Run from the project root in PowerShell, with the project's own interpreter.
+
+| Task | Command |
+|------|---------|
+| Install | `.venv\Scripts\python.exe -m pip install -r requirements.txt` |
+| Test | `.venv\Scripts\python.exe -m pytest` |
+| Lint | `.venv\Scripts\python.exe -m ruff check .` |
+| Generate schema | `.venv\Scripts\python.exe manage.py spectacular --validate --fail-on-warn --file openapi.yaml` |
+| Update lock file | Edit `requirements.in`, install it, then `.venv\Scripts\python.exe -m pip freeze > requirements.txt` |
+
+## P4. Conventions
+
+- `config/` holds Django settings and URLs. Tests live in `tests/`.
+- `openapi.yaml` is generated. Regenerate it with every API change; never edit it by hand.
+- All data is synthetic, and is labeled that way wherever it appears.
+- Use the glossary terms in code, comments, and screen text.
+
+## P5. Glossary
+
+- **Release (job release):** Release means clearing a customer manufacturing order to start production on the shop floor. It is not a software release or shipping a consumer device. The tool never ships, deploys, or publishes anything.
+- **SCCR (short-circuit current rating):** the highest fault current a component or assembly can safely withstand at a stated voltage.
+- **Interrupting rating:** the highest fault current an overcurrent protective device can safely break at a stated voltage. It describes the device, not the whole assembly.
+- **Overcurrent protective device:** a fuse or circuit breaker that opens a circuit when the current is too high.
+- **ECO (engineering change order):** the approved record that changes a design and moves it to a new revision.
+- **Bill of materials:** the list of parts and quantities needed to build a job, at a given revision.
+- **Routing:** the ordered production steps for a job, with the work center and time for each.
+- **Listed vs recognized:** a UL Listed product is evaluated for use on its own. A UL Recognized component is evaluated only for use inside other equipment, under stated conditions.
