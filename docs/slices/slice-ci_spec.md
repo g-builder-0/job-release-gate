@@ -1,6 +1,6 @@
 # Slice CI spec: run the checks on GitHub
 
-**Status:** In progress
+**Status:** Done
 
 ## Goal
 

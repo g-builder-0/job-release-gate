@@ -22,3 +22,4 @@ The cases are checked by reading the GitHub Actions runs (`gh run list`, `gh run
 ## Departures from the plan
 
 - The first run failed at Python setup: 3.13.1 has no build for `ubuntu-latest` (Ubuntu 26.04). The runner is now pinned to `ubuntu-24.04` (D-023).
+- Cases 2 and 3 were checked with a temporary file, `tests/test_ci_break.py`, pushed first with an unused import (the run failed at Lint) and then with a failing assertion (the run failed at Test), then deleted.
