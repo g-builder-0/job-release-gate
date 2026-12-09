@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    # Pinned: Python 3.13.1 has no build for newer Ubuntu runner images.
+    runs-on: ubuntu-24.04
     steps:
       # Actions are pinned to full commit SHAs; the comment gives the release tag.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

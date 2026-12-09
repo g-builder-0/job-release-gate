@@ -1,6 +1,6 @@
 # Slice CI plan: run the checks on GitHub
 
-Spec: `slice-ci_spec.md`. Decisions relied on: D-001, D-022.
+Spec: `slice-ci_spec.md`. Decisions relied on: D-001, D-022, D-023.
 
 ## Steps
 
@@ -21,4 +21,4 @@ The cases are checked by reading the GitHub Actions runs (`gh run list`, `gh run
 
 ## Departures from the plan
 
-None yet.
+- The first run failed at Python setup: 3.13.1 has no build for `ubuntu-latest` (Ubuntu 26.04). The runner is now pinned to `ubuntu-24.04` (D-023).
