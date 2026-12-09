@@ -145,6 +145,7 @@ A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. Thes
 - **Git (replaces section 3's confirmation rule, and the matching lines in section 9):** work on a `slice-*` branch. Commit and push there without asking, staging files by name, then show the commit message and file list in the reply. Never commit or push to `main`, and never force-push. Never merge a pull request; Graham squash-merges them. Do not change git config.
 - Graham writes `docs/domain_primer.md` and the seed-data specification. Do not create or edit them.
 - No front end before Slice 5.
+- Slice reports: give one comprehensive but concise explanation of at most 150 words (hard ceiling 200). Cover what was built and why, anything that changed behavior beyond the spec, and anything that needs my decision. I will ask follow-up questions on any part that is unclear, so do not pre-explain concepts. The commit message, the decision rows and the file list are not counted and may be as long as they need to be.
 
 ## P2. Values from standards
 
