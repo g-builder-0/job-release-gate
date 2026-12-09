@@ -28,8 +28,8 @@ Spec: [slice-0_spec.md](slice-0_spec.md)
 
 ## Decisions relied on
 
-D-001 to D-009 in [decisions.md](../decisions.md).
+D-001 to D-010 in [decisions.md](../decisions.md).
 
 ## Departures from the plan
 
-None.
+Added `.gitattributes` (D-010) after the fresh clone showed `openapi.yaml` as modified when it had not changed.
