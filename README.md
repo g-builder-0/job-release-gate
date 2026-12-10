@@ -32,6 +32,8 @@ py -3.13 -m venv .venv
 .venv\Scripts\python.exe -m ruff check .
 ```
 
+GitHub runs the same checks on every push (`.github/workflows/checks.yml`): the tests, ruff, a check for missing migrations, and schema generation. Each pull request shows the result.
+
 ## Run
 
 ```powershell
@@ -80,6 +82,7 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 - Assembly family rating envelopes are empty, and no default ratings exist. Those values come from the standards and will be entered by Graham.
 - A row that refers to a record rejected earlier in the same load is rejected too, so one bad job can reject its revisions, bill of materials lines, and routing steps.
 - Importing never deletes: a record missing from a later file stays in the database.
+- The GitHub checks report a result but do not block a merge: `main` has no branch protection.
 
 ## Project documents
 
