@@ -36,7 +36,7 @@ For every job, work out whether the parts on its bill of materials can be covere
 
 ## Worked examples
 
-All use the evaluation date Monday 2027-01-04 and 8 shop hours per day. The calendar: Jan 4 Mon, 5 Tue, 6 Wed, 7 Thu, 8 Fri, 9 Sat, 10 Sun, 11 Mon, 12 Tue, 13 Wed, 14 Thu, 15 Fri, 16 Sat, 17 Sun, 18 Mon, 19 Tue, 20 Wed. Rules come from Graham's answers (D-024 to D-028); the arithmetic is shown so each expected value can be checked.
+All use the evaluation date Monday 2027-01-04 and 8 shop hours per day. The calendar: Jan 4 Mon, 5 Tue, 6 Wed, 7 Thu, 8 Fri, 9 Sat, 10 Sun, 11 Mon, 12 Tue, 13 Wed, 14 Thu, 15 Fri, 16 Sat, 17 Sun, 18 Mon, 19 Tue, 20 Wed. Rules come from Graham's answers (D-024 to D-028); the arithmetic is shown so each expected value can be checked. Graham checked the expected values of examples A to G on 2026-12-10.
 
 **A. In stock, ships on the promised day.** J-10, priority 1, promised Thu 2027-01-07. Needs P-100 × 1. Stock P-100 = 5. Routing 20 h.
 - Line covered from stock on Mon Jan 4. Start Mon Jan 4.
