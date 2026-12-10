@@ -1,0 +1,285 @@
+"""Supply coverage and dates (Slice 2). All data is synthetic.
+
+Allocates stock, open purchase-order lines and pending receipts to every job's bill of materials
+lines in allocation order, then works out each job's start and ship dates in working days.
+The rules are numbered in docs/slices/slice-2_spec.md; decisions D-024 to D-035.
+"""
+
+import datetime
+import math
+from collections import defaultdict
+from dataclasses import dataclass, field
+from decimal import Decimal
+from typing import NamedTuple
+
+from django.conf import settings
+from django.db.models import Prefetch
+
+from shop.models import BomLine, Component, Job, PurchaseOrderLine, Receipt, RoutingStep, Stock
+
+ZERO = Decimal(0)
+
+
+class Status:
+    ON_TIME = "on_time"
+    AT_RISK = "at_risk"
+    NEEDS_REVIEW = "needs_review"
+    SHORT = "short"
+
+
+class LineStatus:
+    COVERED = "covered"
+    NEEDS_REVIEW = "needs_review"
+    SHORT = "short"
+
+
+class SourceKind:
+    STOCK = "stock"
+    PURCHASE_ORDER = "purchase_order"
+    PENDING_RECEIPT = "pending_receipt"
+
+
+@dataclass(frozen=True)
+class Source:
+    kind: str
+    reference: str | None
+    quantity: Decimal
+    date: datetime.date | None
+
+
+@dataclass
+class LineCoverage:
+    line_number: int
+    part: str
+    quantity: Decimal
+    sources: list[Source] = field(default_factory=list)
+    short_quantity: Decimal = ZERO
+    status: str = LineStatus.COVERED
+    covered_date: datetime.date | None = None
+    reasons: list[str] = field(default_factory=list)
+
+
+@dataclass
+class JobCoverage:
+    job_number: str
+    priority: int
+    promised_ship_date: datetime.date
+    status: str
+    start_date: datetime.date | None
+    production_days: int | None
+    ship_date: datetime.date | None
+    lines: list[LineCoverage]
+    reasons: list[str]
+
+
+class ShortJob(NamedTuple):
+    job_number: str
+    short_quantity: Decimal
+
+
+@dataclass
+class Shortage:
+    part: str
+    total_short: Decimal
+    lead_time_days: int
+    most_urgent_priority: int
+    jobs: list[ShortJob]
+
+
+class UnknownJob(LookupError):
+    pass
+
+
+def _plain(quantity):
+    """2.000 -> 2, 2.500 -> 2.5, for messages."""
+    return f"{quantity.normalize():f}"
+
+
+def is_working_day(date):
+    return date.weekday() < 5  # Monday to Friday; no holidays (D-026)
+
+
+def next_working_day(date):
+    while not is_working_day(date):
+        date += datetime.timedelta(days=1)
+    return date
+
+
+def add_working_days(start, days):
+    date = start
+    for _ in range(days):
+        date = next_working_day(date + datetime.timedelta(days=1))
+    return date
+
+
+def production_days(total_hours):
+    return math.ceil(total_hours / Decimal(settings.SHOP_HOURS_PER_DAY))
+
+
+class _Supply:
+    """What is left to claim per part: stock, PO lines, then pending receipts (D-025, D-029)."""
+
+    def __init__(self):
+        self.stock = {s.part_id: s.quantity_on_hand for s in Stock.objects.all()}
+        self.po_lines = defaultdict(list)
+        for line in PurchaseOrderLine.objects.filter(quantity_open__gt=0).order_by(
+            "promise_date", "po_number", "line_number"
+        ):
+            self.po_lines[line.part_id].append([line, line.quantity_open])
+        self.pending = defaultdict(list)
+        pending = Receipt.objects.filter(verification=Receipt.Verification.PENDING)
+        for receipt in pending.select_related("po_line").order_by(
+            "received_date", "receipt_number"
+        ):
+            self.pending[receipt.po_line.part_id].append([receipt, receipt.quantity])
+
+    def claim(self, bom_line, as_of):
+        coverage = LineCoverage(
+            line_number=bom_line.line_number,
+            part=bom_line.part.part_number,
+            quantity=bom_line.quantity,
+        )
+        needed = bom_line.quantity
+        part_id = bom_line.part_id
+
+        taken = min(needed, self.stock.get(part_id, ZERO))
+        if taken > 0:
+            self.stock[part_id] -= taken
+            needed -= taken
+            coverage.sources.append(Source(SourceKind.STOCK, None, taken, as_of))
+
+        for entry in self.po_lines[part_id]:
+            if needed <= 0:
+                break
+            po_line, left = entry
+            taken = min(needed, left)
+            if taken <= 0:
+                continue
+            entry[1] -= taken
+            needed -= taken
+            reference = f"{po_line.po_number} line {po_line.line_number}"
+            coverage.sources.append(
+                Source(SourceKind.PURCHASE_ORDER, reference, taken, po_line.promise_date)
+            )
+            if po_line.promise_date < as_of:
+                coverage.reasons.append(
+                    f"{reference} was promised for {po_line.promise_date.isoformat()}, "
+                    "which has passed. Confirm a new date with the supplier."
+                )
+
+        for entry in self.pending[part_id]:
+            if needed <= 0:
+                break
+            receipt, left = entry
+            taken = min(needed, left)
+            if taken <= 0:
+                continue
+            entry[1] -= taken
+            needed -= taken
+            coverage.sources.append(
+                Source(SourceKind.PENDING_RECEIPT, receipt.receipt_number, taken, None)
+            )
+            coverage.reasons.append(
+                f"Needs {_plain(taken)} from receipt {receipt.receipt_number}, "
+                "which is still waiting on verification."
+            )
+
+        if needed > 0:
+            coverage.short_quantity = needed
+            coverage.status = LineStatus.SHORT
+            coverage.reasons.append(f"Short {_plain(needed)} of {coverage.part}.")
+        elif coverage.reasons:
+            coverage.status = LineStatus.NEEDS_REVIEW
+        else:
+            coverage.covered_date = max(source.date for source in coverage.sources)
+        return coverage
+
+
+def _jobs():
+    return Job.objects.order_by("priority", "promised_ship_date", "job_number").prefetch_related(
+        Prefetch(
+            "bomline_set",
+            queryset=BomLine.objects.select_related("part").order_by("line_number"),
+        ),
+        Prefetch("routingstep_set", queryset=RoutingStep.objects.order_by("sequence")),
+    )
+
+
+def _cover(job, supply, as_of):
+    bom = [line for line in job.bomline_set.all() if line.revision == job.revision]
+    routing = [step for step in job.routingstep_set.all() if step.revision == job.revision]
+    lines = [supply.claim(line, as_of) for line in bom]
+
+    reasons = []
+    if not bom:
+        reasons.append(f"No bill of materials lines at revision {job.revision}.")
+    if not routing:
+        reasons.append(f"No routing at revision {job.revision}.")
+    days = production_days(sum(step.hours for step in routing)) if routing else None
+
+    start = ship = None
+    statuses = {line.status for line in lines}
+    if LineStatus.SHORT in statuses:
+        status = Status.SHORT
+    elif reasons or LineStatus.NEEDS_REVIEW in statuses:
+        status = Status.NEEDS_REVIEW
+    else:
+        start = next_working_day(max(line.covered_date for line in lines))
+        ship = add_working_days(start, days)
+        status = Status.AT_RISK if ship > job.promised_ship_date else Status.ON_TIME
+
+    return JobCoverage(
+        job_number=job.job_number,
+        priority=job.priority,
+        promised_ship_date=job.promised_ship_date,
+        status=status,
+        start_date=start,
+        production_days=days,
+        ship_date=ship,
+        lines=lines,
+        reasons=reasons,
+    )
+
+
+def evaluate(as_of):
+    """Every job's coverage, in allocation order (D-025)."""
+    supply = _Supply()
+    return [_cover(job, supply, as_of) for job in _jobs()]
+
+
+def job_coverage(job_number, as_of):
+    """One job's coverage. Every job ahead of it claims first, so the whole order is evaluated."""
+    for result in evaluate(as_of):
+        if result.job_number == job_number:
+            return result
+    raise UnknownJob(job_number)
+
+
+def shortages(as_of):
+    """One entry per part with uncovered quantity, most urgent first (D-033, D-034)."""
+    lead_times = {}
+    by_part = defaultdict(dict)
+    priorities = defaultdict(list)
+    for job in evaluate(as_of):
+        for line in job.lines:
+            if line.short_quantity > 0:
+                per_job = by_part[line.part]
+                per_job[job.job_number] = per_job.get(job.job_number, ZERO) + line.short_quantity
+                priorities[line.part].append(job.priority)
+    if by_part:
+        lead_times = dict(
+            Component.objects.filter(part_number__in=by_part).values_list(
+                "part_number", "lead_time_days"
+            )
+        )
+    result = [
+        Shortage(
+            part=part,
+            total_short=sum(per_job.values(), ZERO),
+            lead_time_days=lead_times[part],
+            most_urgent_priority=min(priorities[part]),
+            jobs=[ShortJob(*item) for item in per_job.items()],
+        )
+        for part, per_job in by_part.items()
+    ]
+    return sorted(result, key=lambda s: (s.most_urgent_priority, s.part))

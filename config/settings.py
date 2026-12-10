@@ -57,6 +57,9 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
+# Production hours the shop works per working day (Monday to Friday). Graham's value (D-027).
+SHOP_HOURS_PER_DAY = 8
+
 # Same wording as README.md and the CLAUDE.md glossary; a test keeps them in step.
 RELEASE_DEFINITION = (
     "Release means clearing a customer manufacturing order to start production on the shop "

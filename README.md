@@ -6,7 +6,7 @@ Release means clearing a customer manufacturing order to start production on the
 
 ## What this is
 
-A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. So far it stores ERP-shaped records (components, assembly families, jobs, revisions, bills of materials, routings, stock, purchase-order lines, receipts, and approved alternates) and loads them from CSV or JSON files. There are no readiness rules or screens yet.
+A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. So far it stores ERP-shaped records (components, assembly families, jobs, revisions, bills of materials, routings, stock, purchase-order lines, receipts, and approved alternates) and loads them from CSV or JSON files. It works out whether each job's parts can be covered, from what, and by when, and from that the job's earliest ship date. There are no compliance rules or screens yet.
 
 **All data is synthetic.** Any jobs, parts, customers, and ratings in this project are invented. No real ERP or other outside service is called.
 
@@ -46,7 +46,7 @@ Create the database first:
 .venv\Scripts\python.exe manage.py migrate
 ```
 
-The only endpoint so far is the OpenAPI schema, at http://127.0.0.1:8000/api/schema/.
+The OpenAPI schema is at http://127.0.0.1:8000/api/schema/. The other endpoints need a signed-in user.
 
 ## Import ERP-shaped records
 
@@ -66,6 +66,14 @@ To load a whole folder, with files named `<entity>.csv` or `<entity>.json`:
 
 Both commands print a count per entity and exit with an error if any row was rejected.
 
+## Supply coverage
+
+For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promise date, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt or an overdue purchase order, or has no bill of materials or routing), or `short`. Dates count working days, Monday to Friday, at `SHOP_HOURS_PER_DAY` (8) hours a day. The rules and worked examples are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
+
+- `GET /api/coverage/?as_of=...`: every job, in allocation order, line by line with the source of each part.
+- `GET /api/jobs/<job_number>/coverage/?as_of=...`: one job.
+- `GET /api/shortages/?as_of=...`: the buyer's shortage list, one entry per part, most urgent first.
+
 ## Regenerate the OpenAPI schema
 
 Run this after any API change and commit the result. A test fails if `openapi.yaml` is out of date.
@@ -83,6 +91,10 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 - A row that refers to a record rejected earlier in the same load is rejected too, so one bad job can reject its revisions, bill of materials lines, and routing steps.
 - Importing never deletes: a record missing from a later file stays in the database.
 - The GitHub checks report a result but do not block a merge: `main` has no branch protection.
+- Coverage is worked out on each request and not stored, and every request evaluates all jobs.
+- Every stored job competes for parts; there is no job status yet to leave out finished or cancelled jobs.
+- The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
+- A part with no supply gets no date. Its lead time is shown but not used to forecast one.
 
 ## Project documents
 
