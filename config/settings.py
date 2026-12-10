@@ -18,6 +18,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "rest_framework",
     "drf_spectacular",
+    "accounts",
+    "shop",
 ]
 
 MIDDLEWARE = [
@@ -45,6 +47,7 @@ DATABASES = {
     }
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+AUTH_USER_MODEL = "accounts.User"
 
 TIME_ZONE = "UTC"
 USE_TZ = True
