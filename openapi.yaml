@@ -6,9 +6,58 @@ info:
     on the shop floor. It is not a software release or shipping a consumer device.
     The tool never ships, deploys, or publishes anything. All data is synthetic.
 paths:
+  /api/coverage/:
+    get:
+      operationId: coverage_retrieve
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      tags:
+      - coverage
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllCoverageResponse'
+          description: ''
+  /api/jobs/{job_number}/coverage/:
+    get:
+      operationId: jobs_coverage_retrieve
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      - in: path
+        name: job_number
+        schema:
+          type: string
+        required: true
+      tags:
+      - jobs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobCoverageResponse'
+          description: ''
   /api/schema/:
     get:
-      operationId: api_schema_retrieve
+      operationId: schema_retrieve
       description: |-
         OpenApi3 schema for this API. Format can be selected via content negotiation.
 
@@ -127,7 +176,7 @@ paths:
           - zh-hans
           - zh-hant
       tags:
-      - api
+      - schema
       security:
       - cookieAuth: []
       - basicAuth: []
@@ -152,7 +201,236 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/shortages/:
+    get:
+      operationId: shortages_retrieve
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      tags:
+      - shortages
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShortagesResponse'
+          description: ''
 components:
+  schemas:
+    AllCoverageResponse:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobCoverage'
+      required:
+      - as_of
+      - jobs
+    JobCoverage:
+      type: object
+      properties:
+        job_number:
+          type: string
+        priority:
+          type: integer
+        promised_ship_date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/JobCoverageStatusEnum'
+        start_date:
+          type: string
+          format: date
+          nullable: true
+        production_days:
+          type: integer
+          nullable: true
+        ship_date:
+          type: string
+          format: date
+          nullable: true
+        reasons:
+          type: array
+          items:
+            type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+      required:
+      - job_number
+      - lines
+      - priority
+      - production_days
+      - promised_ship_date
+      - reasons
+      - ship_date
+      - start_date
+      - status
+    JobCoverageResponse:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date
+        job:
+          $ref: '#/components/schemas/JobCoverage'
+      required:
+      - as_of
+      - job
+    JobCoverageStatusEnum:
+      enum:
+      - on_time
+      - at_risk
+      - needs_review
+      - short
+      type: string
+      description: |-
+        * `on_time` - on_time
+        * `at_risk` - at_risk
+        * `needs_review` - needs_review
+        * `short` - short
+    KindEnum:
+      enum:
+      - stock
+      - purchase_order
+      - pending_receipt
+      type: string
+      description: |-
+        * `stock` - stock
+        * `purchase_order` - purchase_order
+        * `pending_receipt` - pending_receipt
+    Line:
+      type: object
+      properties:
+        line_number:
+          type: integer
+        part:
+          type: string
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        status:
+          $ref: '#/components/schemas/LineStatusEnum'
+        covered_date:
+          type: string
+          format: date
+          nullable: true
+        short_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+        reasons:
+          type: array
+          items:
+            type: string
+      required:
+      - covered_date
+      - line_number
+      - part
+      - quantity
+      - reasons
+      - short_quantity
+      - sources
+      - status
+    LineStatusEnum:
+      enum:
+      - covered
+      - needs_review
+      - short
+      type: string
+      description: |-
+        * `covered` - covered
+        * `needs_review` - needs_review
+        * `short` - short
+    ShortJob:
+      type: object
+      properties:
+        job_number:
+          type: string
+        short_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+      required:
+      - job_number
+      - short_quantity
+    Shortage:
+      type: object
+      properties:
+        part:
+          type: string
+        total_short:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        lead_time_days:
+          type: integer
+        most_urgent_priority:
+          type: integer
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShortJob'
+      required:
+      - jobs
+      - lead_time_days
+      - most_urgent_priority
+      - part
+      - total_short
+    ShortagesResponse:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date
+        shortages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Shortage'
+      required:
+      - as_of
+      - shortages
+    Source:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        reference:
+          type: string
+          nullable: true
+          description: PO line or receipt number.
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        date:
+          type: string
+          format: date
+          nullable: true
+          description: When it is available, or null if unknown.
+      required:
+      - date
+      - kind
+      - quantity
+      - reference
   securitySchemes:
     basicAuth:
       type: http
