@@ -44,7 +44,7 @@ Spec: `docs/slices/slice-3_spec.md`. Decisions relied on: D-007, D-025, D-028, D
 | 11 | `test_example_r_combination_rated`, `test_example_r_combination_rated_control_part_ignored` |
 | 12 | `test_no_power_circuit_parts_needs_review` |
 | 13 | `test_every_result_has_reasons`, `test_job_status_precedence`, `test_evaluate_covers_every_job_in_allocation_order`, `test_unknown_job_raises` |
-| 14 | `test_rule_file_matches_engine`, `test_rules_start_unreviewed` |
+| 14 | `test_rule_file_matches_engine`, `test_rules_reviewed_by_graham` |
 | 15 | `test_job_compliance_endpoint`, `test_all_compliance_endpoint`, `test_rules_endpoint`, `test_as_of_defaults_to_today`, `test_endpoints_require_sign_in`, `test_unknown_job_is_404`, `test_bad_as_of_is_400` |
 | 16 | `test_combination_rated_column_is_optional` |
 | 17 | `test_committed_schema_is_up_to_date` (existing) |
@@ -53,3 +53,4 @@ Spec: `docs/slices/slice-3_spec.md`. Decisions relied on: D-007, D-025, D-028, D
 
 - The mutation check (step 7) broke the engine 35 ways. Four changes survived at first, and a test was added for each. They were: a stored SCCR on a part whose basis is unknown, a partial envelope within its limit, a design revision record at the wrong revision, and job order. All 35 are now caught.
 - Step 8 used a scratch database outside the project, loaded with `seed_shop` from CSV files for examples H, I and R (with a drawing mismatch), and queried the running server with curl. The output matched the examples. It showed that R-02's pass reason said "marked" for a breaker rated by its interrupting rating, so the wording was changed.
+- After the pull request merged, Graham approved all eight rules (D-049). The rules were marked reviewed, and the tests of the review gate now use their own unreviewed copy of the rules.

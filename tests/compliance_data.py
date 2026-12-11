@@ -29,6 +29,14 @@ def reviewed_rules():
     return [dataclasses.replace(rule, status="reviewed") for rule in compliance.load_rules()]
 
 
+def unreviewed_rules():
+    """The committed rules, none reviewed, for the review gate's examples."""
+    return [
+        dataclasses.replace(rule, status="unreviewed", reviewer=None, reviewed_on=None)
+        for rule in compliance.load_rules()
+    ]
+
+
 def family(code="CP", standard="UL 508A", max_voltage_v=None, max_sccr_a=None):
     return AssemblyFamily.objects.create(
         code=code,

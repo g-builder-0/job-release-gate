@@ -8,7 +8,7 @@ For every job, check the parts on its power circuit against a small set of compl
 
 ## In scope
 
-- Rule records in a committed file, `shop/rules.json`, all starting unreviewed (D-037, D-040, D-048).
+- Rule records in a committed file, `shop/rules.json`, all starting unreviewed (D-037, D-040, D-048). Graham reviewed all eight on 2026-12-11 (D-049).
 - A compliance engine that applies rules R-01 to R-08 to each job, with reasons for every result (D-036, D-038, D-041 to D-045).
 - A flag on a component saying its rating depends on a tested combination (D-038, D-047).
 - Read-only API endpoints for one job's compliance, every job's compliance and the rule list (D-046).
@@ -103,7 +103,7 @@ Parts used below:
 11. Example R: a combination-rated power-circuit part is needs review; on a control line it is not.
 12. A job with no power-circuit parts is needs review under R-01.
 13. Every rule result has at least one reason; job status precedence is fail, then needs review, then pass.
-14. `shop/rules.json` holds exactly the rules the engine applies, each with an ID, statement, source, reviewer, reviewed date and status, and every rule starts unreviewed.
+14. `shop/rules.json` holds exactly the rules the engine applies, each with an ID, statement, source, reviewer, reviewed date and status. Every rule started unreviewed; each now records Graham's review on 2026-12-11 (D-049).
 15. `GET /api/jobs/<job_number>/compliance/?as_of=YYYY-MM-DD`, `GET /api/compliance/` and `GET /api/rules/` return the results; they require a signed-in user, an unknown job is 404, and a bad date is 400.
 16. The component import accepts an optional `combination_rated` column, false when absent.
 17. The committed OpenAPI schema is up to date.
