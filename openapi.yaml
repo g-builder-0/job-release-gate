@@ -334,6 +334,66 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/session/:
+    get:
+      operationId: session_retrieve
+      tags:
+      - session
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+    post:
+      operationId: session_create
+      tags:
+      - session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignIn'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInError'
+          description: ''
+    delete:
+      operationId: session_destroy
+      tags:
+      - session
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/shortages/:
     get:
       operationId: shortages_retrieve
@@ -877,6 +937,24 @@ components:
       required:
       - detail
       - reasons
+    RolesEnum:
+      enum:
+      - data_technician
+      - buyer
+      - engineer
+      - production_supervisor
+      - warehouse
+      - planner
+      - rule_approver
+      type: string
+      description: |-
+        * `data_technician` - Manufacturing data technician
+        * `buyer` - Buyer
+        * `engineer` - Electrical engineer
+        * `production_supervisor` - Production supervisor
+        * `warehouse` - Warehouse
+        * `planner` - Planner
+        * `rule_approver` - Rule approver
     Rule:
       type: object
       properties:
@@ -952,6 +1030,28 @@ components:
             $ref: '#/components/schemas/Rule'
       required:
       - rules
+    Session:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/SessionUser'
+          nullable: true
+          description: Null when no one is signed in.
+      required:
+      - user
+    SessionUser:
+      type: object
+      properties:
+        username:
+          type: string
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RolesEnum'
+      required:
+      - roles
+      - username
     ShortJob:
       type: object
       properties:
@@ -1000,6 +1100,23 @@ components:
       required:
       - as_of
       - shortages
+    SignIn:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+      - password
+      - username
+    SignInError:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
     Source:
       type: object
       properties:

@@ -1,0 +1,54 @@
+// Words, symbol and tone for every status the API sends (D-069). All data is synthetic.
+import type { Status, Verdict } from "./api/types";
+
+export type Tone = "bad" | "review" | "risk" | "deviation" | "good" | "neutral";
+
+// Typed against the generated enums: a new status in the API fails the type check here.
+export const TONES: Record<Status, Tone> = {
+  blocked: "bad",
+  fail: "bad",
+  short: "bad",
+  rejected: "bad",
+  needs_review: "review",
+  requested: "review",
+  at_risk: "risk",
+  ready_with_deviations: "deviation",
+  ready: "good",
+  pass: "good",
+  on_time: "good",
+  covered: "good",
+  approved: "good",
+  not_applicable: "neutral",
+};
+
+export const SYMBOLS: Record<Tone, string> = {
+  bad: "✕",
+  review: "?",
+  risk: "!",
+  deviation: "≈",
+  good: "✓",
+  neutral: "–",
+};
+
+/** The API's value in words: "ready_with_deviations" becomes "Ready with deviations". */
+export function words(value: string): string {
+  const text = value.replace(/_/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function isStatus(value: string): value is Status {
+  return Object.hasOwn(TONES, value);
+}
+
+export function toneOf(value: string): Tone {
+  return isStatus(value) ? TONES[value] : "neutral";
+}
+
+/** Release board order (D-073): what can start first. Typed so every verdict has a place. */
+export const BOARD_RANK: Record<Verdict, number> = {
+  ready: 0,
+  ready_with_deviations: 1,
+  at_risk: 2,
+  needs_review: 3,
+  blocked: 4,
+};

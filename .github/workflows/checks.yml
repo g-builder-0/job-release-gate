@@ -28,3 +28,33 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
       - name: Schema generates without warnings
         run: python manage.py spectacular --validate --fail-on-warn --file "$RUNNER_TEMP/openapi.yaml"
+
+  frontend:
+    # The screens: type check, component tests and the browser walk-through (Slice 5).
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13.1"
+      - name: Install Python packages
+        working-directory: .
+        run: python -m pip install -r requirements.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.13.1"
+      - name: Install
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Component tests
+        run: npm test
+      - name: Install the walk-through's browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser walk-through of the task scripts
+        env:
+          PYTHON: python
+        run: npm run e2e
