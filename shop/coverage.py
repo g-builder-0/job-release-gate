@@ -15,6 +15,7 @@ from typing import NamedTuple
 from django.conf import settings
 from django.db.models import Prefetch
 
+from shop import deviations
 from shop.models import BomLine, Component, Job, PurchaseOrderLine, Receipt, RoutingStep, Stock
 
 ZERO = Decimal(0)
@@ -205,8 +206,9 @@ def _jobs():
     )
 
 
-def _cover(job, supply, as_of):
+def _cover(job, supply, as_of, substitutions):
     bom = [line for line in job.bomline_set.all() if line.revision == job.revision]
+    deviations.apply(bom, substitutions)
     routing = [step for step in job.routingstep_set.all() if step.revision == job.revision]
     lines = [supply.claim(line, as_of) for line in bom]
 
@@ -241,10 +243,12 @@ def _cover(job, supply, as_of):
     )
 
 
-def evaluate(as_of):
-    """Every job's coverage, in allocation order (D-025)."""
+def evaluate(as_of, substitutions=None):
+    """Every job's coverage, in allocation order (D-025). Approved substitutes take the place of
+    the original parts, or those of the given overlay (D-053)."""
+    substitutions = deviations.approved() if substitutions is None else substitutions
     supply = _Supply()
-    return [_cover(job, supply, as_of) for job in _jobs()]
+    return [_cover(job, supply, as_of, substitutions) for job in _jobs()]
 
 
 def job_coverage(job_number, as_of):

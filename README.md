@@ -6,7 +6,7 @@ Release means clearing a customer manufacturing order to start production on the
 
 ## What this is
 
-A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. So far it stores ERP-shaped records (components, assembly families, jobs, revisions, bills of materials, routings, stock, purchase-order lines, receipts, and approved alternates) and loads them from CSV or JSON files. It works out whether each job's parts can be covered, from what, and by when, and from that the job's earliest ship date. It checks each job against eight compliance rules, starting with the short-circuit current rating. There are no screens yet.
+A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. So far it stores ERP-shaped records (components, assembly families, jobs, revisions, bills of materials, routings, stock, purchase-order lines, receipts, and approved alternates) and loads them from CSV or JSON files. It works out whether each job's parts can be covered, from what, and by when, and from that the job's earliest ship date. It checks each job against nine compliance rules, starting with the short-circuit current rating, and gives each job a release verdict. Buyers can propose substitute parts, engineers approve or reject them, and every change is recorded in an audit trail. There are no screens yet.
 
 **All data is synthetic.** Any jobs, parts, customers, and ratings in this project are invented. No real ERP or other outside service is called.
 
@@ -76,13 +76,34 @@ For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim pa
 
 ## Compliance rules
 
-Each job's power circuit at its revision is checked against the rules in `shop/rules.json`: weakest-link short-circuit current rating (R-01), unmarked ratings (R-02), meets the required rating (R-03), UL Listed or Recognized (R-04), the family's rating envelope (R-05), verified receipts (R-06), revision agreement (R-07) and tested combinations (R-08). Each rule gives `pass`, `fail`, `needs_review` or `not_applicable` with its reasons, and a job is `fail` if any rule fails, otherwise `needs_review` if any rule needs review, otherwise `pass`. The rules and worked examples, starting with Tennant's (Machine Design, 2006), are in [the Slice 3 spec](docs/slices/slice-3_spec.md).
+Each job's power circuit at its revision is checked against the rules in `shop/rules.json`: weakest-link short-circuit current rating (R-01), unmarked ratings (R-02), meets the required rating (R-03), UL Listed or Recognized (R-04), the family's rating envelope (R-05), verified receipts (R-06), revision agreement (R-07), tested combinations (R-08) and substituted protective devices (R-09). Each rule gives `pass`, `fail`, `needs_review` or `not_applicable` with its reasons, and a job is `fail` if any rule fails, otherwise `needs_review` if any rule needs review, otherwise `pass`. The rules and worked examples, starting with Tennant's (Machine Design, 2006), are in [the Slice 3 spec](docs/slices/slice-3_spec.md).
 
-Every rule records its source, reviewer and status. A rule that has not been reviewed can fail a job or send it for review, but never pass it. Graham reviewed all eight on 2026-12-11 (D-049). A component flagged `combination_rated` (a current-limiting device or one of a series-rated pair) sends the job to an engineer; the components import accepts it as an optional column.
+Every rule records its source, reviewer and status. A rule that has not been reviewed can fail a job or send it for review, but never pass it. Graham reviewed R-01 to R-08 on 2026-12-11 (D-049). R-09 starts unreviewed. A user with the `rule_approver` role can approve a rule in the app (`POST /api/rules/<id>/approve/`); the approval covers the rule's exact wording, so a later change to the statement voids it. A component flagged `combination_rated` (a current-limiting device or one of a series-rated pair) sends the job to an engineer; the components import accepts it as an optional column.
 
 - `GET /api/compliance/?as_of=...`: every job, rule by rule.
 - `GET /api/jobs/<job_number>/compliance/?as_of=...`: one job.
 - `GET /api/rules/`: the rule records.
+
+## Roles
+
+Any signed-in user can read. Changes need a role: `buyer` requests substitutions, `engineer` approves or rejects them, and `rule_approver` approves rules. The other roles (`data_technician`, `production_supervisor`, `warehouse`, `planner`) have no changes to make yet. Give or remove a role with:
+
+```powershell
+.venv\Scripts\python.exe manage.py assign_role <username> <role>
+```
+
+Add `--remove` to take it away.
+
+## Substitutions and the release verdict
+
+A buyer proposes a substitute part for one bill of materials line, with a reason. The request shows the job's verdict before and after the change. An engineer approves or rejects it, with a reason. Approval is refused if the substitute would make the job fail a compliance rule. An approved substitution is a deviation: the ERP records are not edited, but coverage and compliance use the substitute in its place.
+
+Each job's release verdict is `blocked` (a rule fails or a part is short), `needs_review`, `at_risk` (ships after the promised date), `ready_with_deviations` or `ready`, with reasons. Details and worked examples are in [the Slice 4 spec](docs/slices/slice-4_spec.md).
+
+- `GET /api/verdicts/?as_of=...` and `GET /api/jobs/<job_number>/verdict/?as_of=...`.
+- `GET /api/substitutions/`, `POST /api/substitutions/?as_of=...`, `GET /api/substitutions/<id>/?as_of=...`.
+- `POST /api/substitutions/<id>/approve/` and `/reject/`, each with a `reason`.
+- `GET /api/audit/`: every change, with who and when.
 
 ## Regenerate the OpenAPI schema
 
@@ -111,6 +132,10 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 - Outside the family's envelope always fails: a tested design that would allow it is not recorded.
 - Rules are reviewed by editing `shop/rules.json` in a pull request. Rule sources name the decision behind each rule; published citations are added on review.
 - Compliance is worked out on each request and not stored.
+- Release verdicts are worked out on each request and not stored, so a past verdict cannot be looked up later; the audit trail records the changes behind it.
+- A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
+- Roles are assigned with a management command; there is no sign-in screen or user management yet.
+- Audit records are protected from edits and deletes made through the application, not from direct changes to the database.
 
 ## Project documents
 

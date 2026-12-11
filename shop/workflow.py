@@ -1,0 +1,147 @@
+"""Changes people make in the app (Slice 4): substitution requests, their decisions and rule
+approvals. Each checks the user's role, and each success is recorded in the audit trail."""
+
+from django.db import transaction
+from django.utils import timezone
+
+from accounts.roles import Role, has_role
+from shop import audit, compliance, deviations
+from shop.models import BomLine, Component, Job, RuleApproval, SubstitutionRequest
+
+ACTIVE = [SubstitutionRequest.Status.REQUESTED, SubstitutionRequest.Status.APPROVED]
+
+
+class NotAllowed(Exception):
+    def __init__(self, role):
+        super().__init__(f"Only a user with the {role} role can do this.")
+
+
+class Invalid(Exception):
+    """Field errors, each a list of plain messages."""
+
+    def __init__(self, errors):
+        super().__init__(errors)
+        self.errors = errors
+
+
+class Conflict(Exception):
+    def __init__(self, message, reasons=()):
+        super().__init__(message)
+        self.reasons = list(reasons)
+
+
+class Missing(Exception):
+    pass
+
+
+def _require(user, role):
+    if not has_role(user, role):
+        raise NotAllowed(role)
+
+
+def request_substitution(user, job_number, line_number, substitute, reason):
+    """A buyer proposes a substitute part for one line at the job's revision (D-053)."""
+    _require(user, Role.BUYER)
+    errors = {}
+    job = Job.objects.filter(job_number=job_number).first()
+    if job is None:
+        errors["job_number"] = [f"No job {job_number}."]
+    part = Component.objects.filter(part_number=substitute).first()
+    if part is None:
+        errors["substitute"] = [f"No part {substitute}."]
+    if not reason.strip():
+        errors["reason"] = ["Say why the substitute is needed."]
+    line = None
+    if job is not None:
+        line = BomLine.objects.select_related("part").filter(
+            job=job, revision=job.revision, line_number=line_number
+        ).first()
+        if line is None:
+            errors["line_number"] = [
+                f"{job_number} has no line {line_number} at revision {job.revision}."
+            ]
+    if line is not None:
+        if part is not None and part.pk == line.part_id:
+            errors["substitute"] = [f"{substitute} is already the part on line {line_number}."]
+        active = SubstitutionRequest.objects.filter(bom_line=line, status__in=ACTIVE).first()
+        if active is not None:
+            errors["line_number"] = [
+                f"Line {line_number} of {job_number} already has an active substitution "
+                f"request ({active.pk})."
+            ]
+    if errors:
+        raise Invalid(errors)
+    with transaction.atomic():
+        request = SubstitutionRequest.objects.create(
+            bom_line=line, substitute=part, reason=reason.strip(), requested_by=user
+        )
+        audit.record(user, "substitution_requested", f"substitution {request.pk}", {
+            "job": job_number,
+            "line": line_number,
+            "original": line.part.part_number,
+            "substitute": substitute,
+            "reason": request.reason,
+        })
+    return request
+
+
+def get_request(request_id):
+    request = SubstitutionRequest.objects.select_related(
+        "bom_line__job", "bom_line__part", "substitute", "requested_by", "decided_by"
+    ).filter(pk=request_id).first()
+    if request is None:
+        raise Missing(f"No substitution request {request_id}.")
+    return request
+
+
+def decide(user, request_id, approve, reason, as_of):
+    """An engineer approves or rejects a requested substitution, with a reason (D-053, D-054).
+    Approval is refused if the job's compliance with the substitute would fail."""
+    _require(user, Role.ENGINEER)
+    request = get_request(request_id)
+    if not reason.strip():
+        raise Invalid({"reason": ["Say why you made this decision."]})
+    if request.status != SubstitutionRequest.Status.REQUESTED:
+        raise Conflict(f"Substitution request {request_id} is already {request.status}.")
+    if approve:
+        job_number = request.bom_line.job.job_number
+        after = compliance.job_compliance(
+            job_number, as_of, substitutions=deviations.with_request(request)
+        )
+        if after.status == compliance.Result.FAIL:
+            raise Conflict(
+                f"Approval refused: with {request.substitute.part_number} on line "
+                f"{request.bom_line.line_number}, {job_number} would fail compliance.",
+                [
+                    f"{result.rule_id}: {text}"
+                    for result in after.results
+                    if result.status == compliance.Result.FAIL
+                    for text in result.reasons
+                ],
+            )
+    request.status = (
+        SubstitutionRequest.Status.APPROVED if approve else SubstitutionRequest.Status.REJECTED
+    )
+    request.decided_by = user
+    request.decided_at = timezone.now()
+    request.decision_reason = reason.strip()
+    with transaction.atomic():
+        request.save(update_fields=["status", "decided_by", "decided_at", "decision_reason"])
+        action = "substitution_approved" if approve else "substitution_rejected"
+        audit.record(user, action, f"substitution {request.pk}",
+                     {"reason": request.decision_reason})
+    return request
+
+
+def approve_rule(user, rule_id):
+    """A rule approver approves a rule's exact current statement (D-052)."""
+    _require(user, Role.RULE_APPROVER)
+    rule = next((r for r in compliance.load_rules() if r.id == rule_id), None)
+    if rule is None:
+        raise Missing(f"No rule {rule_id}.")
+    if rule.reviewed:
+        raise Conflict(f"Rule {rule_id} is already reviewed.")
+    with transaction.atomic():
+        RuleApproval.objects.create(rule_id=rule.id, statement=rule.statement, approved_by=user)
+        audit.record(user, "rule_approved", rule.id, {"statement": rule.statement})
+    return next(r for r in compliance.load_rules() if r.id == rule_id)

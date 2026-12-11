@@ -1,5 +1,5 @@
 {
-  "_note": "Compliance rule records (D-037, D-040). A rule that is not reviewed cannot pass a job. Graham reviewed R-01 to R-08 on 2026-12-11 (D-049). The statements simplify the real analysis; they support decisions and are not a UL compliance determination. Sources name the decision each rule comes from; published citations are added on review (D-048).",
+  "_note": "Compliance rule records (D-037, D-040). A rule that is not reviewed cannot pass a job. Graham reviewed R-01 to R-08 on 2026-12-11 (D-049). Rules can also be approved in the app by a rule approver (D-052). The statements simplify the real analysis; they support decisions and are not a UL compliance determination. Sources name the decision each rule comes from; published citations are added on review (D-048).",
   "rules": [
     {
       "id": "R-01",
@@ -72,6 +72,15 @@
       "reviewer": "Graham",
       "reviewed_on": "2026-12-11",
       "status": "reviewed"
+    },
+    {
+      "id": "R-09",
+      "title": "Substituted protective devices",
+      "statement": "Where an approved substitution replaces a power-circuit part that has an interrupting rating, the substitute must be an approved alternate for that part in the job's assembly family, and its interrupting rating must be at least the original's.",
+      "source": "D-055 (default).",
+      "reviewer": null,
+      "reviewed_on": null,
+      "status": "unreviewed"
     }
   ]
 }

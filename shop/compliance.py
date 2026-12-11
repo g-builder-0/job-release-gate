@@ -15,8 +15,16 @@ from pathlib import Path
 
 from django.db.models import Prefetch
 
-from shop import coverage
-from shop.models import AssemblyFamily, BomLine, Component, Job, RoutingStep
+from shop import coverage, deviations
+from shop.models import (
+    ApprovedAlternate,
+    AssemblyFamily,
+    BomLine,
+    Component,
+    Job,
+    RoutingStep,
+    RuleApproval,
+)
 
 RULE_FILE = Path(__file__).with_name("rules.json")
 REVIEWED = "reviewed"
@@ -65,15 +73,29 @@ class JobCompliance:
 
 
 def load_rules():
-    """The rule records, in file order (D-040)."""
+    """The rule records, in file order (D-040). A rule not marked reviewed in the file counts as
+    reviewed when a rule approver approved its exact current statement in the app (D-052)."""
     data = json.loads(RULE_FILE.read_text(encoding="utf-8"))
+    approvals = {
+        (a.rule_id, a.statement): a
+        for a in RuleApproval.objects.select_related("approved_by").order_by("approved_at", "pk")
+    }
     rules = []
     for record in data["rules"]:
         reviewed_on = record["reviewed_on"]
-        rules.append(Rule(**{
+        rule = Rule(**{
             **record,
             "reviewed_on": datetime.date.fromisoformat(reviewed_on) if reviewed_on else None,
-        }))
+        })
+        approval = approvals.get((rule.id, rule.statement))
+        if not rule.reviewed and approval is not None:
+            rule = dataclasses.replace(
+                rule,
+                status=REVIEWED,
+                reviewer=approval.approved_by.get_username(),
+                reviewed_on=approval.approved_at.date(),
+            )
+        rules.append(rule)
     return rules
 
 
@@ -98,6 +120,7 @@ class _Job:
     has_routing: bool
     has_design_revision: bool
     coverage: coverage.JobCoverage
+    originals: dict = dataclasses.field(default_factory=dict)  # line id -> replaced part
 
     @property
     def parts(self):
@@ -260,6 +283,43 @@ def tested_combinations(j):
     return Result.PASS, ["No power-circuit part depends on a tested combination."]
 
 
+def substituted_devices(j):
+    family = j.job.family
+    swapped = [
+        (line.part, j.originals[line.pk])
+        for line in j.power
+        if line.pk in j.originals and j.originals[line.pk].interrupting_rating_a is not None
+    ]
+    if not swapped:
+        return Result.NOT_APPLICABLE, [
+            "No overcurrent protective device on the power circuit is substituted."
+        ]
+    failures, passes = [], []
+    for substitute, original in swapped:
+        new, old = substitute.interrupting_rating_a, original.interrupting_rating_a
+        if not ApprovedAlternate.objects.filter(
+            part=original, substitute=substitute, family=family
+        ).exists():
+            failures.append(
+                f"{substitute.part_number} is not an approved alternate for "
+                f"{original.part_number} in family {family.code}. Choose an approved alternate "
+                "or ask an engineer to add one."
+            )
+        elif new is None or new < old:
+            failures.append(
+                f"{substitute.part_number} interrupts {new if new is not None else 'an unknown'} "
+                f"A, below the {old} A of {original.part_number}."
+            )
+        else:
+            passes.append(
+                f"{substitute.part_number} is an approved alternate for {original.part_number} "
+                f"in family {family.code}, interrupting {new} A against {old} A."
+            )
+    if failures:
+        return Result.FAIL, failures
+    return Result.PASS, passes
+
+
 # The rules the engine applies, in the order of shop/rules.json. A test keeps them in step.
 CHECKS = {
     "R-01": weakest_link,
@@ -270,6 +330,7 @@ CHECKS = {
     "R-06": verified_receipts,
     "R-07": revision_agreement,
     "R-08": tested_combinations,
+    "R-09": substituted_devices,
 }
 
 
@@ -304,9 +365,10 @@ def _jobs():
     )
 
 
-def _check(job, job_coverage, rules):
+def _check(job, job_coverage, rules, substitutions):
     revision = job.revision
     bom = [line for line in job.bomline_set.all() if line.revision == revision]
+    originals = deviations.apply(bom, substitutions)
     j = _Job(
         job=job,
         power=[line for line in bom if line.circuit_role == BomLine.CircuitRole.POWER],
@@ -314,6 +376,7 @@ def _check(job, job_coverage, rules):
         has_routing=any(s.revision == revision for s in job.routingstep_set.all()),
         has_design_revision=any(d.revision == revision for d in job.designrevision_set.all()),
         coverage=job_coverage,
+        originals=originals,
     )
     results = [_apply(rule, j) for rule in rules]
     return JobCompliance(
@@ -325,16 +388,18 @@ def _check(job, job_coverage, rules):
     )
 
 
-def evaluate(as_of, rules=None):
-    """Every job's compliance, in allocation order, for the evaluation date (D-045)."""
+def evaluate(as_of, rules=None, substitutions=None):
+    """Every job's compliance, in allocation order, for the evaluation date (D-045). Approved
+    substitutes take the place of the original parts, or those of the given overlay (D-053)."""
     rules = load_rules() if rules is None else rules
-    covered = {c.job_number: c for c in coverage.evaluate(as_of)}
-    return [_check(job, covered[job.job_number], rules) for job in _jobs()]
+    substitutions = deviations.approved() if substitutions is None else substitutions
+    covered = {c.job_number: c for c in coverage.evaluate(as_of, substitutions)}
+    return [_check(job, covered[job.job_number], rules, substitutions) for job in _jobs()]
 
 
-def job_compliance(job_number, as_of, rules=None):
+def job_compliance(job_number, as_of, rules=None, substitutions=None):
     """One job's compliance. Coverage for every job is worked out, because jobs share supply."""
-    for result in evaluate(as_of, rules):
+    for result in evaluate(as_of, rules, substitutions):
         if result.job_number == job_number:
             return result
     raise UnknownJob(job_number)

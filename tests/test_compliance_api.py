@@ -55,7 +55,7 @@ def test_rules_endpoint(signed_in):
 
     assert response.status_code == 200
     rules = response.json()["rules"]
-    assert [r["id"] for r in rules] == [f"R-0{n}" for n in range(1, 9)]
+    assert [r["id"] for r in rules] == [f"R-0{n}" for n in range(1, 10)]
     assert rules[0]["title"] == "Weakest link"
     assert rules[0]["status"] == "reviewed"
     assert rules[0]["reviewer"] == "Graham"

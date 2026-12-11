@@ -71,4 +71,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Job Release Gate API",
     "DESCRIPTION": f"{RELEASE_DEFINITION} All data is synthetic.",
     "VERSION": "0.1.0",
+    "ENUM_NAME_OVERRIDES": {
+        "SubstitutionStatusEnum": "shop.models.SubstitutionRequest.Status",
+    },
 }

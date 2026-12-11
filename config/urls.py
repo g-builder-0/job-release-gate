@@ -4,10 +4,18 @@ from drf_spectacular.views import SpectacularAPIView
 from shop.api import (
     AllComplianceView,
     AllCoverageView,
+    AllVerdictsView,
+    ApproveRuleView,
+    ApproveSubstitutionView,
+    AuditView,
     JobComplianceView,
     JobCoverageView,
+    JobVerdictView,
+    RejectSubstitutionView,
     RulesView,
     ShortagesView,
+    SubstitutionsView,
+    SubstitutionView,
 )
 
 urlpatterns = [
@@ -22,4 +30,20 @@ urlpatterns = [
         name="job-compliance",
     ),
     path("api/rules/", RulesView.as_view(), name="rules"),
+    path("api/rules/<str:rule_id>/approve/", ApproveRuleView.as_view(), name="approve-rule"),
+    path("api/verdicts/", AllVerdictsView.as_view(), name="verdicts"),
+    path("api/jobs/<str:job_number>/verdict/", JobVerdictView.as_view(), name="job-verdict"),
+    path("api/substitutions/", SubstitutionsView.as_view(), name="substitutions"),
+    path("api/substitutions/<int:request_id>/", SubstitutionView.as_view(), name="substitution"),
+    path(
+        "api/substitutions/<int:request_id>/approve/",
+        ApproveSubstitutionView.as_view(),
+        name="approve-substitution",
+    ),
+    path(
+        "api/substitutions/<int:request_id>/reject/",
+        RejectSubstitutionView.as_view(),
+        name="reject-substitution",
+    ),
+    path("api/audit/", AuditView.as_view(), name="audit"),
 ]

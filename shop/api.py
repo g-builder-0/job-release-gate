@@ -1,15 +1,18 @@
-"""Read-only coverage (Slice 2, D-035) and compliance (Slice 3, D-046) endpoints.
+"""Coverage (Slice 2, D-035), compliance (Slice 3, D-046), and verdict, substitution, rule
+approval and audit (Slice 4, D-058) endpoints.
 All data is synthetic."""
 
 import datetime
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
-from rest_framework.exceptions import NotFound
+from rest_framework import status as http
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from shop import compliance, coverage
+from shop import compliance, coverage, deviations, verdict, workflow
+from shop.models import AuditEvent, SubstitutionRequest
 
 
 class AsOfSerializer(serializers.Serializer):
@@ -211,3 +214,224 @@ class RulesView(APIView):
     @extend_schema(responses=RulesResponse)
     def get(self, request):
         return Response(RulesResponse({"rules": compliance.load_rules()}).data)
+
+
+class DeviationSerializer(serializers.Serializer):
+    substitution_id = serializers.IntegerField()
+    line_number = serializers.IntegerField()
+    original_part = serializers.CharField()
+    substitute = serializers.CharField()
+    approved_by = serializers.CharField(allow_null=True, help_text="Null if not yet approved.")
+    reason = serializers.CharField()
+
+
+class JobVerdictSerializer(serializers.Serializer):
+    job_number = serializers.CharField()
+    verdict = serializers.ChoiceField(choices=[
+        verdict.Verdict.BLOCKED,
+        verdict.Verdict.NEEDS_REVIEW,
+        verdict.Verdict.AT_RISK,
+        verdict.Verdict.READY_WITH_DEVIATIONS,
+        verdict.Verdict.READY,
+    ])
+    supply_status = serializers.CharField()
+    compliance_status = serializers.CharField()
+    promised_ship_date = serializers.DateField()
+    ship_date = serializers.DateField(allow_null=True)
+    required_sccr_a = serializers.IntegerField()
+    computed_sccr_a = serializers.IntegerField(allow_null=True)
+    deviations = DeviationSerializer(many=True)
+    reasons = serializers.ListField(child=serializers.CharField())
+
+
+class JobVerdictResponse(serializers.Serializer):
+    as_of = serializers.DateField()
+    job = JobVerdictSerializer()
+
+
+class AllVerdictsResponse(serializers.Serializer):
+    as_of = serializers.DateField()
+    jobs = JobVerdictSerializer(many=True)
+
+
+class SubstitutionSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    job_number = serializers.CharField(source="bom_line.job.job_number")
+    line_number = serializers.IntegerField(source="bom_line.line_number")
+    original_part = serializers.CharField(source="bom_line.part.part_number")
+    substitute = serializers.CharField(source="substitute.part_number")
+    reason = serializers.CharField()
+    status = serializers.ChoiceField(choices=SubstitutionRequest.Status.choices)
+    requested_by = serializers.CharField(source="requested_by.username")
+    requested_at = serializers.DateTimeField()
+    decided_by = serializers.CharField(source="decided_by.username", allow_null=True)
+    decided_at = serializers.DateTimeField(allow_null=True)
+    decision_reason = serializers.CharField(allow_blank=True)
+
+
+class SubstitutionDetailSerializer(SubstitutionSerializer):
+    before = JobVerdictSerializer(help_text="The job's verdict without this substitution.")
+    after = JobVerdictSerializer(help_text="The job's verdict with it treated as approved.")
+
+
+class SubstitutionListResponse(serializers.Serializer):
+    substitutions = SubstitutionSerializer(many=True)
+
+
+class SubstitutionCreateSerializer(serializers.Serializer):
+    job_number = serializers.CharField()
+    line_number = serializers.IntegerField(min_value=1)
+    substitute = serializers.CharField(help_text="Part number of the substitute.")
+    reason = serializers.CharField(allow_blank=True)
+
+
+class DecisionSerializer(serializers.Serializer):
+    reason = serializers.CharField(allow_blank=True)
+
+
+class RefusedSerializer(serializers.Serializer):
+    detail = serializers.CharField()
+    reasons = serializers.ListField(child=serializers.CharField())
+
+
+class AuditEventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AuditEvent
+        fields = ["at", "actor", "action", "target", "details"]
+
+
+class AuditResponse(serializers.Serializer):
+    events = AuditEventSerializer(many=True)
+
+
+def _workflow(call):
+    """Run a workflow change and turn its errors into plain API responses."""
+    try:
+        return call()
+    except workflow.NotAllowed as exc:
+        raise PermissionDenied(str(exc)) from None
+    except workflow.Missing as exc:
+        raise NotFound(str(exc)) from None
+    except workflow.Invalid as exc:
+        raise ValidationError(exc.errors) from None
+
+
+def _conflict(exc):
+    return Response({"detail": str(exc), "reasons": exc.reasons}, status=http.HTTP_409_CONFLICT)
+
+
+def _detail(request_record, as_of):
+    job_number = request_record.bom_line.job.job_number
+    data = SubstitutionSerializer(request_record).data
+    data["before"] = JobVerdictSerializer(verdict.job_verdict(
+        job_number, as_of, deviations.without_request(request_record)
+    )).data
+    data["after"] = JobVerdictSerializer(verdict.job_verdict(
+        job_number, as_of, deviations.with_request(request_record)
+    )).data
+    return data
+
+
+class JobVerdictView(APIView):
+    @extend_schema(parameters=[AS_OF_PARAMETER], responses=JobVerdictResponse)
+    def get(self, request, job_number):
+        as_of = _as_of(request)
+        try:
+            result = verdict.job_verdict(job_number, as_of)
+        except verdict.UnknownJob:
+            raise NotFound(f"No job {job_number}.") from None
+        return Response(JobVerdictResponse({"as_of": as_of, "job": result}).data)
+
+
+class AllVerdictsView(APIView):
+    @extend_schema(parameters=[AS_OF_PARAMETER], responses=AllVerdictsResponse)
+    def get(self, request):
+        as_of = _as_of(request)
+        jobs = verdict.evaluate(as_of)
+        return Response(AllVerdictsResponse({"as_of": as_of, "jobs": jobs}).data)
+
+
+class SubstitutionsView(APIView):
+    @extend_schema(operation_id="substitutions_list", responses=SubstitutionListResponse)
+    def get(self, request):
+        records = SubstitutionRequest.objects.select_related(
+            "bom_line__job", "bom_line__part", "substitute", "requested_by", "decided_by"
+        ).order_by("pk")
+        return Response(SubstitutionListResponse({"substitutions": records}).data)
+
+    @extend_schema(
+        parameters=[AS_OF_PARAMETER],
+        request=SubstitutionCreateSerializer,
+        responses={201: SubstitutionDetailSerializer},
+    )
+    def post(self, request):
+        as_of = _as_of(request)
+        body = SubstitutionCreateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        record = _workflow(
+            lambda: workflow.request_substitution(request.user, **body.validated_data)
+        )
+        return Response(_detail(record, as_of), status=http.HTTP_201_CREATED)
+
+
+class SubstitutionView(APIView):
+    @extend_schema(parameters=[AS_OF_PARAMETER], responses=SubstitutionDetailSerializer)
+    def get(self, request, request_id):
+        as_of = _as_of(request)
+        record = _workflow(lambda: workflow.get_request(request_id))
+        return Response(_detail(record, as_of))
+
+
+class _DecisionView(APIView):
+    approve = None
+
+    def post(self, request, request_id):
+        as_of = _as_of(request)
+        body = DecisionSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            record = _workflow(lambda: workflow.decide(
+                request.user, request_id, self.approve, body.validated_data["reason"], as_of
+            ))
+        except workflow.Conflict as exc:
+            return _conflict(exc)
+        return Response(_detail(record, as_of))
+
+
+DECISION_SCHEMA = extend_schema(
+    parameters=[AS_OF_PARAMETER],
+    request=DecisionSerializer,
+    responses={200: SubstitutionDetailSerializer, 409: RefusedSerializer},
+)
+
+
+class ApproveSubstitutionView(_DecisionView):
+    approve = True
+
+    @DECISION_SCHEMA
+    def post(self, request, request_id):
+        return super().post(request, request_id)
+
+
+class RejectSubstitutionView(_DecisionView):
+    approve = False
+
+    @DECISION_SCHEMA
+    def post(self, request, request_id):
+        return super().post(request, request_id)
+
+
+class ApproveRuleView(APIView):
+    @extend_schema(request=None, responses={201: RuleSerializer, 409: RefusedSerializer})
+    def post(self, request, rule_id):
+        try:
+            rule = _workflow(lambda: workflow.approve_rule(request.user, rule_id))
+        except workflow.Conflict as exc:
+            return _conflict(exc)
+        return Response(RuleSerializer(rule).data, status=http.HTTP_201_CREATED)
+
+
+class AuditView(APIView):
+    @extend_schema(responses=AuditResponse)
+    def get(self, request):
+        return Response(AuditResponse({"events": AuditEvent.objects.all()}).data)
