@@ -154,6 +154,7 @@ class RuleSerializer(serializers.Serializer):
     title = serializers.CharField()
     statement = serializers.CharField()
     source = serializers.CharField()
+    proposed_by = serializers.CharField(help_text="Who proposed the rule, to ask about it.")
     reviewer = serializers.CharField(allow_null=True)
     reviewed_on = serializers.DateField(allow_null=True)
     status = serializers.CharField(help_text="Only 'reviewed' lets the rule pass a job.")

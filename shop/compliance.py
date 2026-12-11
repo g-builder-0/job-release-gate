@@ -45,6 +45,7 @@ class Rule:
     title: str
     statement: str
     source: str
+    proposed_by: str
     reviewer: str | None
     reviewed_on: datetime.date | None
     status: str

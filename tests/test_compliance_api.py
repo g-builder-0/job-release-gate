@@ -61,6 +61,7 @@ def test_rules_endpoint(signed_in):
     assert rules[0]["reviewer"] == "Graham"
     assert rules[0]["reviewed_on"] == "2026-12-11"
     assert rules[0]["source"].startswith("D-036")
+    assert rules[0]["proposed_by"] == "Graham"
 
 
 def test_as_of_defaults_to_today(signed_in):

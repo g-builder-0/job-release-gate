@@ -378,12 +378,19 @@ def test_rules_reviewed_by_graham():
     assert [rule["id"] for rule in rules] == [f"R-0{n}" for n in range(1, 10)]
     for rule in rules[:8]:
         assert set(rule) == {
-            "id", "title", "statement", "source", "reviewer", "reviewed_on", "status",
+            "id", "title", "statement", "source", "proposed_by", "reviewer", "reviewed_on",
+            "status",
         }
         assert rule["statement"] and rule["source"] and rule["title"]
         # Graham approved all eight on 2026-12-11 (D-049).
         assert rule["status"] == "reviewed"
         assert rule["reviewer"] == "Graham" and rule["reviewed_on"] == "2026-12-11"
+
+    # Who proposed each rule (D-060): Graham's decisions, or defaults the agent chose.
+    assert [rule["proposed_by"] for rule in rules] == [
+        "Graham", "Graham", "Graham", "Agent default", "Agent default", "Agent default",
+        "Agent default", "Graham", "Agent default",
+    ]
 
     # R-09 came with Slice 4 and starts unreviewed (D-055).
     r09 = rules[8]

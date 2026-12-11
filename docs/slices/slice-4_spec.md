@@ -77,7 +77,7 @@ All synthetic. Evaluation date Monday 2027-01-04; 8 shop hours a day. The parts 
 9. A request is refused for an unknown job or part, a line not at the job's revision, the same part as the line, a blank reason, or a line that already has an active request. Deciding a request that is not `requested` is refused; a blank decision reason is refused.
 10. Every change appears in the audit trail with who, when, what and the target; audit records cannot be edited or deleted.
 11. `assign_role` adds or removes a role for a user, records it in the audit trail, and refuses an unknown user or role with a plain message.
-12. `shop/rules.json` holds R-01 to R-09; R-01 to R-08 are reviewed by Graham and R-09 starts unreviewed.
+12. `shop/rules.json` holds R-01 to R-09; R-01 to R-08 are reviewed by Graham and R-09 starts unreviewed. Each rule names who proposed it (D-060).
 13. Endpoints: `GET /api/jobs/<job>/verdict/`, `GET /api/verdicts/`, `GET`/`POST /api/substitutions/`, `GET /api/substitutions/<id>/`, `POST /api/substitutions/<id>/approve/` and `/reject/`, `POST /api/rules/<id>/approve/`, `GET /api/audit/`. Reads need a signed-in user.
 14. The committed OpenAPI schema is up to date.
 

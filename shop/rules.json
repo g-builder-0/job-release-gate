@@ -1,11 +1,12 @@
 {
-  "_note": "Compliance rule records (D-037, D-040). A rule that is not reviewed cannot pass a job. Graham reviewed R-01 to R-08 on 2026-12-11 (D-049). Rules can also be approved in the app by a rule approver (D-052). The statements simplify the real analysis; they support decisions and are not a UL compliance determination. Sources name the decision each rule comes from; published citations are added on review (D-048).",
+  "_note": "Compliance rule records (D-037, D-040). A rule that is not reviewed cannot pass a job. Graham reviewed R-01 to R-08 on 2026-12-11 (D-049). Rules can also be approved in the app by a rule approver (D-052). The statements simplify the real analysis; they support decisions and are not a UL compliance determination. Sources name the decision each rule comes from; published citations are added on review (D-048). proposed_by names who proposed the rule, so anyone can ask them about it (D-060); in real use, the engineer.",
   "rules": [
     {
       "id": "R-01",
       "title": "Weakest link",
       "statement": "The assembly short-circuit current rating is the lowest rating among the job's power-circuit parts at its revision. A part counts at its SCCR; an overcurrent protective device counts at its interrupting rating, or the lower of its interrupting rating and SCCR when both are set. Control-circuit parts do not count.",
       "source": "D-036 (Graham). Example: Tennant, Machine Design, 2006.",
+      "proposed_by": "Graham",
       "reviewer": "Graham",
       "reviewed_on": "2026-12-11",
       "status": "reviewed"
@@ -15,6 +16,7 @@
       "title": "Unmarked ratings",
       "statement": "A defaulted rating counts at its stored value and is flagged. A power-circuit part with no known rating makes the job needs review; an unknown rating never passes.",
       "source": "D-036 (Graham).",
+      "proposed_by": "Graham",
       "reviewer": "Graham",
       "reviewed_on": "2026-12-11",
       "status": "reviewed"
@@ -24,6 +26,7 @@
       "title": "Meets the required rating",
       "statement": "The assembly short-circuit current rating must be at least the job's required rating. A known rating below the requirement fails even when other ratings are unknown.",
       "source": "D-036 (Graham).",
+      "proposed_by": "Graham",
       "reviewer": "Graham",
       "reviewed_on": "2026-12-11",
       "status": "reviewed"
@@ -33,6 +36,7 @@
       "title": "Listed or Recognized",
       "statement": "Every power-circuit part must be UL Listed or UL Recognized.",
       "source": "D-041 (default).",
+      "proposed_by": "Agent default",
       "reviewer": "Graham",
       "reviewed_on": "2026-12-11",
       "status": "reviewed"
@@ -42,6 +46,7 @@
       "title": "Rating envelope",
       "statement": "The job's required voltage and short-circuit current rating must be within its assembly family's envelope. A switchboard family with no envelope values needs review.",
       "source": "D-042 (default).",
+      "proposed_by": "Agent default",
       "reviewer": "Graham",
       "reviewed_on": "2026-12-11",
       "status": "reviewed"
@@ -51,6 +56,7 @@
       "title": "Verified receipts",
       "statement": "A power-circuit line cannot be covered by a receipt still waiting on verification.",
       "source": "D-043 (default), D-028 (Graham).",
+      "proposed_by": "Agent default",
       "reviewer": "Graham",
       "reviewed_on": "2026-12-11",
       "status": "reviewed"
@@ -60,6 +66,7 @@
       "title": "Revision agreement",
       "statement": "The drawing revision must equal the job's revision, and a design revision record, bill of materials lines and routing steps must exist at that revision.",
       "source": "D-044 (default).",
+      "proposed_by": "Agent default",
       "reviewer": "Graham",
       "reviewed_on": "2026-12-11",
       "status": "reviewed"
@@ -69,6 +76,7 @@
       "title": "Tested combinations",
       "statement": "A power-circuit part that is current-limiting or one of a series-rated pair needs an engineer to confirm the tested combination, because the weakest-link result may be wrong.",
       "source": "D-038 (Graham).",
+      "proposed_by": "Graham",
       "reviewer": "Graham",
       "reviewed_on": "2026-12-11",
       "status": "reviewed"
@@ -78,6 +86,7 @@
       "title": "Substituted protective devices",
       "statement": "Where an approved substitution replaces a power-circuit part that has an interrupting rating, the substitute must be an approved alternate for that part in the job's assembly family, and its interrupting rating must be at least the original's.",
       "source": "D-055 (default).",
+      "proposed_by": "Agent default",
       "reviewer": null,
       "reviewed_on": null,
       "status": "unreviewed"

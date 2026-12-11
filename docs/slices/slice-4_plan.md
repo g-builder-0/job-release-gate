@@ -1,6 +1,6 @@
 # Slice 4 plan: substitutions, roles and the release verdict
 
-Spec: `docs/slices/slice-4_spec.md`. Decisions relied on: D-007, D-030, D-036, D-037, D-045, D-049, D-050 to D-059.
+Spec: `docs/slices/slice-4_spec.md`. Decisions relied on: D-007, D-030, D-036, D-037, D-045, D-049, D-050 to D-061.
 
 ## Steps
 
@@ -48,3 +48,4 @@ Spec: `docs/slices/slice-4_spec.md`. Decisions relied on: D-007, D-030, D-036, D
 - The schema generator warned about two names, so the substitution status enum is named in `SPECTACULAR_SETTINGS` and the list endpoint has its own operation ID.
 - The live run used a scratch database outside the project, loaded with `seed_shop` and roles given with `assign_role`. Examples S and V and a refused approval were walked through with curl as a buyer, an engineer and a rule approver, and the results matched the spec.
 - After review, Graham agreed that the planner and production supervisor may also raise substitution requests (D-059, superseding D-053). The README now lists the gap that a deviation is not sent back to the ERP.
+- Graham asked for each rule to name who proposed it, so a production manager knows whom to ask (D-060). He also chose to send approved deviations back to the ERP in a later slice (D-061).

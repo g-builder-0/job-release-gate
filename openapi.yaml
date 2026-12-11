@@ -888,6 +888,9 @@ components:
           type: string
         source:
           type: string
+        proposed_by:
+          type: string
+          description: Who proposed the rule, to ask about it.
         reviewer:
           type: string
           nullable: true
@@ -900,6 +903,7 @@ components:
           description: Only 'reviewed' lets the rule pass a job.
       required:
       - id
+      - proposed_by
       - reviewed_on
       - reviewer
       - source
