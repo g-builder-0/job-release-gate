@@ -129,4 +129,6 @@ A spec has: a goal in two or three sentences; in scope and out of scope; worked 
 - **ECO (engineering change order):** the approved record that changes a design and moves it to a new revision.
 - **Bill of materials:** the list of parts and quantities needed to build a job, at a given revision.
 - **Routing:** the ordered production steps for a job, with the work center and time for each.
+- **Purchase order:** the shop's order to a supplier for parts.
+- **Sales order (customer order):** a customer's order for a finished product, which the shop fills with a job.
 - **Listed vs recognized:** a UL Listed product is evaluated for use on its own. A UL Recognized component is evaluated only for use inside other equipment, under stated conditions.
