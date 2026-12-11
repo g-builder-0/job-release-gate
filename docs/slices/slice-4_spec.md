@@ -4,12 +4,12 @@
 
 ## Goal
 
-Let a buyer propose a substitute part for a job's bill of materials line, show the job's release verdict before and after the change, and let an engineer approve or reject it with a reason. An approved substitution is a deviation: the job's bill of materials in the ERP is not edited, but coverage and compliance use the substitute. Roles decide who may do what, a person given the rule-approver role can approve rules in the app, and every change is recorded in an audit trail. All data is synthetic.
+Let a buyer, planner or production supervisor propose a substitute part for a job's bill of materials line, show the job's release verdict before and after the change, and let an engineer approve or reject it with a reason. An approved substitution is a deviation: the job's bill of materials in the ERP is not edited, but coverage and compliance use the substitute. Roles decide who may do what, a person given the rule-approver role can approve rules in the app, and every change is recorded in an audit trail. All data is synthetic.
 
 ## In scope
 
 - Roles as named groups, assigned by a management command (D-051).
-- Substitution requests: create (buyer), approve or reject with a reason (engineer), with the verdict before and after (D-053, D-054).
+- Substitution requests: create (buyer, planner or production supervisor), approve or reject with a reason (engineer), with the verdict before and after (D-054, D-059).
 - Rule R-09 for substituted overcurrent protective devices, using the approved-alternates table (D-055).
 - In-app rule approval by the rule-approver role (D-052).
 - The release verdict for each job, combining supply coverage, compliance and approved deviations (D-056).
@@ -25,8 +25,8 @@ Let a buyer propose a substitute part for a job's bill of materials line, show t
 
 ## Rules
 
-1. **Roles** (D-051): `data_technician`, `buyer`, `engineer`, `production_supervisor`, `warehouse`, `planner`, `rule_approver`. A user may hold several. Any signed-in user can read; writes need a role: a buyer creates substitution requests, an engineer approves or rejects them, and a rule approver approves rules.
-2. **Substitution request** (D-053): names a job, one of its bill of materials lines at the job's revision, a substitute part different from the line's part, and a reason. A line has at most one active request (requested or approved). The request starts `requested`.
+1. **Roles** (D-051): `data_technician`, `buyer`, `engineer`, `production_supervisor`, `warehouse`, `planner`, `rule_approver`. A user may hold several. Any signed-in user can read; writes need a role: a buyer, planner or production supervisor creates substitution requests (D-059), an engineer approves or rejects them, and a rule approver approves rules.
+2. **Substitution request** (D-059): names a job, one of its bill of materials lines at the job's revision, a substitute part different from the line's part, and a reason. A line has at most one active request (requested or approved). The request starts `requested`.
 3. **Before and after:** each request shows the job's verdict without it (before) and with it treated as approved (after), for the evaluation date.
 4. **Decision** (D-053, D-054): an engineer approves or rejects a `requested` request with a reason. Approval is refused if the job's compliance with the substitute would be `fail`; the request stays `requested`, and the reply lists the failing reasons. An approved request is the deviation record.
 5. **Effect of approval:** coverage and compliance use the substitute in place of the original on that line, so the substitute's own stock and supply are claimed and its ratings count. A rejected request changes nothing.
@@ -73,7 +73,7 @@ All synthetic. Evaluation date Monday 2027-01-04; 8 shop hours a day. The parts 
 5. Example V: a rule approver approves an unreviewed rule in the app and it then counts as reviewed; a changed statement voids the approval; a rule already reviewed cannot be approved again.
 6. Example W: an approved substitute's own supply is claimed in coverage.
 7. Example X: verdict precedence, and every verdict has reasons.
-8. A buyer cannot approve or reject; an engineer cannot create a request; only a rule approver can approve a rule; a user with no role can read but not write.
+8. A buyer cannot approve or reject; a buyer, planner or production supervisor can create a request, and no other role can; only a rule approver can approve a rule; a user with no role can read but not write.
 9. A request is refused for an unknown job or part, a line not at the job's revision, the same part as the line, a blank reason, or a line that already has an active request. Deciding a request that is not `requested` is refused; a blank decision reason is refused.
 10. Every change appears in the audit trail with who, when, what and the target; audit records cannot be edited or deleted.
 11. `assign_role` adds or removes a role for a user, records it in the audit trail, and refuses an unknown user or role with a plain message.

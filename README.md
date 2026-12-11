@@ -86,7 +86,7 @@ Every rule records its source, reviewer and status. A rule that has not been rev
 
 ## Roles
 
-Any signed-in user can read. Changes need a role: `buyer` requests substitutions, `engineer` approves or rejects them, and `rule_approver` approves rules. The other roles (`data_technician`, `production_supervisor`, `warehouse`, `planner`) have no changes to make yet. Give or remove a role with:
+Any signed-in user can read. Changes need a role: `buyer`, `planner` or `production_supervisor` requests substitutions, `engineer` approves or rejects them, and `rule_approver` approves rules. The other roles (`data_technician`, `warehouse`) have no changes to make yet. Give or remove a role with:
 
 ```powershell
 .venv\Scripts\python.exe manage.py assign_role <username> <role>
@@ -96,7 +96,7 @@ Add `--remove` to take it away.
 
 ## Substitutions and the release verdict
 
-A buyer proposes a substitute part for one bill of materials line, with a reason. The request shows the job's verdict before and after the change. An engineer approves or rejects it, with a reason. Approval is refused if the substitute would make the job fail a compliance rule. An approved substitution is a deviation: the ERP records are not edited, but coverage and compliance use the substitute in its place.
+A buyer, planner or production supervisor proposes a substitute part for one bill of materials line, with a reason. The request shows the job's verdict before and after the change. An engineer approves or rejects it, with a reason. Approval is refused if the substitute would make the job fail a compliance rule. An approved substitution is a deviation: the ERP records are not edited, but coverage and compliance use the substitute in its place.
 
 Each job's release verdict is `blocked` (a rule fails or a part is short), `needs_review`, `at_risk` (ships after the promised date), `ready_with_deviations` or `ready`, with reasons. Details and worked examples are in [the Slice 4 spec](docs/slices/slice-4_spec.md).
 
@@ -134,6 +134,7 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 - Compliance is worked out on each request and not stored.
 - Release verdicts are worked out on each request and not stored, so a past verdict cannot be looked up later; the audit trail records the changes behind it.
 - A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
+- An approved substitution is not sent back to the ERP. Pick lists, travelers and inventory in the ERP still show the original part, so someone must enter the deviation there or tell the floor.
 - Roles are assigned with a management command; there is no sign-in screen or user management yet.
 - Audit records are protected from edits and deletes made through the application, not from direct changes to the database.
 

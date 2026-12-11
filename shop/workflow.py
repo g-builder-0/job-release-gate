@@ -12,8 +12,10 @@ ACTIVE = [SubstitutionRequest.Status.REQUESTED, SubstitutionRequest.Status.APPRO
 
 
 class NotAllowed(Exception):
-    def __init__(self, role):
-        super().__init__(f"Only a user with the {role} role can do this.")
+    def __init__(self, *roles):
+        names = [str(role) for role in roles]
+        listed = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} or {names[-1]}"
+        super().__init__(f"Only a user with the {listed} role can do this.")
 
 
 class Invalid(Exception):
@@ -34,14 +36,19 @@ class Missing(Exception):
     pass
 
 
-def _require(user, role):
-    if not has_role(user, role):
-        raise NotAllowed(role)
+# Who may raise a substitution request (D-059).
+REQUESTERS = (Role.BUYER, Role.PLANNER, Role.PRODUCTION_SUPERVISOR)
+
+
+def _require(user, *roles):
+    if not any(has_role(user, role) for role in roles):
+        raise NotAllowed(*roles)
 
 
 def request_substitution(user, job_number, line_number, substitute, reason):
-    """A buyer proposes a substitute part for one line at the job's revision (D-053)."""
-    _require(user, Role.BUYER)
+    """A buyer, planner or production supervisor proposes a substitute part for one line at
+    the job's revision (D-059)."""
+    _require(user, *REQUESTERS)
     errors = {}
     job = Job.objects.filter(job_number=job_number).first()
     if job is None:

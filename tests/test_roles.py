@@ -43,7 +43,28 @@ def test_engineer_cannot_request():
     response = request_substitute(signed_in("engineer-1", "engineer"))
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "Only a user with the buyer role can do this."
+    assert response.json()["detail"] == (
+        "Only a user with the buyer, planner or production_supervisor role can do this."
+    )
+
+
+@pytest.mark.parametrize("role", ["buyer", "planner", "production_supervisor"])
+def test_requesters_can_request(role):
+    job("J-80", lines=tennant_parts("OL-5"))
+    part("OL-10", sccr_a=10_000)
+
+    response = request_substitute(signed_in(f"{role}-1", role))
+
+    assert response.status_code == 201
+    assert response.json()["requested_by"] == f"{role}-1"
+
+
+@pytest.mark.parametrize("role", ["data_technician", "warehouse", "rule_approver"])
+def test_other_roles_cannot_request(role):
+    job("J-80", lines=tennant_parts("OL-5"))
+    part("OL-10", sccr_a=10_000)
+
+    assert request_substitute(signed_in(f"{role}-1", role)).status_code == 403
 
 
 def test_user_with_no_role_can_read_but_not_write(requested):
