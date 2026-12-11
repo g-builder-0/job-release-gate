@@ -76,7 +76,7 @@ def tennant_parts(relay="OL-5"):
 
 def job(job_number="J-80", lines=(), fam=None, revision="A", drawing_revision=None,
         design_revision=True, routing=True, required_sccr_a=REQUIRED_SCCR_A,
-        required_voltage_v=REQUIRED_VOLTAGE_V, priority=1):
+        required_voltage_v=REQUIRED_VOLTAGE_V, priority=1, promised=None):
     """lines: parts on the power circuit, or (part, role) pairs; numbered from 1.
     design_revision: True for a record at the job's revision, a revision letter, or False."""
     record = Job.objects.create(
@@ -85,7 +85,7 @@ def job(job_number="J-80", lines=(), fam=None, revision="A", drawing_revision=No
         family=fam or AssemblyFamily.objects.first() or family(),
         required_voltage_v=required_voltage_v,
         required_sccr_a=required_sccr_a,
-        promised_ship_date=day(20),
+        promised_ship_date=promised or day(20),
         priority=priority,
         revision=revision,
         drawing_revision=drawing_revision or revision,

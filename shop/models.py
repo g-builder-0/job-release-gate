@@ -5,6 +5,7 @@ Ratings are whole amperes or volts, named with an _a or _v suffix so kA and A ca
 Quantities and hours are decimals.
 """
 
+from django.conf import settings
 from django.db import models
 
 QTY = {"max_digits": 12, "decimal_places": 3}
@@ -189,3 +190,79 @@ class ApprovedAlternate(models.Model):
 
     def __str__(self):
         return f"{self.substitute} for {self.part} in {self.family}"
+
+
+class SubstitutionRequest(models.Model):
+    """A proposed substitute for one bill of materials line. Once approved, it is the deviation
+    record: the ERP bill of materials is not edited, but coverage and compliance use the
+    substitute in place of the original (D-053)."""
+
+    class Status(models.TextChoices):
+        REQUESTED = "requested"
+        APPROVED = "approved"
+        REJECTED = "rejected"
+
+    bom_line = models.ForeignKey(BomLine, on_delete=models.PROTECT, related_name="substitutions")
+    substitute = models.ForeignKey(Component, on_delete=models.PROTECT, related_name="+")
+    reason = models.TextField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.REQUESTED)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="+",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_reason = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["bom_line"],
+                condition=models.Q(status__in=["requested", "approved"]),
+                name="one_active_substitution_per_line",
+            )
+        ]
+
+    def __str__(self):
+        return f"Substitution {self.pk}: {self.substitute} for {self.bom_line}"
+
+
+class RuleApproval(models.Model):
+    """An in-app approval of one rule's exact statement (D-052)."""
+
+    rule_id = models.CharField(max_length=10)
+    statement = models.TextField()
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    approved_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.rule_id} approved by {self.approved_by}"
+
+
+class AuditEvent(models.Model):
+    """One change, recorded once and never edited or deleted (D-057)."""
+
+    at = models.DateTimeField(auto_now_add=True)
+    actor = models.CharField(max_length=150)
+    action = models.CharField(max_length=40)
+    target = models.CharField(max_length=100)
+    details = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["at", "pk"]
+
+    def __str__(self):
+        return f"{self.at:%Y-%m-%d %H:%M} {self.actor} {self.action} {self.target}"
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise ValueError("Audit records cannot be changed.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Audit records cannot be deleted.")
