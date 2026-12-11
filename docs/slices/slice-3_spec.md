@@ -1,6 +1,6 @@
 # Slice 3 spec: ratings and compliance rules
 
-**Status:** In progress
+**Status:** Done
 
 ## Goal
 
@@ -43,7 +43,7 @@ The rule IDs, statements and sources live in `shop/rules.json`; this table is a 
 
 ## Worked examples
 
-All are synthetic. The ratings in H and I are Tennant's example (Machine Design, 2006), which Graham chose as the first test. The other numbers are illustrative and come from no standard. Envelope limits are written relative to the job's own requirement, so no real envelope value is used. Unless stated, every rule is reviewed, every part is UL Listed, the family is UL 508A with no envelope, the job is at revision A with a matching drawing, design revision record, one routing step and stock for every part. Graham has not yet checked these examples.
+All are synthetic. The ratings in H and I are Tennant's example (Machine Design, 2006), which Graham chose as the first test. The other numbers are illustrative and come from no standard. Envelope limits are written relative to the job's own requirement, so no real envelope value is used. Unless stated, every rule is reviewed, every part is UL Listed, the family is UL 508A with no envelope, the job is at revision A with a matching drawing, design revision record, one routing step and stock for every part. Graham checked the expected values of examples H to R on 2026-12-11.
 
 Parts used below:
 

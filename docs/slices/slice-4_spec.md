@@ -1,6 +1,6 @@
 # Slice 4 spec: substitutions, roles and the release verdict
 
-**Status:** In progress
+**Status:** Done
 
 ## Goal
 
@@ -43,7 +43,7 @@ Let a buyer, planner or production supervisor propose a substitute part for a jo
 
 ## Worked examples
 
-All synthetic. Evaluation date Monday 2027-01-04; 8 shop hours a day. The parts and ratings are those of the Slice 3 examples: CB-25 (interrupting 25,000 A), MC-10 (10,000 A), OL-5 (5,000 A) and OL-10 (10,000 A), from Tennant's example. CB-30 (interrupting 30,000 A) and CB-20 (interrupting 20,000 A) are illustrative and come from no standard. Unless stated: family CP is UL 508A with no envelope; every part is UL Listed with 10 in stock; the job requires 10,000 A, is priority 1, promised Wed 2027-01-20, at revision A with a matching drawing, design revision record and one 8-hour routing step; and R-01 to R-08 are reviewed (D-049), R-09 is not. Graham has not yet checked these examples.
+All synthetic. Evaluation date Monday 2027-01-04; 8 shop hours a day. The parts and ratings are those of the Slice 3 examples: CB-25 (interrupting 25,000 A), MC-10 (10,000 A), OL-5 (5,000 A) and OL-10 (10,000 A), from Tennant's example. CB-30 (interrupting 30,000 A) and CB-20 (interrupting 20,000 A) are illustrative and come from no standard. Unless stated: family CP is UL 508A with no envelope; every part is UL Listed with 10 in stock; the job requires 10,000 A, is priority 1, promised Wed 2027-01-20, at revision A with a matching drawing, design revision record and one 8-hour routing step; and R-01 to R-08 are reviewed (D-049), R-09 is not. Graham checked the expected values of examples S to X on 2026-12-11.
 
 **S. Swap the 5 kA relay.** J-80 has CB-25 (line 1), MC-10 (line 2) and OL-5 (line 3), all power circuit.
 - Before: Slice 3 Example H, compliance `fail` (5,000 < 10,000). Verdict **blocked**.
