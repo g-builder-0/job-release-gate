@@ -6,7 +6,7 @@ Release means clearing a customer manufacturing order to start production on the
 
 ## What this is
 
-A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. So far it stores ERP-shaped records (components, assembly families, jobs, revisions, bills of materials, routings, stock, purchase-order lines, receipts, and approved alternates) and loads them from CSV or JSON files. It works out whether each job's parts can be covered, from what, and by when, and from that the job's earliest ship date. There are no compliance rules or screens yet.
+A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. So far it stores ERP-shaped records (components, assembly families, jobs, revisions, bills of materials, routings, stock, purchase-order lines, receipts, and approved alternates) and loads them from CSV or JSON files. It works out whether each job's parts can be covered, from what, and by when, and from that the job's earliest ship date. It checks each job against eight compliance rules, starting with the short-circuit current rating. There are no screens yet.
 
 **All data is synthetic.** Any jobs, parts, customers, and ratings in this project are invented. No real ERP or other outside service is called.
 
@@ -74,6 +74,16 @@ For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim pa
 - `GET /api/jobs/<job_number>/coverage/?as_of=...`: one job.
 - `GET /api/shortages/?as_of=...`: the buyer's shortage list, one entry per part, most urgent first.
 
+## Compliance rules
+
+Each job's power circuit at its revision is checked against the rules in `shop/rules.json`: weakest-link short-circuit current rating (R-01), unmarked ratings (R-02), meets the required rating (R-03), UL Listed or Recognized (R-04), the family's rating envelope (R-05), verified receipts (R-06), revision agreement (R-07) and tested combinations (R-08). Each rule gives `pass`, `fail`, `needs_review` or `not_applicable` with its reasons, and a job is `fail` if any rule fails, otherwise `needs_review` if any rule needs review, otherwise `pass`. The rules and worked examples, starting with Tennant's (Machine Design, 2006), are in [the Slice 3 spec](docs/slices/slice-3_spec.md).
+
+Every rule records its source, reviewer and status. A rule that has not been reviewed can fail a job or send it for review, but never pass it. All eight start unreviewed, so no job passes until Graham reviews them. A component flagged `combination_rated` (a current-limiting device or one of a series-rated pair) sends the job to an engineer; the components import accepts it as an optional column.
+
+- `GET /api/compliance/?as_of=...`: every job, rule by rule.
+- `GET /api/jobs/<job_number>/compliance/?as_of=...`: one job.
+- `GET /api/rules/`: the rule records.
+
 ## Regenerate the OpenAPI schema
 
 Run this after any API change and commit the result. A test fails if `openapi.yaml` is out of date.
@@ -95,6 +105,12 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 - Every stored job competes for parts; there is no job status yet to leave out finished or cancelled jobs.
 - The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
 - A part with no supply gets no date. Its lead time is shown but not used to forecast one.
+- The compliance rules are a deliberate simplification of the real short-circuit current rating analysis. They support decisions and are not a UL compliance determination.
+- Voltage is not part of the rating calculation, and the envelope check cannot test current, because jobs have no current field.
+- Tested combinations (current-limiting devices and series-rated pairs) are only flagged for an engineer; their rating is not worked out.
+- Outside the family's envelope always fails: a tested design that would allow it is not recorded.
+- Rules are reviewed by editing `shop/rules.json` in a pull request. Rule sources name the decision behind each rule; published citations are added on review.
+- Compliance is worked out on each request and not stored.
 
 ## Project documents
 
