@@ -116,6 +116,7 @@ A spec has: a goal in two or three sentences; in scope and out of scope; worked 
 - `openapi.yaml` is generated. Regenerate it with every API change; never edit it by hand.
 - All data is synthetic, and is labeled that way wherever it appears.
 - Use the glossary terms in code, comments, and screen text.
+- Screens follow `docs/design_direction.md` (palette, type, density, components). The front end is in `frontend/`; its TypeScript API types are generated from `openapi.yaml` (`npm.cmd run gen:api`), never edited by hand. Python tests live in `tests/`; front-end tests live beside their code and in `frontend/e2e/`.
 
 ## Environment
 - Graham works on Windows with PowerShell. Use `npm.cmd` if script execution is blocked.

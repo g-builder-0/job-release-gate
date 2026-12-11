@@ -1,0 +1,78 @@
+import { api, call } from "../api/client";
+import type { Shortage } from "../api/types";
+import { useAsOf } from "../asOf";
+import { DataTable } from "../components/DataTable";
+import { JobLinks } from "../components/JobLinks";
+import { Page } from "../components/Page";
+import { Loaded } from "../components/States";
+import { quantity } from "../format";
+import { useLoad } from "../useLoad";
+import { countedSupply, type Counted } from "./supply";
+
+/** Most jobs blocked first, then the largest shortfall, then part number (spec rule 5). */
+export function rankShortages(shortages: Shortage[]): Shortage[] {
+  return [...shortages].sort(
+    (a, b) =>
+      b.jobs.length - a.jobs.length ||
+      Number(b.total_short) - Number(a.total_short) ||
+      a.part.localeCompare(b.part),
+  );
+}
+
+function countedText(entry: Counted): string {
+  return entry.kind === "purchase_order"
+    ? `${entry.reference}: ${entry.quantity}, promised ${entry.date ?? "not known"}`
+    : `${entry.reference}: ${entry.quantity}, received, waiting for verification`;
+}
+
+export function Shortages() {
+  const { asOf } = useAsOf();
+  const query = { as_of: asOf };
+  const load = useLoad(
+    () =>
+      Promise.all([
+        call(api.GET("/api/shortages/", { params: { query } })),
+        call(api.GET("/api/coverage/", { params: { query } })),
+      ]),
+    [asOf],
+  );
+  return (
+    <Page title="Shortages" question={`Which shortages are doing the most damage? As of ${asOf}.`}>
+      <Loaded load={load} what="shortages">
+        {([{ shortages }, { jobs }]) => {
+          const counted = countedSupply(jobs);
+          return (
+            <DataTable
+              caption="Short parts, the one blocking the most jobs first"
+              rows={rankShortages(shortages)}
+              rowKey={(s) => s.part}
+              empty="No shortages: every job's parts are covered by stock, purchase orders or receipts."
+              columns={[
+                { header: "Part", cell: (s) => s.part },
+                { header: "Short", cell: (s) => quantity(s.total_short), numeric: true },
+                { header: "Jobs blocked", cell: (s) => s.jobs.length, numeric: true },
+                { header: "Jobs", cell: (s) => <JobLinks jobs={s.jobs.map((j) => j.job_number)} /> },
+                { header: "Lead time (days)", cell: (s) => s.lead_time_days, numeric: true },
+                {
+                  header: "Already counted",
+                  cell: (s) => {
+                    const lines = counted.filter((c) => c.part === s.part);
+                    return lines.length ? (
+                      <ul className="plain">
+                        {lines.map((c) => (
+                          <li key={c.reference}>{countedText(c)}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      "Nothing on order"
+                    );
+                  },
+                },
+              ]}
+            />
+          );
+        }}
+      </Loaded>
+    </Page>
+  );
+}

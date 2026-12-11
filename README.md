@@ -6,7 +6,7 @@ Release means clearing a customer manufacturing order to start production on the
 
 ## What this is
 
-A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. So far it stores ERP-shaped records (components, assembly families, jobs, revisions, bills of materials, routings, stock, purchase-order lines, receipts, and approved alternates) and loads them from CSV or JSON files. It works out whether each job's parts can be covered, from what, and by when, and from that the job's earliest ship date. It checks each job against nine compliance rules, starting with the short-circuit current rating, and gives each job a release verdict. Buyers can propose substitute parts, engineers approve or reject them, and every change is recorded in an audit trail. There are no screens yet.
+A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. So far it stores ERP-shaped records (components, assembly families, jobs, revisions, bills of materials, routings, stock, purchase-order lines, receipts, and approved alternates) and loads them from CSV or JSON files. It works out whether each job's parts can be covered, from what, and by when, and from that the job's earliest ship date. It checks each job against nine compliance rules, starting with the short-circuit current rating, and gives each job a release verdict. Buyers can propose substitute parts, engineers approve or reject them, and every change is recorded in an audit trail. Each role has a screen built around the question that person asks every day.
 
 **All data is synthetic.** Any jobs, parts, customers, and ratings in this project are invented. No real ERP or other outside service is called.
 
@@ -32,7 +32,7 @@ py -3.13 -m venv .venv
 .venv\Scripts\python.exe -m ruff check .
 ```
 
-GitHub runs the same checks on every push (`.github/workflows/checks.yml`): the tests, ruff, a check for missing migrations, and schema generation. Each pull request shows the result.
+GitHub runs the same checks on every push (`.github/workflows/checks.yml`): the tests, ruff, a check for missing migrations, and schema generation, and for the screens the type check, the component tests and the browser walk-through. Each pull request shows the result.
 
 ## Run
 
@@ -47,6 +47,71 @@ Create the database first:
 ```
 
 The OpenAPI schema is at http://127.0.0.1:8000/api/schema/. The other endpoints need a signed-in user.
+
+## Screens
+
+The screens are a React and TypeScript app in `frontend/` (D-063). Its API types are generated from `openapi.yaml`, so field names cannot drift from the API. Every screen follows [the design direction](docs/design_direction.md) and says "All data is synthetic." Pictures of each screen at 1920 × 1080 and 1366 × 768 are in [docs/screenshots](docs/screenshots/README.md).
+
+| Screen | For | Answers |
+|--------|-----|---------|
+| Data problems | Data technician | What is wrong with the job data before release? |
+| Shortages | Buyer | Which shortages are doing the most damage? |
+| Substitution reviews | Engineer | Is each proposed substitute acceptable? Approve or reject with a reason. |
+| Release board | Production supervisor | Which jobs can start production? Shows full screen on a shop-floor display. |
+| Receiving | Warehouse | What is arriving, and which jobs are waiting for it? |
+| Backlog | Planner | How healthy is the backlog? |
+| Rules | Rule approver | Which compliance rules are reviewed? Approve an unreviewed rule. |
+| Job | Everyone | Can this job be released, and if not, why not? Propose a substitute for a line. |
+
+Each user lands on the screen for their first role, and can open every screen. Buttons that change something appear only for the roles allowed to use them; the server checks again. The "As of" date in the top bar sets the evaluation date for every screen.
+
+Requires Node.js 26. Install once:
+
+```powershell
+cd frontend; npm.cmd ci
+```
+
+Add a user who signs in with a password (asked for at the prompt), with roles:
+
+```powershell
+.venv\Scripts\python.exe manage.py add_user buyer-1 --role buyer
+```
+
+Run Django, then, in a second terminal, the screens; open http://localhost:5173. The screens' server passes `/api` to Django on port 8000.
+
+```powershell
+.venv\Scripts\python.exe manage.py runserver
+```
+
+```powershell
+cd frontend; npm.cmd run dev
+```
+
+### Front-end checks
+
+Run from `frontend/`:
+
+```powershell
+npm.cmd run typecheck
+```
+
+```powershell
+npm.cmd test
+```
+
+The browser walk-through runs every task script in [the Slice 5 spec](docs/slices/slice-5_spec.md) as each role, counts clicks against each task's budget, and checks each screen for accessibility problems. It builds its own throwaway database of synthetic demo data (`tests/demo_shop.py`) and starts both servers itself. The first time, install its browser with `npx playwright install chromium`.
+
+```powershell
+npm.cmd run e2e
+```
+
+After changing the API, regenerate the schema (below) and then the front end's types; a test fails if they are out of date:
+
+```powershell
+npm.cmd run gen:api
+```
+
+To retake the screenshots: `npm.cmd run screenshots`.
 
 ## Import ERP-shaped records
 
@@ -86,7 +151,7 @@ Every rule records its source, who proposed it, its reviewer and its status. A r
 
 ## Roles
 
-Any signed-in user can read. Changes need a role: `buyer`, `planner` or `production_supervisor` requests substitutions, `engineer` approves or rejects them, and `rule_approver` approves rules. The other roles (`data_technician`, `warehouse`) have no changes to make yet. Give or remove a role with:
+Any signed-in user can read. Sign in at `/api/session/` (the screens do this for you). Changes need a role: `buyer`, `planner` or `production_supervisor` requests substitutions, `engineer` approves or rejects them, and `rule_approver` approves rules. The other roles (`data_technician`, `warehouse`) have no changes to make yet. Give or remove a role with:
 
 ```powershell
 .venv\Scripts\python.exe manage.py assign_role <username> <role>
@@ -135,7 +200,13 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 - Release verdicts are worked out on each request and not stored, so a past verdict cannot be looked up later; the audit trail records the changes behind it.
 - A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
 - An approved substitution is not sent back to the ERP. Pick lists, travelers and inventory in the ERP still show the original part, so someone must enter the deviation there or tell the floor.
-- Roles are assigned with a management command; there is no sign-in screen or user management yet.
+- Users and roles are added with management commands; there is no user management screen, and no way to change a password in the app.
+- The screens run only on the Vite development server in front of Django's development server. Django does not serve the built screens, and nothing is set up for deployment.
+- The warehouse screen is read-only: receipt verification is still recorded in the ERP and imported. Labels are not modeled, so the data technician's screen does not list them.
+- The receiving and shortage screens list only the purchase-order lines and receipts that some job is counting on, as worked out by coverage. Open lines no job needs do not appear.
+- The data problems screen treats R-02 and R-07, and a missing bill of materials or routing, as data problems; that list is set in the front end.
+- The demo data for the walk-through is built from the Slice 3 and 4 worked examples; it is not the shop's seed data.
+- The screens are designed for a wide monitor and a full-screen display; they are not laid out for phones. At 1366 pixels wide the top bar takes two lines.
 - Audit records are protected from edits and deletes made through the application, not from direct changes to the database.
 
 ## Project documents
