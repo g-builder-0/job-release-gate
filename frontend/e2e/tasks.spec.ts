@@ -152,6 +152,7 @@ test("P-1 to P-3: planner", async ({ page }) => {
 
   // P-1: a count per verdict that adds up to the number of jobs (0 clicks).
   const tiles = page.getByRole("list", { name: "Jobs by verdict" }).getByRole("listitem");
+  await expect(tiles).toHaveCount(6); // five verdicts and "All jobs", once loaded
   const counts = await tiles.locator(".tile-count").allTextContents();
   const total = Number(counts.pop());
   expect(counts.map(Number).reduce((a, b) => a + b, 0)).toBe(total);
