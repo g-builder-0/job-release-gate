@@ -14,4 +14,4 @@ Pictures of the running screens, taken by `npm.cmd run screenshots` in `frontend
 | `data-problems-*.png` | The data technician's list: J-85's drawing revision does not match. |
 | `receiving-*.png` | The warehouse's pending receipts and open purchase-order lines, with the jobs waiting for each. |
 | `backlog-*.png` | The planner's counts by verdict, late ship dates and the shortages behind blocked jobs. |
-| `rules-*.png` | The rules with their sources, proposers and review status; R-09 is unreviewed. |
+| `rules-*.png` | The rules with their sources, proposers and review status; R-09 shows unreviewed because the demo uses a copy of the rules with R-09 set back to unreviewed (D-078). |

@@ -87,9 +87,9 @@
       "statement": "Where an approved substitution replaces a power-circuit part that has an interrupting rating, the substitute must be an approved alternate for that part in the job's assembly family, and its interrupting rating must be at least the original's.",
       "source": "D-055 (default).",
       "proposed_by": "Agent default",
-      "reviewer": null,
-      "reviewed_on": null,
-      "status": "unreviewed"
+      "reviewer": "Graham",
+      "reviewed_on": "2026-12-11",
+      "status": "reviewed"
     }
   ]
 }

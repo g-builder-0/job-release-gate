@@ -17,6 +17,7 @@ from tests.compliance_data import (
     reviewed_rules,
     tennant_parts,
     unreviewed_rules,
+    write_rules_with_r09_unreviewed,
 )
 from tests.coverage_data import AS_OF, receipt
 
@@ -376,13 +377,13 @@ def test_rules_reviewed_by_graham():
     rules = json.loads(RULE_FILE.read_text())["rules"]
 
     assert [rule["id"] for rule in rules] == [f"R-0{n}" for n in range(1, 10)]
-    for rule in rules[:8]:
+    for rule in rules:
         assert set(rule) == {
             "id", "title", "statement", "source", "proposed_by", "reviewer", "reviewed_on",
             "status",
         }
         assert rule["statement"] and rule["source"] and rule["title"]
-        # Graham approved all eight on 2026-12-11 (D-049).
+        # Graham approved R-01 to R-08 (D-049) and R-09 (D-077) on 2026-12-11.
         assert rule["status"] == "reviewed"
         assert rule["reviewer"] == "Graham" and rule["reviewed_on"] == "2026-12-11"
 
@@ -392,7 +393,10 @@ def test_rules_reviewed_by_graham():
         "Agent default", "Graham", "Agent default",
     ]
 
-    # R-09 came with Slice 4 and starts unreviewed (D-055).
-    r09 = rules[8]
-    assert r09["status"] == "unreviewed"
-    assert r09["reviewer"] is None and r09["reviewed_on"] is None
+
+def test_walkthrough_copy_has_only_r09_unreviewed(tmp_path):
+    copy = json.loads(write_rules_with_r09_unreviewed(tmp_path / "rules.json").read_text())
+
+    committed = json.loads(RULE_FILE.read_text())
+    assert [r["status"] for r in copy["rules"]] == ["reviewed"] * 8 + ["unreviewed"]
+    assert [r["statement"] for r in copy["rules"]] == [r["statement"] for r in committed["rules"]]
