@@ -44,7 +44,7 @@ Give each role a screen built around the question that person asks every day, on
 
 ## Task scripts (acceptance tests)
 
-Each task starts signed in as a user with only that role, on their home screen, as of Monday 2027-01-04, with the demo data (D-071). A click is a press of a button or link; typing into a field and pressing Enter do not count. These are agent drafts and wait for Graham's check (D-070).
+Each task starts signed in as a user with only that role, on their home screen, as of Monday 2027-01-04, with the demo data (D-071). A click is a press of a button or link; typing into a field and pressing Enter do not count. Graham checked the task scripts and click budgets on 2026-12-11 (D-076).
 
 | ID | Role | Task | Click budget | Expected on screen |
 |----|------|------|--------------|--------------------|

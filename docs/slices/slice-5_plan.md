@@ -1,6 +1,6 @@
 # Slice 5 plan: screens for each role
 
-Spec: `docs/slices/slice-5_spec.md`. Decisions relied on: D-051, D-056, D-059, D-063 to D-075.
+Spec: `docs/slices/slice-5_spec.md`. Decisions relied on: D-051, D-056, D-059, D-063 to D-076.
 
 ## Steps
 
