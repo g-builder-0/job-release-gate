@@ -6,7 +6,9 @@ to the job's own requirement, so no real envelope value appears here.
 """
 
 import dataclasses
+import json
 from decimal import Decimal
+from pathlib import Path
 
 from shop import compliance
 from shop.models import (
@@ -35,6 +37,18 @@ def unreviewed_rules():
         dataclasses.replace(rule, status="unreviewed", reviewer=None, reviewed_on=None)
         for rule in compliance.load_rules()
     ]
+
+
+def write_rules_with_r09_unreviewed(path):
+    """A copy of the committed rules with R-09 set back to unreviewed, for the tests and the
+    walk-through of in-app rule approval, which need a rule left to approve (D-078)."""
+    committed = Path(compliance.__file__).with_name("rules.json")
+    data = json.loads(committed.read_text(encoding="utf-8"))
+    for record in data["rules"]:
+        if record["id"] == "R-09":
+            record.update(status="unreviewed", reviewer=None, reviewed_on=None)
+    Path(path).write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return path
 
 
 def family(code="CP", standard="UL 508A", max_voltage_v=None, max_sccr_a=None):

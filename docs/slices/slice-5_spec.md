@@ -72,7 +72,7 @@ The tasks run in this order, because B-3 creates the request that E-1 and E-2 us
 
 ## Demo data (for the walk-through and screenshots, not seed data)
 
-Built by `tests/demo_shop.py` with the Slice 3 and 4 builders, so every rating is from those worked examples (D-071). Family CP, UL 508A, no envelope. R-01 to R-08 reviewed, R-09 not. Parts CB-25, MC-10, OL-5 and OL-10 are Tennant's (Slice 3). CB-25C has CB-25's interrupting rating and is flagged `combination_rated`. PB-1 is a control-circuit pushbutton with no rating. Every other part has 10 in stock; PB-1 has none.
+Built by `tests/demo_shop.py` with the Slice 3 and 4 builders, so every rating is from those worked examples (D-071). Family CP, UL 508A, no envelope. R-01 to R-08 reviewed, R-09 not: the walk-through uses a copy of `shop/rules.json` with R-09 set back to unreviewed, since Graham has since reviewed it (D-078). Parts CB-25, MC-10, OL-5 and OL-10 are Tennant's (Slice 3). CB-25C has CB-25's interrupting rating and is flagged `combination_rated`. PB-1 is a control-circuit pushbutton with no rating. Every other part has 10 in stock; PB-1 has none.
 
 | Job | Priority | Lines | Other | Expected verdict (rule from the Slice 4 spec) |
 |-----|----------|-------|-------|------------------------------------------------|

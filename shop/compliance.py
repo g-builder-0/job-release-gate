@@ -11,6 +11,7 @@ A rule that has not been reviewed can fail a job or send it for review, but neve
 import dataclasses
 import datetime
 import json
+import os
 from pathlib import Path
 
 from django.db.models import Prefetch
@@ -26,7 +27,9 @@ from shop.models import (
     RuleApproval,
 )
 
-RULE_FILE = Path(__file__).with_name("rules.json")
+# The browser walk-through points JRG_RULE_FILE at a copy with R-09 unreviewed, so the rule
+# approver's task has a rule to approve (D-078). Otherwise the committed rules are used.
+RULE_FILE = Path(os.environ.get("JRG_RULE_FILE") or Path(__file__).with_name("rules.json"))
 REVIEWED = "reviewed"
 
 UnknownJob = coverage.UnknownJob

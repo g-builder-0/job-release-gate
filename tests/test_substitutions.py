@@ -111,7 +111,9 @@ def test_example_u_approval_refused_below_required_rating(buyer, engineer, examp
     assert verdict(engineer, "J-81")["verdict"] == "ready"
 
 
-def test_example_v_alternate_breaker_needs_rule_approval(buyer, engineer, approver, example_u):
+def test_example_v_alternate_breaker_needs_rule_approval(
+    buyer, engineer, approver, example_u, r09_unreviewed
+):
     part("CB-30", basis="unknown", interrupting_a=30_000)
     alternate("CB-25", "CB-30")
     request_id = request_substitute(buyer, job="J-81", line=1, substitute="CB-30").json()["id"]

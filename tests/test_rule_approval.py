@@ -8,7 +8,7 @@ from shop import compliance
 from shop.models import AuditEvent, RuleApproval
 from tests.workflow_data import post, signed_in
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("r09_unreviewed")]
 
 
 def rule(rules, rule_id):

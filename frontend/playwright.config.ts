@@ -8,6 +8,8 @@ import { join } from "node:path";
 // process, so every worker inherits the same value.
 process.env.JRG_E2E_PASSWORD ??= `e2e-${randomBytes(9).toString("hex")}`;
 const database = join(tmpdir(), "jrg-e2e.sqlite3");
+// The rules with R-09 unreviewed, so task RA-1 has a rule to approve (D-078).
+const rules = join(tmpdir(), "jrg-e2e-rules.json");
 const python = process.env.PYTHON ?? (process.platform === "win32" ? "..\\.venv\\Scripts\\python.exe" : "python");
 const API_PORT = 8010;
 const WEB_PORT = 5180;
@@ -39,7 +41,7 @@ export default defineConfig({
       // A new demo database on every run, then Django on it.
       command: `${python} e2e/prepare_db.py && ${python} ../manage.py runserver 127.0.0.1:${API_PORT} --noreload`,
       url: `http://127.0.0.1:${API_PORT}/api/schema/`,
-      env: { JRG_DATABASE: database, JRG_E2E_PASSWORD: process.env.JRG_E2E_PASSWORD },
+      env: { JRG_DATABASE: database, JRG_RULE_FILE: rules, JRG_E2E_PASSWORD: process.env.JRG_E2E_PASSWORD },
       reuseExistingServer: false,
       timeout: 120_000,
     },

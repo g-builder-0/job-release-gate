@@ -1,7 +1,8 @@
 """Build a throwaway database for the browser walk-through (D-071). All data is synthetic.
 
-Usage: python e2e/prepare_db.py, with JRG_DATABASE set to the file to (re)create and
-JRG_E2E_PASSWORD set to the test password every demo user gets.
+Usage: python e2e/prepare_db.py, with JRG_DATABASE set to the file to (re)create,
+JRG_E2E_PASSWORD set to the test password every demo user gets, and optionally
+JRG_RULE_FILE set to where to write the rules with R-09 unreviewed (D-078).
 """
 
 import os
@@ -24,6 +25,10 @@ from django.core.management import call_command  # noqa: E402
 
 from shop import workflow  # noqa: E402
 from tests import demo_shop  # noqa: E402
+from tests.compliance_data import write_rules_with_r09_unreviewed  # noqa: E402
+
+if os.environ.get("JRG_RULE_FILE"):
+    write_rules_with_r09_unreviewed(os.environ["JRG_RULE_FILE"])
 
 call_command("migrate", verbosity=0)
 demo_shop.build()
