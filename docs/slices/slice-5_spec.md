@@ -1,6 +1,6 @@
 # Slice 5 spec: screens for each role
 
-**Status:** In progress
+**Status:** Done
 
 ## Goal
 
@@ -101,4 +101,4 @@ Built by `tests/demo_shop.py` with the Slice 3 and 4 builders, so every rating i
 
 ## Definition of done
 
-The Python checks pass (pytest, ruff, `makemigrations --check`, the schema generates without warnings). In `frontend/`, `npm.cmd run typecheck`, `npm.cmd test` and `npm.cmd run e2e` pass. CI passes on the pull request. Screenshots of every screen at 1920 × 1080 and 1366 × 768 are committed in `docs/screenshots/` with a README. Graham has checked the task scripts and clicked through each role.
+The Python checks pass (pytest, ruff, `makemigrations --check`, the schema generates without warnings). In `frontend/`, `npm.cmd run typecheck`, `npm.cmd test` and `npm.cmd run e2e` pass. CI passes on the pull request. Screenshots of every screen at 1920 × 1080 and 1366 × 768 are committed in `docs/screenshots/` with a README. Graham has checked the task scripts and clicked through each role. Graham checked the task scripts on 2026-12-11 (D-076) and clicked through each role on 2026-12-11.
