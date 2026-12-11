@@ -16,6 +16,7 @@ from tests.compliance_data import (
     part,
     reviewed_rules,
     tennant_parts,
+    unreviewed_rules,
 )
 from tests.coverage_data import AS_OF, receipt
 
@@ -65,7 +66,7 @@ def test_example_i_10ka_relay_passes():
 def test_example_j_unreviewed_rules_never_pass():
     job(lines=tennant_parts("OL-10"))
 
-    outcome = compliance.job_compliance("J-80", AS_OF)  # the committed, unreviewed rules
+    outcome = compliance.job_compliance("J-80", AS_OF, rules=unreviewed_rules())
 
     assert outcome.computed_sccr_a == 10_000
     assert "pass" not in statuses(outcome).values()
@@ -81,7 +82,7 @@ def test_example_j_unreviewed_rules_never_pass():
 def test_unreviewed_rule_still_fails():
     job(lines=tennant_parts("OL-5"))
 
-    outcome = compliance.job_compliance("J-80", AS_OF)
+    outcome = compliance.job_compliance("J-80", AS_OF, rules=unreviewed_rules())
 
     assert result(outcome, "R-03").status == "fail"
     assert outcome.status == "fail"
@@ -370,7 +371,7 @@ def test_rule_file_matches_engine():
     assert [r.rule_id for r in check().results] == file_ids
 
 
-def test_rules_start_unreviewed():
+def test_rules_reviewed_by_graham():
     rules = json.loads(RULE_FILE.read_text())["rules"]
 
     assert [rule["id"] for rule in rules] == [f"R-0{n}" for n in range(1, 9)]
@@ -379,5 +380,6 @@ def test_rules_start_unreviewed():
             "id", "title", "statement", "source", "reviewer", "reviewed_on", "status",
         }
         assert rule["statement"] and rule["source"] and rule["title"]
-        assert rule["status"] == "unreviewed"
-        assert rule["reviewer"] is None and rule["reviewed_on"] is None
+        # Graham approved all eight on 2026-12-11 (D-049).
+        assert rule["status"] == "reviewed"
+        assert rule["reviewer"] == "Graham" and rule["reviewed_on"] == "2026-12-11"

@@ -78,7 +78,7 @@ For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim pa
 
 Each job's power circuit at its revision is checked against the rules in `shop/rules.json`: weakest-link short-circuit current rating (R-01), unmarked ratings (R-02), meets the required rating (R-03), UL Listed or Recognized (R-04), the family's rating envelope (R-05), verified receipts (R-06), revision agreement (R-07) and tested combinations (R-08). Each rule gives `pass`, `fail`, `needs_review` or `not_applicable` with its reasons, and a job is `fail` if any rule fails, otherwise `needs_review` if any rule needs review, otherwise `pass`. The rules and worked examples, starting with Tennant's (Machine Design, 2006), are in [the Slice 3 spec](docs/slices/slice-3_spec.md).
 
-Every rule records its source, reviewer and status. A rule that has not been reviewed can fail a job or send it for review, but never pass it. All eight start unreviewed, so no job passes until Graham reviews them. A component flagged `combination_rated` (a current-limiting device or one of a series-rated pair) sends the job to an engineer; the components import accepts it as an optional column.
+Every rule records its source, reviewer and status. A rule that has not been reviewed can fail a job or send it for review, but never pass it. Graham reviewed all eight on 2026-12-11 (D-049). A component flagged `combination_rated` (a current-limiting device or one of a series-rated pair) sends the job to an engineer; the components import accepts it as an optional column.
 
 - `GET /api/compliance/?as_of=...`: every job, rule by rule.
 - `GET /api/jobs/<job_number>/compliance/?as_of=...`: one job.

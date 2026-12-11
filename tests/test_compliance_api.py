@@ -32,7 +32,7 @@ def test_job_compliance_endpoint(signed_in):
     assert result["required_sccr_a"] == 10000
     r03 = next(r for r in result["results"] if r["rule_id"] == "R-03")
     assert r03["status"] == "fail"
-    assert r03["reviewed"] is False
+    assert r03["reviewed"] is True
     assert r03["title"] == "Meets the required rating"
     assert r03["reasons"]
 
@@ -45,8 +45,8 @@ def test_all_compliance_endpoint(signed_in):
     assert response.status_code == 200
     jobs = response.json()["jobs"]
     assert [j["job_number"] for j in jobs] == ["J-81"]
-    # The committed rules are unreviewed, so Example I is needs review, not pass.
-    assert jobs[0]["status"] == "needs_review"
+    # Example I with the committed rules, all reviewed by Graham (D-049).
+    assert jobs[0]["status"] == "pass"
     assert jobs[0]["computed_sccr_a"] == 10000
 
 
@@ -57,9 +57,9 @@ def test_rules_endpoint(signed_in):
     rules = response.json()["rules"]
     assert [r["id"] for r in rules] == [f"R-0{n}" for n in range(1, 9)]
     assert rules[0]["title"] == "Weakest link"
-    assert rules[0]["status"] == "unreviewed"
-    assert rules[0]["reviewer"] is None
-    assert rules[0]["reviewed_on"] is None
+    assert rules[0]["status"] == "reviewed"
+    assert rules[0]["reviewer"] == "Graham"
+    assert rules[0]["reviewed_on"] == "2026-12-11"
     assert rules[0]["source"].startswith("D-036")
 
 
