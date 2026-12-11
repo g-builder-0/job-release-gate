@@ -51,6 +51,9 @@ class Component(models.Model):
     sccr_basis = models.CharField(max_length=10, choices=RatingBasis.choices)
     # Set only for overcurrent protective devices.
     interrupting_rating_a = models.PositiveIntegerField(null=True, blank=True)
+    # A current-limiting device or one of a series-rated pair: its effect on the assembly
+    # rating depends on a tested combination, which an engineer must confirm (D-038).
+    combination_rated = models.BooleanField(default=False)
     lead_time_days = models.PositiveIntegerField()
 
     def __str__(self):

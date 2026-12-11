@@ -1,4 +1,5 @@
-"""Read-only coverage endpoints (Slice 2, D-035). All data is synthetic."""
+"""Read-only coverage (Slice 2, D-035) and compliance (Slice 3, D-046) endpoints.
+All data is synthetic."""
 
 import datetime
 
@@ -8,7 +9,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from shop import coverage
+from shop import compliance, coverage
 
 
 class AsOfSerializer(serializers.Serializer):
@@ -135,3 +136,78 @@ class ShortagesView(APIView):
         as_of = _as_of(request)
         result = coverage.shortages(as_of)
         return Response(ShortagesResponse({"as_of": as_of, "shortages": result}).data)
+
+
+RESULT_CHOICES = [
+    compliance.Result.PASS,
+    compliance.Result.FAIL,
+    compliance.Result.NEEDS_REVIEW,
+    compliance.Result.NOT_APPLICABLE,
+]
+
+
+class RuleSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    title = serializers.CharField()
+    statement = serializers.CharField()
+    source = serializers.CharField()
+    reviewer = serializers.CharField(allow_null=True)
+    reviewed_on = serializers.DateField(allow_null=True)
+    status = serializers.CharField(help_text="Only 'reviewed' lets the rule pass a job.")
+
+
+class RuleResultSerializer(serializers.Serializer):
+    rule_id = serializers.CharField()
+    title = serializers.CharField()
+    reviewed = serializers.BooleanField()
+    status = serializers.ChoiceField(choices=RESULT_CHOICES)
+    reasons = serializers.ListField(child=serializers.CharField())
+
+
+class JobComplianceSerializer(serializers.Serializer):
+    job_number = serializers.CharField()
+    status = serializers.ChoiceField(choices=RESULT_CHOICES[:3])
+    required_sccr_a = serializers.IntegerField()
+    computed_sccr_a = serializers.IntegerField(
+        allow_null=True, help_text="The weakest-link rating, or null if a rating is unknown."
+    )
+    results = RuleResultSerializer(many=True)
+
+
+class JobComplianceResponse(serializers.Serializer):
+    as_of = serializers.DateField()
+    job = JobComplianceSerializer()
+
+
+class AllComplianceResponse(serializers.Serializer):
+    as_of = serializers.DateField()
+    jobs = JobComplianceSerializer(many=True)
+
+
+class RulesResponse(serializers.Serializer):
+    rules = RuleSerializer(many=True)
+
+
+class JobComplianceView(APIView):
+    @extend_schema(parameters=[AS_OF_PARAMETER], responses=JobComplianceResponse)
+    def get(self, request, job_number):
+        as_of = _as_of(request)
+        try:
+            result = compliance.job_compliance(job_number, as_of)
+        except compliance.UnknownJob:
+            raise NotFound(f"No job {job_number}.") from None
+        return Response(JobComplianceResponse({"as_of": as_of, "job": result}).data)
+
+
+class AllComplianceView(APIView):
+    @extend_schema(parameters=[AS_OF_PARAMETER], responses=AllComplianceResponse)
+    def get(self, request):
+        as_of = _as_of(request)
+        jobs = compliance.evaluate(as_of)
+        return Response(AllComplianceResponse({"as_of": as_of, "jobs": jobs}).data)
+
+
+class RulesView(APIView):
+    @extend_schema(responses=RulesResponse)
+    def get(self, request):
+        return Response(RulesResponse({"rules": compliance.load_rules()}).data)

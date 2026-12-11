@@ -143,3 +143,16 @@ def test_receipt_for_missing_po_line_is_rejected(tmp_path):
     assert [r.reason for r in report.rejected] == [
         "po_line_number: No purchase-order line PO-1 line 9."
     ]
+
+
+def test_combination_rated_column_is_optional(tmp_path):
+    rows = copy.deepcopy(ROWS["components"])
+    rows[0]["combination_rated"] = "true"
+
+    report = import_file("components", write_csv(tmp_path / "c.csv", rows))
+
+    assert report.rejected == []
+    assert Component.objects.get(part_number="P-100").combination_rated is True
+    # ROWS has no combination_rated column at all for P-200's file.
+    import_file("components", write_csv(tmp_path / "c2.csv", ROWS["components"][1:]))
+    assert Component.objects.get(part_number="P-200").combination_rated is False

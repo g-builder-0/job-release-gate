@@ -119,7 +119,9 @@ ENTITIES = {
             m.Component,
             ["part_number", "manufacturer", "catalog_number", "category", "ul_status",
              "voltage_rating_v", "current_rating_a", "sccr_a", "sccr_basis",
-             "interrupting_rating_a", "lead_time_days"],
+             "interrupting_rating_a", "combination_rated", "lead_time_days"],
+            # Optional column: absent or empty means not combination rated (D-047).
+            extra={"combination_rated": serializers.BooleanField(default=False)},
             validate=_validate_component,
         ),
         ("part_number",),

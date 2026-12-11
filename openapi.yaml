@@ -6,6 +6,28 @@ info:
     on the shop floor. It is not a software release or shipping a consumer device.
     The tool never ships, deploys, or publishes anything. All data is synthetic.
 paths:
+  /api/compliance/:
+    get:
+      operationId: compliance_retrieve
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      tags:
+      - compliance
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllComplianceResponse'
+          description: ''
   /api/coverage/:
     get:
       operationId: coverage_retrieve
@@ -27,6 +49,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AllCoverageResponse'
+          description: ''
+  /api/jobs/{job_number}/compliance/:
+    get:
+      operationId: jobs_compliance_retrieve
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      - in: path
+        name: job_number
+        schema:
+          type: string
+        required: true
+      tags:
+      - jobs
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobComplianceResponse'
           description: ''
   /api/jobs/{job_number}/coverage/:
     get:
@@ -54,6 +103,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JobCoverageResponse'
+          description: ''
+  /api/rules/:
+    get:
+      operationId: rules_retrieve
+      tags:
+      - rules
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulesResponse'
           description: ''
   /api/schema/:
     get:
@@ -225,6 +289,19 @@ paths:
           description: ''
 components:
   schemas:
+    AllComplianceResponse:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobCompliance'
+      required:
+      - as_of
+      - jobs
     AllCoverageResponse:
       type: object
       properties:
@@ -238,6 +315,50 @@ components:
       required:
       - as_of
       - jobs
+    JobCompliance:
+      type: object
+      properties:
+        job_number:
+          type: string
+        status:
+          $ref: '#/components/schemas/JobComplianceStatusEnum'
+        required_sccr_a:
+          type: integer
+        computed_sccr_a:
+          type: integer
+          nullable: true
+          description: The weakest-link rating, or null if a rating is unknown.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleResult'
+      required:
+      - computed_sccr_a
+      - job_number
+      - required_sccr_a
+      - results
+      - status
+    JobComplianceResponse:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date
+        job:
+          $ref: '#/components/schemas/JobCompliance'
+      required:
+      - as_of
+      - job
+    JobComplianceStatusEnum:
+      enum:
+      - pass
+      - fail
+      - needs_review
+      type: string
+      description: |-
+        * `pass` - pass
+        * `fail` - fail
+        * `needs_review` - needs_review
     JobCoverage:
       type: object
       properties:
@@ -360,6 +481,77 @@ components:
         * `covered` - covered
         * `needs_review` - needs_review
         * `short` - short
+    Rule:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        statement:
+          type: string
+        source:
+          type: string
+        reviewer:
+          type: string
+          nullable: true
+        reviewed_on:
+          type: string
+          format: date
+          nullable: true
+        status:
+          type: string
+          description: Only 'reviewed' lets the rule pass a job.
+      required:
+      - id
+      - reviewed_on
+      - reviewer
+      - source
+      - statement
+      - status
+      - title
+    RuleResult:
+      type: object
+      properties:
+        rule_id:
+          type: string
+        title:
+          type: string
+        reviewed:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/RuleResultStatusEnum'
+        reasons:
+          type: array
+          items:
+            type: string
+      required:
+      - reasons
+      - reviewed
+      - rule_id
+      - status
+      - title
+    RuleResultStatusEnum:
+      enum:
+      - pass
+      - fail
+      - needs_review
+      - not_applicable
+      type: string
+      description: |-
+        * `pass` - pass
+        * `fail` - fail
+        * `needs_review` - needs_review
+        * `not_applicable` - not_applicable
+    RulesResponse:
+      type: object
+      properties:
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+      required:
+      - rules
     ShortJob:
       type: object
       properties:
