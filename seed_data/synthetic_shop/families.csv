@@ -1,0 +1,4 @@
+code,name,standard,envelope_max_voltage_v,envelope_max_sccr_a
+CP,Synthetic industrial control panel,UL 508A,1000,
+SB,Synthetic switchboard,UL 891,1000,200000
+SBX,"Synthetic switchboard, envelope not entered",UL 891,,

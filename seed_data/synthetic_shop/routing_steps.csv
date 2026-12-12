@@ -1,0 +1,127 @@
+job,revision,sequence,work_center,hours
+J-101,A,10,Panel layout,4
+J-101,A,20,Wiring,12
+J-101,A,30,Test,4
+J-102,A,10,Bus assembly,12
+J-102,A,20,Wiring,16
+J-102,A,30,Test,8
+J-103,A,10,Panel layout,4
+J-103,A,20,Wiring,12
+J-103,A,30,Test,4
+J-104,A,10,Panel layout,4
+J-104,A,20,Wiring,12
+J-104,A,30,Test,4
+J-105,C,10,Panel layout,4
+J-105,C,20,Wiring,12
+J-105,C,30,Test,4
+J-106,A,10,Panel layout,4
+J-106,A,20,Wiring,12
+J-106,A,30,Test,4
+J-107,A,10,Panel layout,4
+J-107,A,20,Wiring,12
+J-107,A,30,Test,4
+J-108,A,10,Panel layout,4
+J-108,A,20,Wiring,12
+J-108,A,30,Test,4
+J-109,A,10,Panel layout,4
+J-109,A,20,Wiring,12
+J-109,A,30,Test,4
+J-110,A,10,Panel layout,4
+J-110,A,20,Wiring,12
+J-110,A,30,Test,4
+J-111,A,10,Panel layout,4
+J-111,A,20,Wiring,12
+J-111,A,30,Test,4
+J-112,A,10,Panel layout,4
+J-112,A,20,Wiring,12
+J-112,A,30,Test,4
+J-113,A,10,Panel layout,4
+J-113,A,20,Wiring,12
+J-113,A,30,Test,4
+J-114,A,10,Panel layout,4
+J-114,A,20,Wiring,12
+J-114,A,30,Test,4
+J-115,A,10,Panel layout,4
+J-115,A,20,Wiring,12
+J-115,A,30,Test,4
+J-116,A,10,Panel layout,4
+J-116,A,20,Wiring,12
+J-116,A,30,Test,4
+J-120,A,10,Bus assembly,12
+J-120,A,20,Wiring,16
+J-120,A,30,Test,8
+J-201,A,10,Panel layout,4
+J-201,A,20,Wiring,12
+J-201,A,30,Test,4
+J-202,A,10,Panel layout,4
+J-202,A,20,Wiring,12
+J-202,A,30,Test,4
+J-203,A,10,Panel layout,4
+J-203,A,20,Wiring,12
+J-203,A,30,Test,4
+J-204,A,10,Panel layout,4
+J-204,A,20,Wiring,12
+J-204,A,30,Test,4
+J-205,A,10,Panel layout,4
+J-205,A,20,Wiring,12
+J-205,A,30,Test,4
+J-206,A,10,Bus assembly,12
+J-206,A,20,Wiring,16
+J-206,A,30,Test,8
+J-207,A,10,Panel layout,4
+J-207,A,20,Wiring,12
+J-207,A,30,Test,4
+J-208,A,10,Panel layout,4
+J-208,A,20,Wiring,12
+J-208,A,30,Test,4
+J-209,A,10,Panel layout,4
+J-209,A,20,Wiring,12
+J-209,A,30,Test,4
+J-210,A,10,Panel layout,4
+J-210,A,20,Wiring,12
+J-210,A,30,Test,4
+J-211,A,10,Panel layout,4
+J-211,A,20,Wiring,12
+J-211,A,30,Test,4
+J-212,A,10,Bus assembly,12
+J-212,A,20,Wiring,16
+J-212,A,30,Test,8
+J-213,A,10,Panel layout,4
+J-213,A,20,Wiring,12
+J-213,A,30,Test,4
+J-214,A,10,Panel layout,4
+J-214,A,20,Wiring,12
+J-214,A,30,Test,4
+J-215,A,10,Panel layout,4
+J-215,A,20,Wiring,12
+J-215,A,30,Test,4
+J-216,A,10,Panel layout,4
+J-216,A,20,Wiring,12
+J-216,A,30,Test,4
+J-217,A,10,Panel layout,4
+J-217,A,20,Wiring,12
+J-217,A,30,Test,4
+J-218,A,10,Bus assembly,12
+J-218,A,20,Wiring,16
+J-218,A,30,Test,8
+J-219,A,10,Panel layout,4
+J-219,A,20,Wiring,12
+J-219,A,30,Test,4
+J-220,A,10,Panel layout,4
+J-220,A,20,Wiring,12
+J-220,A,30,Test,4
+J-221,A,10,Panel layout,4
+J-221,A,20,Wiring,12
+J-221,A,30,Test,4
+J-222,A,10,Panel layout,4
+J-222,A,20,Wiring,12
+J-222,A,30,Test,4
+J-223,A,10,Panel layout,4
+J-223,A,20,Wiring,12
+J-223,A,30,Test,4
+J-224,A,10,Bus assembly,12
+J-224,A,20,Wiring,16
+J-224,A,30,Test,8
+J-225,A,10,Panel layout,4
+J-225,A,20,Wiring,12
+J-225,A,30,Test,4

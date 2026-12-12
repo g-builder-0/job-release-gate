@@ -1,0 +1,145 @@
+"""The shop's seed data gives each situation the verdict in docs/slices/slice-1_plan.md (D-079 to
+D-083). All data is synthetic."""
+
+import datetime
+from io import StringIO
+from pathlib import Path
+
+import pytest
+from django.contrib.auth.models import Group
+from django.core.management import call_command
+from django.core.management.base import CommandError
+
+from accounts.models import User
+from shop import compliance, verdict, workflow
+from shop.models import AssemblyFamily, Component, Job
+
+pytestmark = pytest.mark.django_db
+
+SEED = Path(__file__).parent.parent / "seed_data"
+AS_OF = datetime.date(2027, 1, 4)
+
+# Job: (verdict, text its reasons must contain). The job number is 100 plus the situation number.
+SITUATIONS = {
+    "J-101": ("ready", "every rule passes"),
+    "J-102": ("ready", "every rule passes"),
+    "J-103": ("ready", "every rule passes"),
+    "J-104": ("blocked", "R-03: OL-5 is rated 5000 A, below the required 10000 A."),
+    "J-105": ("blocked", "R-07: The drawing is at revision B but the job is at revision C."),
+    "J-106": ("blocked", "R-04: DB-NL has UL status 'none'."),
+    "J-107": ("blocked", "R-05: The required voltage of 1200 V is above family CP's maximum"),
+    "J-108": ("blocked", "Short 1 of CB-8."),
+    "J-109": ("needs_review", "R-02: DS-U has no known rating."),
+    "J-110": ("blocked", "R-03: OL-D is rated 5000 A, below the required 10000 A."),
+    "J-111": ("needs_review", "R-08: FU-CL is current-limiting"),
+    "J-112": ("needs_review", "receipt REC-112, which is still waiting on verification."),
+    "J-113": ("at_risk", "after the promised"),
+    "J-114": ("blocked", "Short 2 of CR-14."),
+    "J-115": ("needs_review", "was promised for 2026-12-18, which has passed."),
+    "J-116": ("blocked", "Short 1 of CB-16."),
+    "J-118": ("blocked", "R-07: No routing at revision A."),
+    "J-120": ("needs_review", "R-05: Family SBX is a UL 891 switchboard with no maximum"),
+}
+
+
+@pytest.fixture
+def seeded():
+    call_command("seed_shop", str(SEED / "synthetic_shop"), stdout=StringIO())
+
+
+def verdicts():
+    return {v.job_number: v for v in verdict.evaluate(AS_OF)}
+
+
+def user(name, role):
+    person = User.objects.create_user(name)
+    person.groups.add(Group.objects.get(name=role))
+    return person
+
+
+def test_each_situation_has_its_verdict_and_reason(seeded):
+    found = verdicts()
+    assert {job: found[job].verdict for job in SITUATIONS} == {
+        job: expected for job, (expected, _) in SITUATIONS.items()
+    }
+    for job, (_, text) in SITUATIONS.items():
+        assert text in " ".join(found[job].reasons), job
+
+
+def test_every_blocked_situation_has_one_cause(seeded):
+    """Each compliance situation fails only its own rule, so the demo shows one problem at once."""
+    failing = {
+        result.job_number: [r.rule_id for r in result.results if r.status == "fail"]
+        for result in compliance.evaluate(AS_OF)
+    }
+    assert {job: rules for job, rules in failing.items() if rules} == {
+        "J-104": ["R-03"], "J-105": ["R-07"], "J-106": ["R-04"], "J-107": ["R-05"],
+        "J-110": ["R-03"], "J-118": ["R-07"],
+    }
+
+
+def test_ordinary_jobs_are_ready(seeded):
+    ordinary = {job: v for job, v in verdicts().items() if job not in SITUATIONS}
+    assert len(ordinary) == 25
+    assert {v.verdict for v in ordinary.values()} == {"ready"}
+
+
+def test_default_rating_that_meets_the_requirement_is_flagged_but_ready(seeded):
+    result = compliance.job_compliance("J-201", AS_OF)
+    assert result.status == "pass"
+    r02 = next(r for r in result.results if r.rule_id == "R-02")
+    assert r02.reasons == ["TB-D uses a defaulted rating of 10000 A, not a marked one."]
+
+
+def test_situation_8_approval_is_refused_for_a_lower_interrupting_rating(seeded):
+    request = workflow.request_substitution(
+        user("buyer-x", "buyer"), "J-108", 1, "CB-10", "CB-8 is short."
+    )
+    with pytest.raises(workflow.Conflict) as refused:
+        workflow.decide(user("eng-x", "engineer"), request.pk, True, "Checked.", AS_OF)
+    assert refused.value.reasons == [
+        "R-09: CB-10 interrupts 10000 A, below the 25000 A of CB-8."
+    ]
+
+
+def test_situation_16_is_ready_with_deviations_once_the_alternate_is_approved(seeded):
+    request = workflow.request_substitution(
+        user("buyer-x", "buyer"), "J-116", 1, "CB-25", "CB-16 is short."
+    )
+    workflow.decide(user("eng-x", "engineer"), request.pk, True, "Checked.", AS_OF)
+    assert verdicts()["J-116"].verdict == "ready_with_deviations"
+
+
+def test_standard_values_are_the_ones_graham_supplied(seeded):
+    envelopes = AssemblyFamily.objects.values_list(
+        "code", "envelope_max_voltage_v", "envelope_max_sccr_a"
+    )
+    # UL 508A 1.1; UL 891 1.1.1 and 1.1.4.
+    assert set(envelopes) == {("CP", 1000, None), ("SB", 1000, 200_000), ("SBX", None, None)}
+    # UL 508A Table SB4.1: overload relay and terminal block.
+    defaults = Component.objects.filter(sccr_basis="defaulted").values_list("part_number", "sccr_a")
+    assert set(defaults) == {("OL-D", 5000), ("TB-D", 10_000)}
+
+
+def test_other_ratings_come_from_the_worked_example(seeded):
+    rated = Component.objects.exclude(sccr_basis="defaulted")
+    values = set(rated.values_list("sccr_a", flat=True)) | set(
+        rated.values_list("interrupting_rating_a", flat=True)
+    )
+    assert values - {None} == {5000, 10_000, 25_000}
+
+
+def test_loading_twice_changes_nothing(seeded):
+    out = StringIO()
+    call_command("seed_shop", str(SEED / "synthetic_shop"), stdout=out)
+    for line in out.getvalue().splitlines():
+        assert "0 created, 0 updated" in line and "0 rejected" in line
+    assert Job.objects.count() == 43
+
+
+def test_situations_17_and_19_are_rejected_by_the_import(seeded):
+    out = StringIO()
+    with pytest.raises(CommandError, match="2 rows rejected"):
+        call_command("seed_shop", str(SEED / "synthetic_bad_rows"), stdout=out)
+    assert "part_number=XX-999 does not exist" in out.getvalue()
+    assert "No purchase-order line PO-999 line 1." in out.getvalue()

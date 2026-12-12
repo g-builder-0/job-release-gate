@@ -1,0 +1,3 @@
+part,substitute,family,approved_by,rationale
+CB-8,CB-10,CP,Synthetic Engineer,Synthetic: same frame size. Its lower interrupting rating is what rule R-09 catches.
+CB-16,CB-25,CP,Synthetic Engineer,Synthetic: same interrupting rating.

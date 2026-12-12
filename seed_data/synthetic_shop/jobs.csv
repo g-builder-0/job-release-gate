@@ -1,0 +1,44 @@
+job_number,customer,family,required_voltage_v,required_sccr_a,promised_ship_date,priority,revision,drawing_revision
+J-101,Example Water District (synthetic),CP,480,10000,2027-01-22,2,A,A
+J-102,Sample Foods Plant (synthetic),SB,480,10000,2027-02-02,3,A,A
+J-103,Fictional Paper Mill (synthetic),CP,480,10000,2027-02-11,4,A,A
+J-104,Example Transit Yard (synthetic),CP,480,10000,2027-02-12,2,A,A
+J-105,Sample Cold Storage (synthetic),CP,480,10000,2027-02-23,3,C,B
+J-106,Fictional Aggregates (synthetic),CP,480,10000,2027-01-28,4,A,A
+J-107,Example Water District (synthetic),CP,1200,10000,2027-01-29,5,A,A
+J-108,Sample Foods Plant (synthetic),CP,480,10000,2027-02-09,2,A,A
+J-109,Fictional Paper Mill (synthetic),CP,480,10000,2027-02-18,3,A,A
+J-110,Example Transit Yard (synthetic),CP,480,10000,2027-02-19,3,A,A
+J-111,Sample Cold Storage (synthetic),CP,480,10000,2027-01-26,2,A,A
+J-112,Fictional Aggregates (synthetic),CP,480,10000,2027-02-04,3,A,A
+J-113,Example Water District (synthetic),CP,480,10000,2027-02-05,1,A,A
+J-114,Sample Foods Plant (synthetic),CP,480,10000,2027-02-16,1,A,A
+J-115,Fictional Paper Mill (synthetic),CP,480,10000,2027-02-25,4,A,A
+J-116,Example Transit Yard (synthetic),CP,480,10000,2027-01-22,1,A,A
+J-118,Sample Cold Storage (synthetic),CP,480,10000,2027-02-02,5,A,A
+J-120,Fictional Aggregates (synthetic),SBX,480,10000,2027-02-11,5,A,A
+J-201,Example Water District (synthetic),CP,480,10000,2027-02-12,3,A,A
+J-202,Sample Foods Plant (synthetic),CP,480,10000,2027-02-23,3,A,A
+J-203,Fictional Paper Mill (synthetic),CP,480,10000,2027-01-28,4,A,A
+J-204,Example Transit Yard (synthetic),CP,480,10000,2027-01-29,5,A,A
+J-205,Sample Cold Storage (synthetic),CP,480,10000,2027-02-09,1,A,A
+J-206,Fictional Aggregates (synthetic),SB,480,10000,2027-02-18,2,A,A
+J-207,Example Water District (synthetic),CP,480,10000,2027-02-19,3,A,A
+J-208,Sample Foods Plant (synthetic),CP,480,10000,2027-01-26,4,A,A
+J-209,Fictional Paper Mill (synthetic),CP,480,10000,2027-02-04,5,A,A
+J-210,Example Transit Yard (synthetic),CP,480,10000,2027-02-05,1,A,A
+J-211,Sample Cold Storage (synthetic),CP,480,10000,2027-02-16,2,A,A
+J-212,Fictional Aggregates (synthetic),SB,480,10000,2027-02-25,3,A,A
+J-213,Example Water District (synthetic),CP,480,10000,2027-01-22,4,A,A
+J-214,Sample Foods Plant (synthetic),CP,480,10000,2027-02-02,5,A,A
+J-215,Fictional Paper Mill (synthetic),CP,480,10000,2027-02-11,1,A,A
+J-216,Example Transit Yard (synthetic),CP,480,10000,2027-02-12,2,A,A
+J-217,Sample Cold Storage (synthetic),CP,480,10000,2027-02-23,3,A,A
+J-218,Fictional Aggregates (synthetic),SB,480,10000,2027-01-28,4,A,A
+J-219,Example Water District (synthetic),CP,480,10000,2027-01-29,5,A,A
+J-220,Sample Foods Plant (synthetic),CP,480,10000,2027-02-09,1,A,A
+J-221,Fictional Paper Mill (synthetic),CP,480,10000,2027-02-18,2,A,A
+J-222,Example Transit Yard (synthetic),CP,480,10000,2027-02-19,3,A,A
+J-223,Sample Cold Storage (synthetic),CP,480,10000,2027-01-26,4,A,A
+J-224,Fictional Aggregates (synthetic),SB,480,10000,2027-02-04,5,A,A
+J-225,Example Water District (synthetic),CP,480,10000,2027-02-05,1,A,A
