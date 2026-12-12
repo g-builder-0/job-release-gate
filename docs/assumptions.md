@@ -1,0 +1,23 @@
+# Assumptions
+
+What this project takes to be true about the shop it serves, and how sure that is. The shop is fictional, so most of these would have to be checked with a real one before the tool could be used.
+
+- **Evidenced:** there is a source that can be checked.
+- **Decided:** Graham chose it for this project. That settles the design, not whether real shops work this way.
+- **Inferred:** it seems likely, but no source was checked.
+- **Unknown:** not known, and it matters.
+
+| Assumption | Status | Basis, or what would settle it |
+|------------|--------|--------------------------------|
+| A control panel's short-circuit rating is worked out from its power-circuit components | Evidenced | UL 508A, SB4.1.1, supplied by Graham |
+| An unmarked component is given an assumed rating from a table | Evidenced | UL 508A, SB4.2.2 and Table SB4.1, supplied by Graham |
+| The lowest-rated part sets the panel's rating | Decided, with a published example | D-036; Tennant, Machine Design, 2006. The standard also allows current-limiting methods that raise it, which the tool sends to an engineer (D-038) |
+| The same weakest-link method suits a UL 891 switchboard | Unknown | Nobody has checked UL 891 beyond its scope. Ask an engineer who builds switchboards |
+| Parts should go to the highest-priority job first | Decided | D-025. Ask a planner how conflicts are settled in practice |
+| An ERP's open purchase-order quantity goes down when a part is received | Decided | D-024. Check the ERP's own documentation |
+| Parts are not usable until a receipt is verified | Decided | D-028. Ask the warehouse |
+| An electrical engineer signs off a substitute | Decided | D-059. Ask who signs off today, and whether one person may do both steps |
+| The seven roles match how the work is divided | Inferred | D-051. Ask who does each task; in a small shop one person may hold several roles |
+| Checking readiness by hand is slow or error-prone enough to need a tool | Unknown | Ask how often a job starts and then stops for a missing part, a wrong revision or a rating problem |
+| The ERP can export files in the shape the import expects | Unknown | Ask for a sample export |
+| Eight production hours a day, Monday to Friday, with no holidays | Decided | D-026, D-027. Ask for the shop's calendar |

@@ -1,0 +1,103 @@
+# Role guides
+
+How each person would use Job Release Gate on a working morning. All data is synthetic; the job numbers below are in the shop's seed data, as of 2027-01-04.
+
+Everyone signs in and lands on the screen for their role. The top bar opens any other screen, jumps to a job by number, and sets the "As of" date every screen uses. Anyone can read everything; only some roles can change things. Terms such as SCCR and interrupting rating are in [the glossary](../CLAUDE.md#glossary).
+
+A job's verdict is one of five:
+
+| Verdict | Meaning |
+|---------|---------|
+| ✓ Ready | Parts are covered, every rule passes, and it ships on time. |
+| ≈ Ready with deviations | The same, using at least one approved substitute part. |
+| ! At risk | It can be built, but would ship after the promised date. |
+| ? Needs review | Something is unknown or needs a person's judgment. |
+| ✕ Blocked | A rule fails, or a part is short. |
+
+## Manufacturing data technician
+
+**Your question:** what is wrong with the job data before release?
+
+1. Start on **Data problems**. Each row names the job, the problem and what to fix.
+2. Open the job to see every rule's result and every part.
+3. Correct the record in the ERP. This tool does not edit ERP data; the fix arrives with the next import.
+
+**Try it:** J-105 is listed because its drawing is at revision B and the job is at revision C. J-109 has a part with no known rating.
+
+**You cannot change anything here.**
+
+## Buyer
+
+**Your question:** which shortages are doing the most damage?
+
+1. Start on **Shortages**. The part that blocks the most jobs is first, with its lead time and anything already on order.
+2. Open a blocked job. If another part could do, choose **Propose substitute** on its line, enter the part number and say why.
+3. Read the before and after verdicts. If "after" is still blocked, the substitute does not solve the problem.
+
+**Try it:** CB-16 is short for J-116. Propose CB-25 for line 1.
+
+**You can:** propose substitutes. An engineer decides.
+
+## Electrical engineer
+
+**Your question:** is each proposed substitute acceptable?
+
+1. Start on **Substitution reviews** and open a request.
+2. Compare the verdict before and after, and read the buyer's reason.
+3. Give a reason, then approve or reject. Approval is refused if the job would fail any rule with the substitute in place, and the message says which.
+4. Look at jobs that need review for R-08. The tool cannot judge a tested combination, so you must. There is nowhere to record that judgment yet, so the job stays in needs review.
+
+**Try it:** the list is empty until someone proposes a substitute. As a buyer, open J-108 and propose CB-10 for line 1. Then approve it as an engineer: it is refused, because CB-10 has a lower interrupting rating than CB-8.
+
+**You can:** approve or reject substitutes. An approval cannot be undone in the app.
+
+## Production supervisor
+
+**Your question:** which jobs can start production?
+
+1. Start on the **Release board**. Jobs that can start are at the top, most urgent first.
+2. Read the "Why" column for anything that is not ready.
+3. For "ready with deviations", tell the floor which part was replaced. The ERP's pick list still shows the original.
+4. Use **Show full screen** for a shop-floor display. The board refreshes every minute.
+
+**Try it:** J-113 is at risk because a part arrives on 2027-03-15, after the job was promised.
+
+**You can:** propose substitutes, as a buyer can.
+
+## Warehouse
+
+**Your question:** what is arriving, and which jobs are waiting for it?
+
+1. Start on **Receiving**. Receipts waiting for verification are first, with the jobs that need them.
+2. Verify the most needed receipt and record it in the ERP.
+3. Check the open purchase-order lines for what is due.
+
+**Try it:** receipt REC-112 is holding up J-112.
+
+**You cannot change anything here.** The list shows only what some job is counting on.
+
+## Planner
+
+**Your question:** how healthy is the backlog?
+
+1. Start on **Backlog**: how many jobs have each verdict, which ship late, and which shortages block jobs.
+2. Open a late job and look for the part with the latest "Covered by" date. Production starts when that part arrives.
+3. Remember that parts go to jobs in priority order. Changing a priority in the ERP changes who gets the stock.
+
+**Try it:** the backlog shows one late job, J-113.
+
+**You can:** propose substitutes, as a buyer can.
+
+## Rule approver
+
+**Your question:** which compliance rules have been reviewed?
+
+1. Start on **Rules**. Each shows its wording, its source, who proposed it and who reviewed it.
+2. Ask the person who proposed a rule if its wording is unclear.
+3. Approve a rule only if you agree with its exact wording. If the wording changes later, an approval made in the app no longer counts.
+
+Until a rule is reviewed it can block a job or send it to review, but it can never pass one.
+
+**Try it:** all nine rules are already reviewed, so there is nothing to approve in the seed data.
+
+**You can:** approve rules. An approval cannot be undone in the app.

@@ -118,6 +118,7 @@ test("PS-1 to PS-3: production supervisor", async ({ page }) => {
   await clicks.click(page.getByRole("button", { name: "Show full screen" }));
   await expect(page.locator("body")).toHaveClass(/board-full/);
   await expect(page.getByRole("navigation", { name: "Screens" })).toBeHidden();
+  await expect(page.getByText("All data is synthetic.")).toBeInViewport();
   await expect(rows).toHaveCount(7);
   await expectAccessible(page);
   clicks.within(1);
