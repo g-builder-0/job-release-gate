@@ -1,6 +1,6 @@
 # Slice 7 spec: clearer, better-looking screens
 
-**Status:** In progress
+**Status:** Done
 
 ## Goal
 
