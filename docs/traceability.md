@@ -43,6 +43,7 @@ Graham supplied these from the standards' own text (D-080). They are in `seed_da
 | A rule that is not reviewed can never pass a job | D-037 (Graham) | `test_compliance.py::test_example_j_unreviewed_rules_never_pass`, `test_compliance.py::test_unreviewed_rule_still_fails` |
 | Changing a rule's wording voids its in-app approval | D-052 (default) | `test_rule_approval.py::test_changed_statement_voids_the_approval` |
 | Approval is refused if the substitute would fail compliance | D-054 (default) | `test_substitutions.py::test_example_u_approval_refused_below_required_rating` |
+| Nobody approves their own request | D-094 (Graham) | `test_roles.py::test_requester_cannot_approve_their_own_request`, `test_roles.py::test_requester_can_reject_their_own_request` |
 | The five verdicts and their order | D-056 (default) | `test_verdict.py::test_example_x_ready`, `test_verdict.py::test_example_x_at_risk`, `test_verdict.py::test_example_x_needs_review`, `test_verdict.py::test_example_x_blocked` |
 | Every change made in the app is recorded, and the record cannot be edited there | D-057 (default) | `test_substitutions.py::test_audit_trail_records_each_change`, `test_substitutions.py::test_audit_records_cannot_be_changed_or_deleted` |
 | The requesting roles do not allow deciding, and the engineer role does not allow requesting | D-059 (Graham) | `test_roles.py::test_buyer_cannot_decide`, `test_roles.py::test_engineer_cannot_request` |

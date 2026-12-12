@@ -47,9 +47,9 @@ A job's verdict is one of five:
 3. Give a reason, then approve or reject. Approval is refused if the job would fail any rule with the substitute in place, and the message says which.
 4. Look at jobs that need review for R-08. The tool cannot judge a tested combination, so you must. There is nowhere to record that judgment yet, so the job stays in needs review.
 
-**Try it:** the list is empty until someone proposes a substitute. As a buyer, open J-108 and propose CB-10 for line 1. Then approve it as an engineer: it is refused, because CB-10 has a lower interrupting rating than CB-8.
+**Try it:** the list is empty until someone proposes a substitute. As a buyer, open J-108 and propose CB-10 for line 1. Then sign in as a different user, an engineer, and approve it: it is refused, because CB-10 has a lower interrupting rating than CB-8.
 
-**You can:** approve or reject substitutes. An approval cannot be undone in the app.
+**You can:** approve or reject substitutes. If you made the request yourself, you can reject it, but another engineer must approve it. An approval cannot be undone in the app.
 
 ## Production supervisor
 

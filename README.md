@@ -56,11 +56,17 @@ npm.cmd ci --prefix frontend
 .venv\Scripts\python.exe manage.py seed_shop seed_data\synthetic_shop
 ```
 
-3. Add a user to sign in with. It asks for a password:
+3. Add two users to sign in with. Each command asks for a password:
 
 ```powershell
-.venv\Scripts\python.exe manage.py add_user demo-1 --role production_supervisor --role buyer --role engineer
+.venv\Scripts\python.exe manage.py add_user demo-1 --role production_supervisor --role buyer
 ```
+
+```powershell
+.venv\Scripts\python.exe manage.py add_user demo-2 --role engineer
+```
+
+The second is an engineer, because nobody can approve a substitute they proposed.
 
 4. Start Django, and leave it running:
 
@@ -74,7 +80,7 @@ npm.cmd ci --prefix frontend
 npm.cmd run dev --prefix frontend
 ```
 
-6. Open http://localhost:5173/signin?as_of=2027-01-04 and sign in. The seed data is built around that date; on other dates the verdicts differ. This user lands on Shortages; choose **Release board** in the sidebar to see every job.
+6. Open http://localhost:5173/signin?as_of=2027-01-04 and sign in as `demo-1`. The seed data is built around that date; on other dates the verdicts differ. This user lands on Shortages; choose **Release board** in the sidebar to see every job.
 
 The OpenAPI schema is at http://127.0.0.1:8000/api/schema/. The other endpoints need a signed-in user.
 
@@ -239,7 +245,6 @@ Graham directed the work, and a coding agent (Claude Code) wrote the code, the t
 - The compliance rules are a deliberate simplification of the real short-circuit current rating analysis. They support decisions and are not a UL compliance determination.
 - Tested combinations (current-limiting devices and series-rated pairs) are only flagged for an engineer; their rating is not worked out, and there is nowhere to record the engineer's answer.
 - An approved substitution is not sent back to the ERP, so someone must enter it there or tell the floor.
-- One user who holds both a requesting role and the engineer role can approve their own request.
 - It runs only on development servers. Nothing is set up for deployment.
 
 ## Project documents

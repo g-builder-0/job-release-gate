@@ -31,7 +31,7 @@ Four things to know first:
 ## Substitutions and records
 
 - Approval of a substitute is refused if the job fails any rule, including one the substitute has nothing to do with. That other problem must be fixed first.
-- One user who holds both a requesting role and the engineer role can approve their own request. Nothing stops it; the audit trail shows the same name twice.
+- Nobody can approve their own request (D-094), but the check compares user accounts: it cannot tell when one person uses two. Approvals made before this check was added still stand.
 - A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
 - An approved substitution is not sent back to the ERP. Pick lists, travelers and inventory in the ERP still show the original part, so someone must enter the deviation there or tell the floor.
 - Release verdicts are worked out on each request and not stored, so a past verdict cannot be looked up later; the audit trail records the changes behind it.

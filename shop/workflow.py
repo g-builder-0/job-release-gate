@@ -18,6 +18,11 @@ class NotAllowed(Exception):
         super().__init__(f"Only a user with the {listed} role can do this.")
 
 
+class OwnRequest(NotAllowed):
+    def __init__(self):
+        Exception.__init__(self, "You made this request, so another engineer must approve it.")
+
+
 class Invalid(Exception):
     """Field errors, each a list of plain messages."""
 
@@ -103,7 +108,8 @@ def get_request(request_id):
 
 def decide(user, request_id, approve, reason, as_of):
     """An engineer approves or rejects a requested substitution, with a reason (D-053, D-054).
-    Approval is refused if the job's compliance with the substitute would fail."""
+    Approval is refused if the job's compliance with the substitute would fail, or if the
+    engineer made the request; they may still reject it (D-094)."""
     _require(user, Role.ENGINEER)
     request = get_request(request_id)
     if not reason.strip():
@@ -111,6 +117,8 @@ def decide(user, request_id, approve, reason, as_of):
     if request.status != SubstitutionRequest.Status.REQUESTED:
         raise Conflict(f"Substitution request {request_id} is already {request.status}.")
     if approve:
+        if request.requested_by_id == user.pk:
+            raise OwnRequest()
         job_number = request.bom_line.job.job_number
         after = compliance.job_compliance(
             job_number, as_of, substitutions=deviations.with_request(request)

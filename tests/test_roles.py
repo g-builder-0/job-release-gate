@@ -8,7 +8,7 @@ from django.core.management import CommandError, call_command
 
 from accounts.models import User
 from accounts.roles import Role
-from shop.models import AuditEvent
+from shop.models import AuditEvent, SubstitutionRequest
 from tests.compliance_data import job, part, tennant_parts
 from tests.workflow_data import decide, request_substitute, signed_in
 
@@ -34,6 +34,46 @@ def test_buyer_cannot_decide(requested, action):
 
     assert response.status_code == 403
     assert response.json()["detail"] == "Only a user with the engineer role can do this."
+
+
+@pytest.fixture
+def lead():
+    """One person with a requesting role and the engineer role (Slice 8)."""
+    return signed_in("lead-1", "buyer", "engineer")
+
+
+@pytest.fixture
+def own_request(lead):
+    job("J-80", lines=tennant_parts("OL-5"))
+    part("OL-10", sccr_a=10_000)
+    return request_substitute(lead).json()["id"]
+
+
+def test_requester_cannot_approve_their_own_request(lead, own_request):
+    events = AuditEvent.objects.count()
+
+    response = decide(lead, own_request, "approve")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == (
+        "You made this request, so another engineer must approve it."
+    )
+    assert SubstitutionRequest.objects.get().status == "requested"
+    assert AuditEvent.objects.count() == events
+
+
+def test_requester_can_reject_their_own_request(lead, own_request):
+    response = decide(lead, own_request, "reject", "Proposed by mistake.")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "rejected"
+
+
+def test_another_engineer_can_approve_it(own_request):
+    response = decide(signed_in("engineer-1", "engineer"), own_request, "approve")
+
+    assert response.status_code == 200
+    assert response.json()["decided_by"] == "engineer-1"
 
 
 def test_engineer_cannot_request():
