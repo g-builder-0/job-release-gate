@@ -1,21 +1,15 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, call } from "../api/client";
-import type { JobVerdict, Verdict } from "../api/types";
+import type { JobVerdict } from "../api/types";
 import { useAsOf } from "../asOf";
 import { DataTable } from "../components/DataTable";
 import { JobLinks } from "../components/JobLinks";
 import { Page } from "../components/Page";
 import { Loaded } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
+import { Count, verdictCounts } from "../components/VerdictFilter";
 import { quantity } from "../format";
-import { BOARD_RANK } from "../status";
 import { useLoad } from "../useLoad";
-
-export function verdictCounts(jobs: JobVerdict[]): [Verdict, number][] {
-  return (Object.keys(BOARD_RANK) as Verdict[])
-    .sort((a, b) => BOARD_RANK[a] - BOARD_RANK[b])
-    .map((verdict) => [verdict, jobs.filter((job) => job.verdict === verdict).length]);
-}
 
 export function late(jobs: JobVerdict[]): JobVerdict[] {
   return jobs.filter((job) => job.ship_date !== null && job.ship_date > job.promised_ship_date);
@@ -41,16 +35,18 @@ export function Backlog() {
           const behind = shortages.filter((s) => s.jobs.some((j) => blocked.has(j.job_number)));
           return (
             <>
-              <ul className="tiles" aria-label="Jobs by verdict">
+              <ul className="counts" aria-label="Jobs by verdict">
                 {verdictCounts(jobs).map(([verdict, count]) => (
-                  <li key={verdict} className="tile">
-                    <span className="tile-count">{count}</span>
-                    <StatusBadge value={verdict} />
+                  <li key={verdict}>
+                    <Link to={`/board?verdict=${verdict}`} className="count-tile">
+                      <Count verdict={verdict} count={count} />
+                    </Link>
                   </li>
                 ))}
-                <li className="tile">
-                  <span className="tile-count">{jobs.length}</span>
-                  <span>All jobs</span>
+                <li>
+                  <Link to="/board" className="count-tile">
+                    <Count verdict={null} count={jobs.length} />
+                  </Link>
                 </li>
               </ul>
               <h2>Ship dates after the promised date</h2>

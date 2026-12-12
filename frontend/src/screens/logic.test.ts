@@ -1,6 +1,7 @@
 // Ordering and gathering rules from the Slice 5 spec (rules 4 and 5). All data is synthetic.
 import { coverage, shortage, verdict } from "../test/data";
-import { late, verdictCounts } from "./Backlog";
+import { verdictCounts } from "../components/VerdictFilter";
+import { late } from "./Backlog";
 import { boardOrder } from "./Board";
 import { dataProblems } from "./DataProblems";
 import { queueOrder } from "./Reviews";

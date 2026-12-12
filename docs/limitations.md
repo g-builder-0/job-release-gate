@@ -51,7 +51,7 @@ Four things to know first:
 - The warehouse screen is read-only: receipt verification is still recorded in the ERP and imported. Labels are not modeled, so the data technician's screen does not list them.
 - The receiving and shortage screens list only the purchase-order lines and receipts that some job is counting on, as worked out by coverage. Open lines no job needs do not appear.
 - The data problems screen treats R-02 and R-07, and a missing bill of materials or routing, as data problems; that list is set in the front end.
-- The screens are designed for a wide monitor and a full-screen display; they are not laid out for phones. At 1366 pixels wide the top bar takes two lines.
+- The screens are designed for a wide monitor and a full-screen display; they are not laid out for phones. Below about 1366 pixels wide, some tables may need scrolling sideways.
 
 ## Running it
 

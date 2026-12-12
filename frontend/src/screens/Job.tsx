@@ -10,6 +10,7 @@ import { StatusBadge } from "../components/StatusBadge";
 import { amps, date, quantity } from "../format";
 import { REQUESTERS } from "../routes";
 import { useHasRole } from "../session";
+import { heldFirst, TONES, toneOf } from "../status";
 import { useLoad } from "../useLoad";
 
 function sourceText(line: Line): string {
@@ -89,11 +90,12 @@ export function BeforeAfter({ detail }: { detail: SubstitutionDetail }) {
   return (
     <div className="before-after">
       {(["before", "after"] as const).map((side) => (
-        <div key={side} className="card" aria-label={side === "before" ? "Before" : "After"}>
+        <div key={side} role="group" className={`card edge-${toneOf(detail[side].verdict)}`} aria-label={side === "before" ? "Before" : "After"}>
           <h3>{side === "before" ? "Before (without this substitute)" : "After (with it approved)"}</h3>
           <StatusBadge value={detail[side].verdict} />
-          <p>
-            Computed rating {amps(detail[side].computed_sccr_a)}; required {amps(detail[side].required_sccr_a)}.
+          <p className="rating-line">
+            Computed rating <strong>{amps(detail[side].computed_sccr_a)}</strong>; required{" "}
+            <strong>{amps(detail[side].required_sccr_a)}</strong>.
           </p>
           <ul className="reasons">
             {detail[side].reasons.map((reason) => (
@@ -132,28 +134,42 @@ export function JobScreen() {
           const requests = substitutions.filter((s) => s.job_number === jobNumber);
           return (
             <>
-              <div className="card verdict-card">
-                <StatusBadge value={verdict.verdict} large />
+              <div className={`card verdict-card edge-${TONES[verdict.verdict]}`}>
+                <div className="verdict-main">
+                  <StatusBadge value={verdict.verdict} large />
+                  <h2 className="visually-hidden">Reasons</h2>
+                  <ul className="verdict-reasons">
+                    {verdict.reasons.map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
+                  </ul>
+                </div>
                 <dl className="facts">
-                  <dt>Promised</dt>
-                  <dd>{verdict.promised_ship_date}</dd>
-                  <dt>Earliest ship</dt>
-                  <dd>{date(verdict.ship_date)}</dd>
-                  <dt>Rating</dt>
-                  <dd>
-                    {amps(verdict.computed_sccr_a)} computed; {amps(verdict.required_sccr_a)} required
-                  </dd>
-                  <dt>Supply</dt>
-                  <dd><StatusBadge value={verdict.supply_status} /></dd>
-                  <dt>Compliance</dt>
-                  <dd><StatusBadge value={verdict.compliance_status} /></dd>
+                  <div>
+                    <dt>Promised</dt>
+                    <dd>{verdict.promised_ship_date}</dd>
+                  </div>
+                  <div>
+                    <dt>Earliest ship</dt>
+                    <dd>{date(verdict.ship_date)}</dd>
+                  </div>
+                  <div>
+                    <dt>Supply</dt>
+                    <dd><StatusBadge value={verdict.supply_status} /></dd>
+                  </div>
+                  <div>
+                    <dt>Required rating</dt>
+                    <dd>{amps(verdict.required_sccr_a)}</dd>
+                  </div>
+                  <div>
+                    <dt>Computed rating</dt>
+                    <dd>{amps(verdict.computed_sccr_a)}</dd>
+                  </div>
+                  <div>
+                    <dt>Compliance</dt>
+                    <dd><StatusBadge value={verdict.compliance_status} /></dd>
+                  </div>
                 </dl>
-                <h2>Reasons</h2>
-                <ul className="reasons">
-                  {verdict.reasons.map((reason) => (
-                    <li key={reason}>{reason}</li>
-                  ))}
-                </ul>
               </div>
 
               {proposed && (
@@ -167,21 +183,6 @@ export function JobScreen() {
                   <BeforeAfter detail={proposed} />
                 </div>
               )}
-
-              <h2>Deviations</h2>
-              <DataTable
-                caption="Approved substitutions in use on this job"
-                rows={verdict.deviations}
-                rowKey={(d) => String(d.substitution_id)}
-                empty="No approved substitutions; the job uses the parts on its bill of materials."
-                columns={[
-                  { header: "Line", cell: (d) => d.line_number, numeric: true },
-                  { header: "Original", cell: (d) => d.original_part },
-                  { header: "Substitute", cell: (d) => d.substitute },
-                  { header: "Approved by", cell: (d) => d.approved_by ?? "" },
-                  { header: "Reason", cell: (d) => d.reason },
-                ]}
-              />
 
               <h2>Parts</h2>
               <DataTable
@@ -235,7 +236,7 @@ export function JobScreen() {
               <h2>Compliance</h2>
               <DataTable
                 caption="Each compliance rule's result for this job"
-                rows={compliance.results}
+                rows={heldFirst(compliance.results)}
                 rowKey={(r) => r.rule_id}
                 empty="No rules were checked."
                 columns={[
@@ -243,6 +244,21 @@ export function JobScreen() {
                   { header: "Title", cell: (r) => r.title + (r.reviewed ? "" : " (unreviewed)") },
                   { header: "Result", cell: (r) => <StatusBadge value={r.status} /> },
                   { header: "Reasons", cell: (r) => r.reasons.join(" ") },
+                ]}
+              />
+
+              <h2>Deviations</h2>
+              <DataTable
+                caption="Approved substitutions in use on this job"
+                rows={verdict.deviations}
+                rowKey={(d) => String(d.substitution_id)}
+                empty="No approved substitutions; the job uses the parts on its bill of materials."
+                columns={[
+                  { header: "Line", cell: (d) => d.line_number, numeric: true },
+                  { header: "Original", cell: (d) => d.original_part },
+                  { header: "Substitute", cell: (d) => d.substitute },
+                  { header: "Approved by", cell: (d) => d.approved_by ?? "" },
+                  { header: "Reason", cell: (d) => d.reason },
                 ]}
               />
 

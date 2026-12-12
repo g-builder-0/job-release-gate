@@ -2,7 +2,7 @@
 
 How each person would use Job Release Gate on a working morning. All data is synthetic; the job numbers below are in the shop's seed data, as of 2027-01-04.
 
-Everyone signs in and lands on the screen for their role. The top bar opens any other screen, jumps to a job by number, and sets the "As of" date every screen uses. Anyone can read everything; only some roles can change things. Terms such as SCCR and interrupting rating are in [the glossary](../CLAUDE.md#glossary).
+Everyone signs in and lands on the screen for their role. The sidebar opens any other screen; the bar above each screen jumps to a job by number and sets the "As of" date every screen uses. Anyone can read everything; only some roles can change things. Terms such as SCCR and interrupting rating are in [the glossary](../CLAUDE.md#glossary).
 
 A job's verdict is one of five:
 
@@ -56,7 +56,7 @@ A job's verdict is one of five:
 **Your question:** which jobs can start production?
 
 1. Start on the **Release board**. Jobs that can start are at the top, most urgent first.
-2. Read the "Why" column for anything that is not ready.
+2. Choose a count, such as **Blocked**, to list only those jobs, and read the "Why" column.
 3. For "ready with deviations", tell the floor which part was replaced. The ERP's pick list still shows the original.
 4. Use **Show full screen** for a shop-floor display. The board refreshes every minute.
 
@@ -80,7 +80,7 @@ A job's verdict is one of five:
 
 **Your question:** how healthy is the backlog?
 
-1. Start on **Backlog**: how many jobs have each verdict, which ship late, and which shortages block jobs.
+1. Start on **Backlog**: how many jobs have each verdict, which ship late, and which shortages block jobs. Choose a count to see those jobs on the release board.
 2. Open a late job and look for the part with the latest "Covered by" date. Production starts when that part arrives.
 3. Remember that parts go to jobs in priority order. Changing a priority in the ERP changes who gets the stock.
 
