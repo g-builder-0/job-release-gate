@@ -7,7 +7,7 @@ import { ErrorBox, Loaded } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
 import { moment } from "../format";
 import { DECIDERS } from "../routes";
-import { useHasRole } from "../session";
+import { useHasRole, useSession } from "../session";
 import { useLoad } from "../useLoad";
 import { BeforeAfter } from "./Job";
 
@@ -15,6 +15,7 @@ export function Review() {
   const id = Number(useParams().id);
   const { asOf } = useAsOf();
   const canDecide = useHasRole(...DECIDERS);
+  const { user } = useSession();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,6 +65,9 @@ export function Review() {
             {detail.status === "requested" && canDecide && (
               <form className="panel" onSubmit={(event) => event.preventDefault()} aria-labelledby="decide-title">
                 <h2 id="decide-title">Decision</h2>
+                {detail.requested_by === user?.username && (
+                  <p>You made this request, so another engineer must approve it. You can reject it.</p>
+                )}
                 <label htmlFor="decision-reason">Reason for the decision</label>
                 <textarea
                   id="decision-reason"
@@ -73,9 +77,11 @@ export function Review() {
                 />
                 {error && <ErrorBox error={error} />}
                 <div className="actions">
-                  <button type="button" className="button primary" disabled={busy} onClick={() => decide(true)}>
-                    Approve
-                  </button>
+                  {detail.requested_by !== user?.username && (
+                    <button type="button" className="button primary" disabled={busy} onClick={() => decide(true)}>
+                      Approve
+                    </button>
+                  )}
                   <button type="button" className="button danger" disabled={busy} onClick={() => decide(false)}>
                     Reject
                   </button>

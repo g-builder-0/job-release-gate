@@ -16,7 +16,7 @@
 
 ## Do it yourself
 
-Follow "Run it" in [the README](../../README.md), which loads the same data. One user with the buyer, engineer and production supervisor roles can do every step. Both jobs use line 1.
+Follow "Run it" in [the README](../../README.md), which loads the same data. Use `demo-1` for the buyer and production supervisor steps and `demo-2` for the engineer steps; nobody can approve their own request. Both jobs use line 1.
 
 An approval cannot be undone in the app. To start again, stop Django, delete `db.sqlite3` (this erases everything in the app, users included) and repeat the README's steps from `migrate`.
 

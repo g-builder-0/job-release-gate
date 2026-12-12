@@ -51,6 +51,16 @@ test("only an engineer sees approve and reject", async () => {
   expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
 });
 
+test("an engineer who made the request can reject it but not approve it (Slice 8 case 4)", async () => {
+  serve({ "GET /api/substitutions/7/": () => json({ ...request, requested_by: "tester" }) }, ["buyer", "engineer"]);
+  renderAt("/reviews/7", [{ path: "/reviews/:id", element: <Review /> }]);
+  expect(
+    await screen.findByText("You made this request, so another engineer must approve it. You can reject it."),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+});
+
 test("a buyer is told an engineer decides", async () => {
   serve({ "GET /api/substitutions/7/": () => json(request) }, ["buyer"]);
   renderAt("/reviews/7", [{ path: "/reviews/:id", element: <Review /> }]);

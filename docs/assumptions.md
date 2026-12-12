@@ -16,8 +16,8 @@ What this project takes to be true about the shop it serves, and how sure that i
 | Parts should go to the highest-priority job first | Decided | D-025. Ask a planner how conflicts are settled in practice |
 | An ERP's open purchase-order quantity goes down when a part is received | Decided | D-024. Check the ERP's own documentation |
 | Parts are not usable until a receipt is verified | Decided | D-028. Ask the warehouse |
-| An electrical engineer signs off a substitute | Decided | D-059. Ask who signs off today, and whether one person may do both steps |
-| The seven roles match how the work is divided | Inferred | D-051. Ask who does each task; in a small shop one person may hold several roles |
+| An electrical engineer signs off a substitute | Decided | D-059. One person may not do both steps (D-094). Ask who signs off today |
+| The seven roles match how the work is divided | Inferred | D-051. Ask who does each task; in a small shop one person may hold several roles, and a shop with one engineer needs someone else to make the requests |
 | Checking readiness by hand is slow or error-prone enough to need a tool | Unknown | Ask how often a job starts and then stops for a missing part, a wrong revision or a rating problem |
 | The ERP can export files in the shape the import expects | Unknown | Ask for a sample export |
 | Eight production hours a day, Monday to Friday, with no holidays | Decided | D-026, D-027. Ask for the shop's calendar |
