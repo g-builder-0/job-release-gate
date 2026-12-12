@@ -74,7 +74,7 @@ npm.cmd ci --prefix frontend
 npm.cmd run dev --prefix frontend
 ```
 
-6. Open http://localhost:5173/signin?as_of=2027-01-04 and sign in. The seed data is built around that date; on other dates the verdicts differ. This user lands on Shortages; choose **Release board** in the top bar to see every job.
+6. Open http://localhost:5173/signin?as_of=2027-01-04 and sign in. The seed data is built around that date; on other dates the verdicts differ. This user lands on Shortages; choose **Release board** in the sidebar to see every job.
 
 The OpenAPI schema is at http://127.0.0.1:8000/api/schema/. The other endpoints need a signed-in user.
 
@@ -93,7 +93,7 @@ The screens are a React and TypeScript app in `frontend/` (D-063). Its API types
 | Rules | Rule approver | Which compliance rules are reviewed? Approve an unreviewed rule. |
 | Job | Everyone | Can this job be released, and if not, why not? Propose a substitute for a line. |
 
-Each user lands on the screen for their role and can open every screen. With several roles, the first of these decides: data technician, buyer, engineer, production supervisor, warehouse, planner, rule approver. Buttons that change something appear only for the roles allowed to use them; the server checks again. The "As of" date in the top bar sets the evaluation date for every screen.
+Each user lands on the screen for their role and can open every screen. With several roles, the first of these decides: data technician, buyer, engineer, production supervisor, warehouse, planner, rule approver. Buttons that change something appear only for the roles allowed to use them; the server checks again. The "As of" date above each screen sets the evaluation date for every screen.
 
 [The role guides](docs/role_guides.md) walk through each one.
 

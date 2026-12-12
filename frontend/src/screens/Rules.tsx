@@ -41,7 +41,7 @@ export function Rules() {
             rowKey={(r) => r.id}
             empty="No rules are defined."
             columns={[
-              { header: "Rule", cell: (r) => r.id },
+              { header: "Rule", cell: (r) => <span className="nowrap">{r.id}</span> },
               {
                 header: "Title and statement",
                 cell: (r) => (
@@ -59,8 +59,8 @@ export function Rules() {
                   <StatusBadge value={r.status} tone={r.status === "reviewed" ? "good" : "review"} />
                 ),
               },
-              { header: "Reviewer", cell: (r) => (r.reviewer ? `${r.reviewer}, ${r.reviewed_on}` : "") },
-              ...(canApprove
+              { header: "Reviewer", cell: (r) => (r.reviewer ? <>{r.reviewer}, <span className="nowrap">{r.reviewed_on}</span></> : "") },
+              ...(canApprove && rules.some((r) => r.status !== "reviewed")
                 ? [
                     {
                       header: "Approve",

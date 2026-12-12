@@ -2,6 +2,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AsOfProvider, useAsOf } from "./asOf";
+import { Brand } from "./components/Brand";
 import { Backlog } from "./screens/Backlog";
 import { Board } from "./screens/Board";
 import { DataProblems } from "./screens/DataProblems";
@@ -14,6 +15,7 @@ import { Shortages } from "./screens/Shortages";
 import { SignIn } from "./screens/SignIn";
 import { homeFor, SCREENS } from "./routes";
 import { SessionProvider, useSession } from "./session";
+import { words } from "./status";
 
 function RequireSignIn({ children }: { children: ReactNode }) {
   const { user, checked } = useSession();
@@ -43,7 +45,6 @@ function JobBox() {
         id="job-box"
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        placeholder="J-80"
         autoComplete="off"
       />
     </form>
@@ -64,12 +65,13 @@ function Frame({ children }: { children: ReactNode }) {
   const { user, signOut } = useSession();
   const navigate = useNavigate();
   return (
-    <>
+    <div className="frame">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="topbar">
+      <header className="sidebar">
         <Link to="/" className="brand">
+          <Brand />
           Job Release Gate
         </Link>
         <nav aria-label="Screens">
@@ -79,10 +81,15 @@ function Frame({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <div className="tools">
+      </header>
+      <div className="content">
+        <div className="toolbar">
           <JobBox />
           <AsOfField />
-          <span className="user">{user?.username}</span>
+          <div className="user">
+            <strong>{user?.username}</strong>
+            <span className="user-roles">{words((user?.roles ?? []).join(", "))}</span>
+          </div>
           <button
             type="button"
             className="button secondary small"
@@ -91,10 +98,10 @@ function Frame({ children }: { children: ReactNode }) {
             Sign out
           </button>
         </div>
-      </header>
-      <main id="main">{children}</main>
-      <footer className="footer">All data is synthetic.</footer>
-    </>
+        <main id="main">{children}</main>
+        <footer className="footer">All data is synthetic.</footer>
+      </div>
+    </div>
   );
 }
 

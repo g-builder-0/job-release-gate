@@ -154,7 +154,7 @@ test("P-1 to P-3: planner", async ({ page }) => {
   // P-1: a count per verdict that adds up to the number of jobs (0 clicks).
   const tiles = page.getByRole("list", { name: "Jobs by verdict" }).getByRole("listitem");
   await expect(tiles).toHaveCount(6); // five verdicts and "All jobs", once loaded
-  const counts = await tiles.locator(".tile-count").allTextContents();
+  const counts = await tiles.locator(".count").allTextContents();
   const total = Number(counts.pop());
   expect(counts.map(Number).reduce((a, b) => a + b, 0)).toBe(total);
   expect(total).toBe(6);
@@ -199,4 +199,22 @@ test("a signed-out visitor is sent to sign in, and a wrong password is refused p
     "That username and password don't match. Check them and try again.",
   );
   await expectAccessible(page);
+});
+
+test("no screen scrolls sideways at 1366 pixels wide (Slice 7 case 9)", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await signIn(page, "rule-approver-1", "Rules");
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  const links = page.getByRole("navigation", { name: "Screens" }).getByRole("link");
+  await expect(links).toHaveCount(7);
+  for (const name of await links.allTextContents()) {
+    await links.filter({ hasText: name }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("table").first()).toBeVisible();
+    expect(await fits(), name).toBe(true);
+  }
+  await page.getByLabel("Job number").fill("J-80");
+  await page.getByLabel("Job number").press("Enter");
+  await expect(page.getByRole("table").first()).toBeVisible();
+  expect(await fits(), "Job J-80").toBe(true);
 });

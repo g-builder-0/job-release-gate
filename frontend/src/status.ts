@@ -52,3 +52,15 @@ export const BOARD_RANK: Record<Verdict, number> = {
   needs_review: 3,
   blocked: 4,
 };
+
+export function isVerdict(value: string | null): value is Verdict {
+  return value !== null && Object.hasOwn(BOARD_RANK, value);
+}
+
+const NOT_HELD: Status[] = ["pass", "not_applicable"];
+
+/** Results that hold the job back first, otherwise in the order given (D-093). */
+export function heldFirst<T extends { status: Status }>(results: T[]): T[] {
+  const held = (result: T) => !NOT_HELD.includes(result.status);
+  return [...results.filter(held), ...results.filter((result) => !held(result))];
+}
