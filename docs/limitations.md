@@ -30,7 +30,7 @@ Four things to know first:
 
 ## Substitutions and records
 
-- Approval of a substitute is refused if the job fails any rule, including one the substitute has nothing to do with. That other problem must be fixed first.
+- Approval of a substitute is refused if the job fails any rule, including one the substitute has nothing to do with. That other problem must be fixed first. The request screen says so beforehand but cannot tell which kind it is.
 - Nobody can approve their own request (D-094), but the check compares user accounts: it cannot tell when one person uses two. Approvals made before this check was added still stand.
 - A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
 - An approved substitution is not sent back to the ERP. Pick lists, travelers and inventory in the ERP still show the original part, so someone must enter the deviation there or tell the floor.
@@ -52,6 +52,9 @@ Four things to know first:
 - The receiving and shortage screens list only the purchase-order lines and receipts that some job is counting on, as worked out by coverage. Open lines no job needs do not appear.
 - The data problems screen treats R-02 and R-07, and a missing bill of materials or routing, as data problems; that list is set in the front end.
 - The screens are designed for a wide monitor and a full-screen display; they are not laid out for phones. Below about 1366 pixels wide, some tables may need scrolling sideways.
+
+- **Next step** names one step, the first in a fixed order, even when a job has several problems. It does not check that the step would solve them.
+- The sidebar's data-problem count is of jobs, while that screen lists each problem, so the screen can have more rows than the count.
 
 ## Running it
 

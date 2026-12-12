@@ -59,8 +59,8 @@ test("data problems: R-02 and R-07 results that are not pass, and missing record
   });
   const problems = dataProblems(
     [
-      { job_number: "J-1", status: "fail", required_sccr_a: 1, computed_sccr_a: null, results: [result("R-02", "needs_review"), result("R-03", "fail"), result("R-07", "pass")] },
-      { job_number: "J-2", status: "fail", required_sccr_a: 1, computed_sccr_a: 1, results: [result("R-07", "fail"), result("R-02", "not_applicable")] },
+      { job_number: "J-1", status: "fail", required_sccr_a: 1, computed_sccr_a: null, part_problems: [], results: [result("R-02", "needs_review"), result("R-03", "fail"), result("R-07", "pass")] },
+      { job_number: "J-2", status: "fail", required_sccr_a: 1, computed_sccr_a: 1, part_problems: [], results: [result("R-07", "fail"), result("R-02", "not_applicable")] },
     ],
     [coverage("J-3", { status: "needs_review", reasons: ["No routing at revision A."] })],
   );

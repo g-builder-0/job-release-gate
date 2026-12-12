@@ -43,6 +43,8 @@ Graham supplied these from the standards' own text (D-080). They are in `seed_da
 | A rule that is not reviewed can never pass a job | D-037 (Graham) | `test_compliance.py::test_example_j_unreviewed_rules_never_pass`, `test_compliance.py::test_unreviewed_rule_still_fails` |
 | Changing a rule's wording voids its in-app approval | D-052 (default) | `test_rule_approval.py::test_changed_statement_voids_the_approval` |
 | Approval is refused if the substitute would fail compliance | D-054 (default) | `test_substitutions.py::test_example_u_approval_refused_below_required_rating` |
+| A part's label agrees with its rule's result | D-097 (default) | `test_part_problems.py::test_part_problems_agree_with_the_rules` |
+| A request says beforehand why approval would be refused | D-101 (Graham) | `test_part_problems.py::test_request_names_the_refusal_before_anyone_decides` |
 | Nobody approves their own request | D-094 (Graham) | `test_roles.py::test_requester_cannot_approve_their_own_request`, `test_roles.py::test_requester_can_reject_their_own_request` |
 | The five verdicts and their order | D-056 (default) | `test_verdict.py::test_example_x_ready`, `test_verdict.py::test_example_x_at_risk`, `test_verdict.py::test_example_x_needs_review`, `test_verdict.py::test_example_x_blocked` |
 | Every change made in the app is recorded, and the record cannot be edited there | D-057 (default) | `test_substitutions.py::test_audit_trail_records_each_change`, `test_substitutions.py::test_audit_records_cannot_be_changed_or_deleted` |

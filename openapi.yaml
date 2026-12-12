@@ -723,9 +723,15 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RuleResult'
+        part_problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartProblem'
+          description: Power-circuit parts behind the results, in line order.
       required:
       - computed_sccr_a
       - job_number
+      - part_problems
       - required_sccr_a
       - results
       - status
@@ -867,16 +873,6 @@ components:
       required:
       - as_of
       - job
-    KindEnum:
-      enum:
-      - stock
-      - purchase_order
-      - pending_receipt
-      type: string
-      description: |-
-        * `stock` - stock
-        * `purchase_order` - purchase_order
-        * `pending_receipt` - pending_receipt
     Line:
       type: object
       properties:
@@ -925,6 +921,40 @@ components:
         * `covered` - covered
         * `needs_review` - needs_review
         * `short` - short
+    PartProblem:
+      type: object
+      properties:
+        line_number:
+          type: integer
+        part:
+          type: string
+        kind:
+          $ref: '#/components/schemas/PartProblemKindEnum'
+        rating_a:
+          type: integer
+          nullable: true
+          description: The rating the part counts at, or null if unknown.
+      required:
+      - kind
+      - line_number
+      - part
+      - rating_a
+    PartProblemKindEnum:
+      enum:
+      - rating_too_low
+      - rating_missing
+      - engineer_check
+      - not_listed
+      - substitute_refused
+      - rating_defaulted
+      type: string
+      description: |-
+        * `rating_too_low` - rating_too_low
+        * `rating_missing` - rating_missing
+        * `engineer_check` - engineer_check
+        * `not_listed` - not_listed
+        * `substitute_refused` - substitute_refused
+        * `rating_defaulted` - rating_defaulted
     Refused:
       type: object
       properties:
@@ -1121,7 +1151,7 @@ components:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/SourceKindEnum'
         reference:
           type: string
           nullable: true
@@ -1140,6 +1170,16 @@ components:
       - kind
       - quantity
       - reference
+    SourceKindEnum:
+      enum:
+      - stock
+      - purchase_order
+      - pending_receipt
+      type: string
+      description: |-
+        * `stock` - stock
+        * `purchase_order` - purchase_order
+        * `pending_receipt` - pending_receipt
     Substitution:
       type: object
       properties:
@@ -1241,8 +1281,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/JobVerdict'
           description: The job's verdict with it treated as approved.
+        approval_refused_because:
+          type: array
+          items:
+            type: string
+          description: Why approval would be refused now; empty if it would not be.
       required:
       - after
+      - approval_refused_because
       - before
       - decided_at
       - decided_by

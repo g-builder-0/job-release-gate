@@ -17,7 +17,7 @@ const line = {
 function job(roles: Role[]) {
   serve({
     "GET /api/jobs/J-80/verdict/": () => json({ as_of: "2027-01-04", job: verdict("J-80", "blocked") }),
-    "GET /api/jobs/J-80/compliance/": () => json({ as_of: "2027-01-04", job: { job_number: "J-80", status: "fail", required_sccr_a: 1, computed_sccr_a: 1, results: [] } }),
+    "GET /api/jobs/J-80/compliance/": () => json({ as_of: "2027-01-04", job: { job_number: "J-80", status: "fail", required_sccr_a: 1, computed_sccr_a: 1, results: [], part_problems: [] } }),
     "GET /api/jobs/J-80/coverage/": () => json({ as_of: "2027-01-04", job: coverage("J-80", { lines: [line] }) }),
     "GET /api/substitutions/": () => json({ substitutions: [] }),
   }, roles);
@@ -42,6 +42,7 @@ const request = {
   id: 7, job_number: "J-80", line_number: 3, original_part: "OL-5", substitute: "OL-10", reason: "r",
   status: "requested", requested_by: "buyer-1", requested_at: "2027-01-04T10:00:00Z", decided_by: null,
   decided_at: null, decision_reason: "", before: verdict("J-80", "blocked"), after: verdict("J-80", "ready_with_deviations"),
+  approval_refused_because: [],
 };
 
 test("only an engineer sees approve and reject", async () => {

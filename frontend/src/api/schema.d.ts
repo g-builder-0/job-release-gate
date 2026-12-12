@@ -315,6 +315,8 @@ export interface components {
             /** @description The weakest-link rating, or null if a rating is unknown. */
             computed_sccr_a: number | null;
             results: components["schemas"]["RuleResult"][];
+            /** @description Power-circuit parts behind the results, in line order. */
+            part_problems: components["schemas"]["PartProblem"][];
         };
         JobComplianceResponse: {
             /** Format: date */
@@ -374,13 +376,6 @@ export interface components {
             as_of: string;
             job: components["schemas"]["JobVerdict"];
         };
-        /**
-         * @description * `stock` - stock
-         *     * `purchase_order` - purchase_order
-         *     * `pending_receipt` - pending_receipt
-         * @enum {string}
-         */
-        KindEnum: "stock" | "purchase_order" | "pending_receipt";
         Line: {
             line_number: number;
             part: string;
@@ -401,6 +396,23 @@ export interface components {
          * @enum {string}
          */
         LineStatusEnum: "covered" | "needs_review" | "short";
+        PartProblem: {
+            line_number: number;
+            part: string;
+            kind: components["schemas"]["PartProblemKindEnum"];
+            /** @description The rating the part counts at, or null if unknown. */
+            rating_a: number | null;
+        };
+        /**
+         * @description * `rating_too_low` - rating_too_low
+         *     * `rating_missing` - rating_missing
+         *     * `engineer_check` - engineer_check
+         *     * `not_listed` - not_listed
+         *     * `substitute_refused` - substitute_refused
+         *     * `rating_defaulted` - rating_defaulted
+         * @enum {string}
+         */
+        PartProblemKindEnum: "rating_too_low" | "rating_missing" | "engineer_check" | "not_listed" | "substitute_refused" | "rating_defaulted";
         Refused: {
             detail: string;
             reasons: string[];
@@ -481,7 +493,7 @@ export interface components {
             detail: string;
         };
         Source: {
-            kind: components["schemas"]["KindEnum"];
+            kind: components["schemas"]["SourceKindEnum"];
             /** @description PO line or receipt number. */
             reference: string | null;
             /** Format: decimal */
@@ -492,6 +504,13 @@ export interface components {
              */
             date: string | null;
         };
+        /**
+         * @description * `stock` - stock
+         *     * `purchase_order` - purchase_order
+         *     * `pending_receipt` - pending_receipt
+         * @enum {string}
+         */
+        SourceKindEnum: "stock" | "purchase_order" | "pending_receipt";
         Substitution: {
             id: number;
             job_number: string;
@@ -534,6 +553,8 @@ export interface components {
             before: components["schemas"]["JobVerdict"];
             /** @description The job's verdict with it treated as approved. */
             after: components["schemas"]["JobVerdict"];
+            /** @description Why approval would be refused now; empty if it would not be. */
+            approval_refused_because: string[];
         };
         SubstitutionListResponse: {
             substitutions: components["schemas"]["Substitution"][];

@@ -97,9 +97,9 @@ The screens are a React and TypeScript app in `frontend/` (D-063). Its API types
 | Receiving | Warehouse | What is arriving, and which jobs are waiting for it? |
 | Backlog | Planner | How healthy is the backlog? |
 | Rules | Rule approver | Which compliance rules are reviewed? Approve an unreviewed rule. |
-| Job | Everyone | Can this job be released, and if not, why not? Propose a substitute for a line. |
+| Job | Everyone | Can this job be released, and if not, why not? Names the next step, labels the part that causes the problem, and lets you propose a substitute for a line. |
 
-Each user lands on the screen for their role and can open every screen. With several roles, the first of these decides: data technician, buyer, engineer, production supervisor, warehouse, planner, rule approver. Buttons that change something appear only for the roles allowed to use them; the server checks again. The "As of" date above each screen sets the evaluation date for every screen.
+Each user lands on the screen for their role and can open every screen. With several roles, the first of these decides: data technician, buyer, engineer, production supervisor, warehouse, planner, rule approver. Buttons that change something appear only for the roles allowed to use them; the server checks again. The "As of" date above each screen sets the evaluation date for every screen. A number beside a screen's name in the sidebar is how much is waiting there.
 
 [The role guides](docs/role_guides.md) walk through each one.
 
@@ -118,7 +118,7 @@ Each job's power circuit at its revision is checked against the rules in `shop/r
 Every rule records its source, who proposed it, its reviewer and its status. A rule that has not been reviewed can fail a job or send it for review, but never pass it. Graham reviewed R-01 to R-08 (D-049) and R-09 (D-077) on 2026-12-11. A user with the `rule_approver` role can approve a rule in the app (`POST /api/rules/<id>/approve/`); the approval covers the rule's exact wording, so a later change to the statement voids it. That protection does not cover rules marked reviewed in the file, as all nine are now; a change to one of those is caught only by reviewing the pull request. A component flagged `combination_rated` (a current-limiting device or one of a series-rated pair) sends the job to an engineer; the components import accepts it as an optional column.
 
 - `GET /api/compliance/?as_of=...`: every job, rule by rule.
-- `GET /api/jobs/<job_number>/compliance/?as_of=...`: one job.
+- `GET /api/jobs/<job_number>/compliance/?as_of=...`: one job. `part_problems` names each part with a problem, for the screens' labels.
 - `GET /api/rules/`: the rule records.
 
 ## Roles
@@ -133,7 +133,7 @@ Add `--remove` to take it away.
 
 ## Substitutions and the release verdict
 
-A buyer, planner or production supervisor proposes a substitute part for one bill of materials line, with a reason. The request shows the job's verdict before and after the change. An engineer approves or rejects it, with a reason. Approval is refused if the job would fail any compliance rule with the substitute in place, even a rule the substitute has nothing to do with. An approved substitution is a deviation: the ERP records are not edited, but coverage and compliance use the substitute in its place.
+A buyer, planner or production supervisor proposes a substitute part for one bill of materials line, with a reason. The request shows the job's verdict before and after the change, and says beforehand if approval would be refused. An engineer approves or rejects it, with a reason. Approval is refused if the job would fail any compliance rule with the substitute in place, even a rule the substitute has nothing to do with. An approved substitution is a deviation: the ERP records are not edited, but coverage and compliance use the substitute in its place.
 
 Each job's release verdict is `blocked` (a rule fails or a part is short), `needs_review`, `at_risk` (ships after the promised date), `ready_with_deviations` or `ready`, with reasons. Details and worked examples are in [the Slice 4 spec](docs/slices/slice-4_spec.md).
 

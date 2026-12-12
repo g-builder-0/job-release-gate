@@ -16,6 +16,7 @@ import { SignIn } from "./screens/SignIn";
 import { homeFor, SCREENS } from "./routes";
 import { SessionProvider, useSession } from "./session";
 import { words } from "./status";
+import { useWaiting, WaitingProvider } from "./waiting";
 
 function RequireSignIn({ children }: { children: ReactNode }) {
   const { user, checked } = useSession();
@@ -64,6 +65,7 @@ function AsOfField() {
 function Frame({ children }: { children: ReactNode }) {
   const { user, signOut } = useSession();
   const navigate = useNavigate();
+  const { counts } = useWaiting();
   return (
     <div className="frame">
       <a className="skip-link" href="#main">
@@ -75,11 +77,21 @@ function Frame({ children }: { children: ReactNode }) {
           Job Release Gate
         </Link>
         <nav aria-label="Screens">
-          {SCREENS.map((screen) => (
-            <NavLink key={screen.path} to={screen.path}>
-              {screen.label}
-            </NavLink>
-          ))}
+          {SCREENS.map((screen) => {
+            const count = counts[screen.path];
+            return (
+              <NavLink key={screen.path} to={screen.path}>
+                <span className="nav-label">{screen.label}</span>
+                {!!count && (
+                  <>
+                    {" "}
+                    <span className={`nav-count${user?.roles.includes(screen.role) ? " mine" : ""}`}>{count}</span>{" "}
+                    <span className="visually-hidden">waiting</span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
         </nav>
       </header>
       <div className="content">
@@ -133,7 +145,9 @@ export function App() {
   return (
     <SessionProvider>
       <AsOfProvider>
-        <Screens />
+        <WaitingProvider>
+          <Screens />
+        </WaitingProvider>
       </AsOfProvider>
     </SessionProvider>
   );

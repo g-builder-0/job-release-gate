@@ -59,8 +59,11 @@ export function isVerdict(value: string | null): value is Verdict {
 
 const NOT_HELD: Status[] = ["pass", "not_applicable"];
 
+export function isHeld(result: { status: Status }): boolean {
+  return !NOT_HELD.includes(result.status);
+}
+
 /** Results that hold the job back first, otherwise in the order given (D-093). */
 export function heldFirst<T extends { status: Status }>(results: T[]): T[] {
-  const held = (result: T) => !NOT_HELD.includes(result.status);
-  return [...results.filter(held), ...results.filter((result) => !held(result))];
+  return [...results.filter(isHeld), ...results.filter((result) => !isHeld(result))];
 }

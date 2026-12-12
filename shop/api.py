@@ -168,6 +168,24 @@ class RuleResultSerializer(serializers.Serializer):
     reasons = serializers.ListField(child=serializers.CharField())
 
 
+class PartProblemSerializer(serializers.Serializer):
+    line_number = serializers.IntegerField()
+    part = serializers.CharField()
+    kind = serializers.ChoiceField(
+        choices=[
+            compliance.ProblemKind.RATING_TOO_LOW,
+            compliance.ProblemKind.RATING_MISSING,
+            compliance.ProblemKind.ENGINEER_CHECK,
+            compliance.ProblemKind.NOT_LISTED,
+            compliance.ProblemKind.SUBSTITUTE_REFUSED,
+            compliance.ProblemKind.RATING_DEFAULTED,
+        ]
+    )
+    rating_a = serializers.IntegerField(
+        allow_null=True, help_text="The rating the part counts at, or null if unknown."
+    )
+
+
 class JobComplianceSerializer(serializers.Serializer):
     job_number = serializers.CharField()
     status = serializers.ChoiceField(choices=RESULT_CHOICES[:3])
@@ -176,6 +194,9 @@ class JobComplianceSerializer(serializers.Serializer):
         allow_null=True, help_text="The weakest-link rating, or null if a rating is unknown."
     )
     results = RuleResultSerializer(many=True)
+    part_problems = PartProblemSerializer(
+        many=True, help_text="Power-circuit parts behind the results, in line order."
+    )
 
 
 class JobComplianceResponse(serializers.Serializer):
@@ -273,6 +294,10 @@ class SubstitutionSerializer(serializers.Serializer):
 class SubstitutionDetailSerializer(SubstitutionSerializer):
     before = JobVerdictSerializer(help_text="The job's verdict without this substitution.")
     after = JobVerdictSerializer(help_text="The job's verdict with it treated as approved.")
+    approval_refused_because = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Why approval would be refused now; empty if it would not be.",
+    )
 
 
 class SubstitutionListResponse(serializers.Serializer):
@@ -330,6 +355,7 @@ def _detail(request_record, as_of):
     data["after"] = JobVerdictSerializer(verdict.job_verdict(
         job_number, as_of, deviations.with_request(request_record)
     )).data
+    data["approval_refused_because"] = workflow.refusal_reasons(request_record, as_of)
     return data
 
 

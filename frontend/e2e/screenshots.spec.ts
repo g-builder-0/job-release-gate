@@ -35,23 +35,23 @@ for (const size of SIZES) {
       await shoot(page, "release-board-full-screen", false);
     });
 
-    test("job screen with a proposal open", async ({ page }) => {
+    test("job screen, also with a proposal open", async ({ page }) => {
       await signIn(page, "buyer-1", "Shortages");
       await shoot(page, "shortages");
       await page.getByLabel("Job number").fill("J-80");
       await page.getByLabel("Job number").press("Enter");
-      await page.getByRole("button", { name: "Propose substitute for line 3" }).click();
-      await page.getByLabel("Substitute part number").fill("OL-10");
+      await expect(page.getByRole("region", { name: "Next step" })).toBeVisible();
       await shoot(page, "job");
+      await page.getByRole("button", { name: "Propose a substitute for OL-5" }).click();
+      await page.getByLabel("Substitute part number").fill("OL-10");
+      await shoot(page, "job-propose");
     });
 
-    test("substitution reviews and a refused approval", async ({ page }) => {
+    test("substitution reviews and a request that cannot be approved", async ({ page }) => {
       await signIn(page, "engineer-1", "Substitution reviews");
       await shoot(page, "substitution-reviews");
       await page.getByRole("row").filter({ hasText: "OL-10 → OL-5" }).click();
-      await page.getByLabel("Reason for the decision").fill("Checked against the drawing.");
-      await page.getByRole("button", { name: "Approve" }).click();
-      await expect(page.getByRole("alert")).toBeVisible();
+      await expect(page.getByRole("note", { name: "This can't be approved" })).toBeVisible();
       await shoot(page, "substitution-request-refused");
     });
 

@@ -9,11 +9,13 @@ import { StatusBadge } from "../components/StatusBadge";
 import { RULE_APPROVERS } from "../routes";
 import { useHasRole } from "../session";
 import { useLoad } from "../useLoad";
+import { useWaiting } from "../waiting";
 
 export function Rules() {
   const canApprove = useHasRole(...RULE_APPROVERS);
   const [confirming, setConfirming] = useState<Rule | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
+  const { refresh } = useWaiting();
   const load = useLoad(() => call(api.GET("/api/rules/")), []);
 
   const approve = async (rule: Rule) => {
@@ -22,6 +24,7 @@ export function Rules() {
     try {
       await call(api.POST("/api/rules/{rule_id}/approve/", { params: { path: { rule_id: rule.id } } }));
       load.reload();
+      refresh();
     } catch (failure) {
       setError(failure instanceof ApiError ? failure : new ApiError(String(failure), 0));
     }

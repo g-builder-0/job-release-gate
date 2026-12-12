@@ -9,6 +9,7 @@ import { moment } from "../format";
 import { DECIDERS } from "../routes";
 import { useHasRole, useSession } from "../session";
 import { useLoad } from "../useLoad";
+import { useWaiting } from "../waiting";
 import { BeforeAfter } from "./Job";
 
 export function Review() {
@@ -20,6 +21,7 @@ export function Review() {
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const params = { path: { request_id: id }, query: { as_of: asOf } };
+  const { refresh } = useWaiting();
   const load = useLoad(
     () => call(api.GET("/api/substitutions/{request_id}/", { params })),
     [id, asOf],
@@ -34,6 +36,7 @@ export function Review() {
         : "/api/substitutions/{request_id}/reject/";
       await call(api.POST(url, { params, body: { reason } }));
       load.reload();
+      refresh();
     } catch (failure) {
       setError(failure instanceof ApiError ? failure : new ApiError(String(failure), 0));
     } finally {
@@ -44,7 +47,10 @@ export function Review() {
   return (
     <Page title={`Substitution request ${id}`} question="Is this substitute acceptable for the job?">
       <Loaded load={load} what="the request">
-        {(detail) => (
+        {(detail) => {
+          const refused = detail.approval_refused_because;
+          const canApprove = refused.length === 0 && detail.requested_by !== user?.username;
+          return (
           <>
             <div className="card">
               <p className="lead">
@@ -68,7 +74,21 @@ export function Review() {
                 {detail.requested_by === user?.username && (
                   <p>You made this request, so another engineer must approve it. You can reject it.</p>
                 )}
-                <label htmlFor="decision-reason">Reason for the decision</label>
+                {refused.length > 0 && (
+                  <div className="warning" role="note" aria-labelledby="refused-title">
+                    <h3 id="refused-title">This can't be approved</h3>
+                    <p>
+                      With {detail.substitute} on line {detail.line_number}, {detail.job_number} would fail a compliance rule.
+                    </p>
+                    <ul>
+                      {refused.map((why) => (
+                        <li key={why}>{why}</li>
+                      ))}
+                    </ul>
+                    <p>If this problem isn't caused by the substitute, fix it first, then come back to approve.</p>
+                  </div>
+                )}
+                <label htmlFor="decision-reason">{canApprove ? "Reason for the decision" : "Reason for rejecting"}</label>
                 <textarea
                   id="decision-reason"
                   value={reason}
@@ -77,7 +97,7 @@ export function Review() {
                 />
                 {error && <ErrorBox error={error} />}
                 <div className="actions">
-                  {detail.requested_by !== user?.username && (
+                  {canApprove && (
                     <button type="button" className="button primary" disabled={busy} onClick={() => decide(true)}>
                       Approve
                     </button>
@@ -92,7 +112,8 @@ export function Review() {
               <p className="footnote">An engineer approves or rejects this request.</p>
             )}
           </>
-        )}
+          );
+        }}
       </Loaded>
     </Page>
   );
