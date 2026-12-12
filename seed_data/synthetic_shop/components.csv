@@ -1,0 +1,23 @@
+part_number,manufacturer,catalog_number,category,ul_status,sccr_a,sccr_basis,interrupting_rating_a,combination_rated,lead_time_days
+CB-25,Synthetic Electric,SYN-CB-25,circuit breaker,listed,,unknown,25000,,14
+MC-10,Example Controls,SYN-MC-10,motor controller,listed,10000,marked,,,21
+OL-10,Sample Power,SYN-OL-10,overload relay,recognized,10000,marked,,,14
+TB-10,Synthetic Electric,SYN-TB-10,terminal block,recognized,10000,marked,,,7
+BB-25,Example Controls,SYN-BB-25,bus bar,recognized,25000,marked,,,30
+MB-25,Sample Power,SYN-MB-25,main circuit breaker,listed,,unknown,25000,,45
+TB-D,Synthetic Electric,SYN-TB-D,terminal block,recognized,10000,defaulted,,,7
+OL-5,Example Controls,SYN-OL-5,overload relay,recognized,5000,marked,,,14
+OL-D,Sample Power,SYN-OL-D,overload relay,recognized,5000,defaulted,,,14
+DB-NL,Synthetic Electric,SYN-DB-NL,distribution block,none,10000,marked,,,10
+DS-U,Example Controls,SYN-DS-U,disconnect switch,listed,,unknown,,,20
+FU-CL,Sample Power,SYN-FU-CL,current-limiting fuse,listed,,unknown,25000,true,10
+CB-8,Synthetic Electric,SYN-CB-8,circuit breaker,listed,,unknown,25000,,50
+CB-10,Example Controls,SYN-CB-10,circuit breaker,listed,,unknown,10000,,14
+CB-16,Sample Power,SYN-CB-16,circuit breaker,listed,,unknown,25000,,55
+MC-12,Synthetic Electric,SYN-MC-12,motor controller,listed,10000,marked,,,21
+XF-13,Example Controls,SYN-XF-13,control transformer,listed,,unknown,,,35
+CR-14,Sample Power,SYN-CR-14,control relay,recognized,,unknown,,,60
+TM-15,Synthetic Electric,SYN-TM-15,timer relay,recognized,,unknown,,,25
+PB-1,Example Controls,SYN-PB-1,pushbutton,listed,,unknown,,,7
+PL-1,Sample Power,SYN-PL-1,pilot light,listed,,unknown,,,7
+CR-1,Synthetic Electric,SYN-CR-1,control relay,recognized,,unknown,,,10

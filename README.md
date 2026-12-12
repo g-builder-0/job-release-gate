@@ -131,6 +131,18 @@ To load a whole folder, with files named `<entity>.csv` or `<entity>.json`:
 
 Both commands print a count per entity and exit with an error if any row was rejected.
 
+### The fictional shop's seed data
+
+`seed_data/synthetic_shop/` holds a synthetic shop of 43 jobs, built around the evaluation date 2027-01-04. Jobs J-101 to J-120 each show one situation, and J-201 to J-225 are ordinary jobs that are ready. The situations and their verdicts are listed in [the Slice 1 plan](docs/slices/slice-1_plan.md). Load it with:
+
+```powershell
+.venv\Scripts\python.exe manage.py seed_shop seed_data\synthetic_shop
+```
+
+Open the screens with `?as_of=2027-01-04`, or set that date in the top bar; on other dates the verdicts differ. `seed_data/synthetic_bad_rows/` holds two rows the import must reject, so loading it after the shop ends with an error on purpose.
+
+Every customer, part and job is invented. The values taken from standards were supplied by Graham: the family envelopes (UL 508A 1.1; UL 891 1.1.1 and 1.1.4) and two default ratings (UL 508A Table SB4.1). The other part ratings reuse the Slice 3 worked example's values.
+
 ## Supply coverage
 
 For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promise date, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt or an overdue purchase order, or has no bill of materials or routing), or `short`. Dates count working days, Monday to Friday, at `SHOP_HOURS_PER_DAY` (8) hours a day. The rules and worked examples are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
@@ -182,8 +194,10 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 
 - Settings are for local development only. The secret key is random on each start unless `DJANGO_SECRET_KEY` is set.
 - The git rules in `.claude/settings.json` apply only to Claude Code. They do not protect `main` on GitHub.
-- There is no seed data for the fictional shop yet. It will be written from Graham's seed-data specification.
-- Assembly family rating envelopes are empty, and no default ratings exist. Those values come from the standards and will be entered by Graham.
+- The seed data holds only ERP records. Substitutions are requested and approved in the app, so J-116 starts blocked and becomes ready with deviations once its alternate is approved.
+- The seed data leaves each part's voltage and current ratings empty; no rule reads them.
+- Only two default ratings from UL 508A Table SB4.1 are used, each stored on its part. The app does not hold the table or apply defaults itself.
+- The app does not check work-center names against a list, and does not record the conditions of use of a UL Recognized part.
 - A row that refers to a record rejected earlier in the same load is rejected too, so one bad job can reject its revisions, bill of materials lines, and routing steps.
 - Importing never deletes: a record missing from a later file stays in the database.
 - The GitHub checks report a result but do not block a merge: `main` has no branch protection.
@@ -207,6 +221,7 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 - The data problems screen treats R-02 and R-07, and a missing bill of materials or routing, as data problems; that list is set in the front end.
 - The demo data for the walk-through is built from the Slice 3 and 4 worked examples; it is not the shop's seed data.
 - The screens are designed for a wide monitor and a full-screen display; they are not laid out for phones. At 1366 pixels wide the top bar takes two lines.
+- Recorded times and in-app rule review dates are in UTC, so something done in the evening in the United States can show the next day's date.
 - Audit records are protected from edits and deletes made through the application, not from direct changes to the database.
 
 ## Project documents

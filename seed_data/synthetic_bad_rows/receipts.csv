@@ -1,0 +1,2 @@
+receipt_number,po_number,po_line_number,quantity,received_date,verification
+REC-119,PO-999,1,1,2027-01-04,pending

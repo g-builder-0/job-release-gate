@@ -1,8 +1,7 @@
 """Slice 4 in-app rule approval (D-052), Example V. All data is synthetic."""
 
-import datetime
-
 import pytest
+from django.utils import timezone
 
 from shop import compliance
 from shop.models import AuditEvent, RuleApproval
@@ -24,7 +23,7 @@ def test_rule_approver_approves_an_unreviewed_rule():
     r09 = rule(approver.get("/api/rules/").json()["rules"], "R-09")
     assert r09["status"] == "reviewed"
     assert r09["reviewer"] == "approver-1"
-    assert r09["reviewed_on"] == datetime.date.today().isoformat()
+    assert r09["reviewed_on"] == timezone.now().date().isoformat()  # stored in UTC
     event = AuditEvent.objects.get()
     assert (event.actor, event.action, event.target) == ("approver-1", "rule_approved", "R-09")
     assert event.details == {"statement": r09["statement"]}

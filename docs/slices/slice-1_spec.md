@@ -1,6 +1,6 @@
 # Slice 1 spec: models, import adapter, and seed command
 
-**Status:** Done, except the seed data, which waits for Graham's seed-data specification
+**Status:** Done. The seed data was added on 2026-12-11 (D-079 to D-083); see the plan's seed data section
 
 ## Goal
 
@@ -15,7 +15,7 @@ Store the ERP-shaped records the release check reads: components, assembly famil
 
 ## Out of scope
 
-- The seed data itself. It is written from Graham's seed-data specification, which does not exist yet.
+- The seed data itself. It was added later, from the situations and values Graham approved and supplied (D-079, D-080).
 - The job list screen named in the build plan: CLAUDE.md allows no front end before Slice 5 (D-019).
 - Records the tool writes itself: evaluations, substitution requests, deviations, issues (Slices 2 to 4).
 - Allocations, which belong with the allocation rule in Slice 2.
@@ -40,4 +40,4 @@ No domain values are computed in this slice. Expected results are counts of rows
 
 ## Definition of done
 
-`.venv\Scripts\python.exe -m pytest` and `.venv\Scripts\python.exe -m ruff check .` pass, and `manage.py makemigrations --check` reports no missing migrations. The seed part of the build plan's definition ("the seed loads cleanly") waits for Graham's seed-data specification.
+`.venv\Scripts\python.exe -m pytest` and `.venv\Scripts\python.exe -m ruff check .` pass, and `manage.py makemigrations --check` reports no missing migrations. The seed part of the build plan's definition ("the seed loads cleanly") is met by `tests/test_seed_data.py`.
