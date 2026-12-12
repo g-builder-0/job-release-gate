@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
     "e2e": "playwright test --project=tasks",
-    "screenshots": "playwright test --project=screenshots"
+    "screenshots": "playwright test --project=screenshots",
+    "demo:check": "playwright test --config playwright.demo.config.ts --project=check",
+    "demo:record": "playwright test --config playwright.demo.config.ts --project=record"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0",

@@ -1,0 +1,63 @@
+# Limitations
+
+Job Release Gate supports a decision. It is **not a UL compliance determination**, and it must not be used to release real equipment.
+
+Four things to know first:
+
+1. **All data is synthetic.** The jobs, parts, customers and suppliers are invented, and no real ERP or outside service is connected.
+2. **The rules are simplified, and they are not quoted from the standards.** Graham, who built this as a software developer, reviewed each one; no review by a licensed engineer is recorded. Only five numbers come from UL 508A and UL 891; they are listed in [the traceability table](traceability.md).
+3. **The procedures are assumed.** They are not any real company's. [The assumptions register](assumptions.md) says which parts are known and which are guesses.
+4. **Unknowns stop a job.** A missing rating or an unverified receipt sends a job to review. The tool never passes a job by guessing, but it cannot notice data that is wrong and looks right.
+
+## Compliance and ratings
+
+- The compliance rules are a deliberate simplification of the real short-circuit current rating analysis. They support decisions and are not a UL compliance determination.
+- Voltage is not part of the rating calculation, and the envelope check cannot test current, because jobs have no current field.
+- Tested combinations (current-limiting devices and series-rated pairs) are only flagged for an engineer; their rating is not worked out.
+- Outside the family's envelope always fails: a tested design that would allow it is not recorded.
+- Only two default ratings from UL 508A Table SB4.1 are used, each stored on its part. The app does not hold the table or apply defaults itself.
+- The app does not check work-center names against a list, and does not record the conditions of use of a UL Recognized part.
+- Rule sources name the decision behind each rule. Only R-01 names a published example, and none cites a clause of a standard.
+- A rule marked reviewed in `shop/rules.json` stays reviewed if its wording is edited. Only approvals made in the app are tied to the exact wording.
+- Compliance is worked out on each request and not stored.
+
+## Supply and dates
+
+- Every stored job competes for parts; there is no job status yet to leave out finished or cancelled jobs.
+- The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
+- A part with no supply gets no date. Its lead time is shown but not used to forecast one.
+- Coverage is worked out on each request and not stored, and every request evaluates all jobs.
+
+## Substitutions and records
+
+- Approval of a substitute is refused if the job fails any rule, including one the substitute has nothing to do with. That other problem must be fixed first.
+- One user who holds both a requesting role and the engineer role can approve their own request. Nothing stops it; the audit trail shows the same name twice.
+- A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
+- An approved substitution is not sent back to the ERP. Pick lists, travelers and inventory in the ERP still show the original part, so someone must enter the deviation there or tell the floor.
+- Release verdicts are worked out on each request and not stored, so a past verdict cannot be looked up later; the audit trail records the changes behind it.
+- Recorded times and in-app rule review dates are in UTC, so something done in the evening in the United States can show the next day's date.
+- The audit trail covers changes made in the app and by the user and role commands. Importing ERP data, which can change stock, ratings and approved alternates, is not recorded in it. No screen shows the trail; read it at `/api/audit/`.
+- Audit records are protected from edits and deletes made through the application, not from direct changes to the database.
+
+## Data and importing
+
+- The seed data holds only ERP records. Substitutions are requested and approved in the app, so J-116 starts blocked and becomes ready with deviations once its alternate is approved.
+- The seed data leaves each part's voltage and current ratings empty; no rule reads them.
+- A row that refers to a record rejected earlier in the same load is rejected too, so one bad job can reject its revisions, bill of materials lines, and routing steps.
+- Importing never deletes: a record missing from a later file stays in the database.
+
+## Screens
+
+- The warehouse screen is read-only: receipt verification is still recorded in the ERP and imported. Labels are not modeled, so the data technician's screen does not list them.
+- The receiving and shortage screens list only the purchase-order lines and receipts that some job is counting on, as worked out by coverage. Open lines no job needs do not appear.
+- The data problems screen treats R-02 and R-07, and a missing bill of materials or routing, as data problems; that list is set in the front end.
+- The screens are designed for a wide monitor and a full-screen display; they are not laid out for phones. At 1366 pixels wide the top bar takes two lines.
+
+## Running it
+
+- Settings are for local development only. The secret key is random on each start unless `DJANGO_SECRET_KEY` is set.
+- Users and roles are added with management commands; there is no user management screen, and no way to change a password in the app.
+- The screens run only on the Vite development server in front of Django's development server. Django does not serve the built screens, and nothing is set up for deployment.
+- The GitHub checks report a result but do not block a merge: `main` has no branch protection.
+- The git rules in `.claude/settings.json` apply only to Claude Code. They do not protect `main` on GitHub.
+- The demo data for the walk-through is built from the Slice 3 and 4 worked examples; it is not the shop's seed data.

@@ -58,3 +58,7 @@ jobs:
         env:
           PYTHON: python
         run: npm run e2e
+      - name: Demonstration steps on the seed data
+        env:
+          PYTHON: python
+        run: npm run demo:check

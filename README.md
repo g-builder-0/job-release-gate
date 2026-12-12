@@ -6,13 +6,33 @@ Release means clearing a customer manufacturing order to start production on the
 
 ## What this is
 
-A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. So far it stores ERP-shaped records (components, assembly families, jobs, revisions, bills of materials, routings, stock, purchase-order lines, receipts, and approved alternates) and loads them from CSV or JSON files. It works out whether each job's parts can be covered, from what, and by when, and from that the job's earliest ship date. It checks each job against nine compliance rules, starting with the short-circuit current rating, and gives each job a release verdict. Buyers can propose substitute parts, engineers approve or reject them, and every change is recorded in an audit trail. Each role has a screen built around the question that person asks every day.
+A pre-production readiness check for a UL 508A / UL 891 manufacturing shop. It answers one question about each job: **can this customer order start production?**
 
-**All data is synthetic.** Any jobs, parts, customers, and ratings in this project are invented. No real ERP or other outside service is called.
+It reads records shaped like those in an ERP (the shop's business system), works out whether the parts will arrive in time, and checks the design against nine compliance rules, starting with the short-circuit current rating. Each job gets a verdict (ready, ready with deviations, at risk, needs review or blocked) and the reasons for it. When a part is short, a buyer can propose a substitute and an engineer approves or rejects it. A substitute that would break a rule cannot be approved, and every change made in the app is recorded.
 
-## Set up
+**All data is synthetic.** Every job, part and customer in this project is invented. Part ratings come from a published example and two default values in UL 508A, not from real products. No real ERP or other outside service is called. This is decision support, not a UL compliance determination.
 
-Requires Python 3.13. Commands are for Windows PowerShell, run from the project folder.
+[**Watch the demonstration**](docs/demo/README.md) (about two minutes): a blocked job becomes ready through a substitution, and a bad substitute is stopped.
+
+![The release board: jobs listed with their verdict and the reason for it](docs/screenshots/release-board-1366.png)
+
+*The release board with the small data set used by the browser tests. The steps below load a larger one.*
+
+| To find out | Read |
+|-------------|------|
+| What the terms mean | [Glossary](CLAUDE.md#glossary) |
+| How each person would use it | [Role guides](docs/role_guides.md) |
+| Why it was built this way, and what was rejected | [Decision log](docs/decisions.md) |
+| Where each rule comes from, and which test proves it | [Traceability](docs/traceability.md) |
+| What is simulated, simplified or missing | [Limitations](docs/limitations.md) |
+| What is assumed about the shop | [Assumptions](docs/assumptions.md) |
+| How it was built | [How this was built with agents](#how-this-was-built-with-agents) |
+
+## Run it
+
+Requires Python 3.13 and Node.js 26. Commands are for Windows PowerShell, run one at a time from the project folder.
+
+1. Install:
 
 ```powershell
 py -3.13 -m venv .venv
@@ -22,29 +42,39 @@ py -3.13 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-## Test and lint
+```powershell
+npm.cmd ci --prefix frontend
+```
+
+2. Create the database, then load the synthetic shop into it:
 
 ```powershell
-.venv\Scripts\python.exe -m pytest
+.venv\Scripts\python.exe manage.py migrate
 ```
 
 ```powershell
-.venv\Scripts\python.exe -m ruff check .
+.venv\Scripts\python.exe manage.py seed_shop seed_data\synthetic_shop
 ```
 
-GitHub runs the same checks on every push (`.github/workflows/checks.yml`): the tests, ruff, a check for missing migrations, and schema generation, and for the screens the type check, the component tests and the browser walk-through. Each pull request shows the result.
+3. Add a user to sign in with. It asks for a password:
 
-## Run
+```powershell
+.venv\Scripts\python.exe manage.py add_user demo-1 --role production_supervisor --role buyer --role engineer
+```
+
+4. Start Django, and leave it running:
 
 ```powershell
 .venv\Scripts\python.exe manage.py runserver
 ```
 
-Create the database first:
+5. Start the screens in a second terminal. They pass `/api` to Django on port 8000:
 
 ```powershell
-.venv\Scripts\python.exe manage.py migrate
+npm.cmd run dev --prefix frontend
 ```
+
+6. Open http://localhost:5173/signin?as_of=2027-01-04 and sign in. The seed data is built around that date; on other dates the verdicts differ. This user lands on Shortages; choose **Release board** in the top bar to see every job.
 
 The OpenAPI schema is at http://127.0.0.1:8000/api/schema/. The other endpoints need a signed-in user.
 
@@ -63,55 +93,48 @@ The screens are a React and TypeScript app in `frontend/` (D-063). Its API types
 | Rules | Rule approver | Which compliance rules are reviewed? Approve an unreviewed rule. |
 | Job | Everyone | Can this job be released, and if not, why not? Propose a substitute for a line. |
 
-Each user lands on the screen for their first role, and can open every screen. Buttons that change something appear only for the roles allowed to use them; the server checks again. The "As of" date in the top bar sets the evaluation date for every screen.
+Each user lands on the screen for their role and can open every screen. With several roles, the first of these decides: data technician, buyer, engineer, production supervisor, warehouse, planner, rule approver. Buttons that change something appear only for the roles allowed to use them; the server checks again. The "As of" date in the top bar sets the evaluation date for every screen.
 
-Requires Node.js 26. Install once:
+[The role guides](docs/role_guides.md) walk through each one.
 
-```powershell
-cd frontend; npm.cmd ci
-```
+## Supply coverage
 
-Add a user who signs in with a password (asked for at the prompt), with roles:
+For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promise date, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt or an overdue purchase order, or has no bill of materials or routing), or `short`. Dates count working days, Monday to Friday, at `SHOP_HOURS_PER_DAY` (8) hours a day. The rules and worked examples are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
 
-```powershell
-.venv\Scripts\python.exe manage.py add_user buyer-1 --role buyer
-```
+- `GET /api/coverage/?as_of=...`: every job, in allocation order, line by line with the source of each part.
+- `GET /api/jobs/<job_number>/coverage/?as_of=...`: one job.
+- `GET /api/shortages/?as_of=...`: the buyer's shortage list, one entry per part, most urgent first.
 
-Run Django, then, in a second terminal, the screens; open http://localhost:5173. The screens' server passes `/api` to Django on port 8000.
+## Compliance rules
 
-```powershell
-.venv\Scripts\python.exe manage.py runserver
-```
+Each job's power circuit at its revision is checked against the rules in `shop/rules.json`: weakest-link short-circuit current rating (R-01), unmarked ratings (R-02), meets the required rating (R-03), UL Listed or Recognized (R-04), the family's rating envelope (R-05), verified receipts (R-06), revision agreement (R-07), tested combinations (R-08) and substituted protective devices (R-09). Each rule gives `pass`, `fail`, `needs_review` or `not_applicable` with its reasons, and a job is `fail` if any rule fails, otherwise `needs_review` if any rule needs review, otherwise `pass`. The rules and worked examples, starting with Tennant's (Machine Design, 2006), are in [the Slice 3 spec](docs/slices/slice-3_spec.md).
 
-```powershell
-cd frontend; npm.cmd run dev
-```
+Every rule records its source, who proposed it, its reviewer and its status. A rule that has not been reviewed can fail a job or send it for review, but never pass it. Graham reviewed R-01 to R-08 (D-049) and R-09 (D-077) on 2026-12-11. A user with the `rule_approver` role can approve a rule in the app (`POST /api/rules/<id>/approve/`); the approval covers the rule's exact wording, so a later change to the statement voids it. That protection does not cover rules marked reviewed in the file, as all nine are now; a change to one of those is caught only by reviewing the pull request. A component flagged `combination_rated` (a current-limiting device or one of a series-rated pair) sends the job to an engineer; the components import accepts it as an optional column.
 
-### Front-end checks
+- `GET /api/compliance/?as_of=...`: every job, rule by rule.
+- `GET /api/jobs/<job_number>/compliance/?as_of=...`: one job.
+- `GET /api/rules/`: the rule records.
 
-Run from `frontend/`:
+## Roles
+
+Any signed-in user can read. Sign in at `/api/session/` (the screens do this for you). Changes need a role: `buyer`, `planner` or `production_supervisor` requests substitutions, `engineer` approves or rejects them, and `rule_approver` approves rules. The other roles (`data_technician`, `warehouse`) have no changes to make yet. Give or remove a role with:
 
 ```powershell
-npm.cmd run typecheck
+.venv\Scripts\python.exe manage.py assign_role <username> <role>
 ```
 
-```powershell
-npm.cmd test
-```
+Add `--remove` to take it away.
 
-The browser walk-through runs every task script in [the Slice 5 spec](docs/slices/slice-5_spec.md) as each role, counts clicks against each task's budget, and checks each screen for accessibility problems. It builds its own throwaway database of synthetic demo data (`tests/demo_shop.py`) and starts both servers itself. The first time, install its browser with `npx playwright install chromium`.
+## Substitutions and the release verdict
 
-```powershell
-npm.cmd run e2e
-```
+A buyer, planner or production supervisor proposes a substitute part for one bill of materials line, with a reason. The request shows the job's verdict before and after the change. An engineer approves or rejects it, with a reason. Approval is refused if the job would fail any compliance rule with the substitute in place, even a rule the substitute has nothing to do with. An approved substitution is a deviation: the ERP records are not edited, but coverage and compliance use the substitute in its place.
 
-After changing the API, regenerate the schema (below) and then the front end's types; a test fails if they are out of date:
+Each job's release verdict is `blocked` (a rule fails or a part is short), `needs_review`, `at_risk` (ships after the promised date), `ready_with_deviations` or `ready`, with reasons. Details and worked examples are in [the Slice 4 spec](docs/slices/slice-4_spec.md).
 
-```powershell
-npm.cmd run gen:api
-```
-
-To retake the screenshots: `npm.cmd run screenshots`.
+- `GET /api/verdicts/?as_of=...` and `GET /api/jobs/<job_number>/verdict/?as_of=...`.
+- `GET /api/substitutions/`, `POST /api/substitutions/?as_of=...`, `GET /api/substitutions/<id>/?as_of=...`.
+- `POST /api/substitutions/<id>/approve/` and `/reject/`, each with a `reason`.
+- `GET /api/audit/`: every change made in the app, and each user or role added by command, with who and when. Imports are not recorded.
 
 ## Import ERP-shaped records
 
@@ -133,54 +156,53 @@ Both commands print a count per entity and exit with an error if any row was rej
 
 ### The fictional shop's seed data
 
-`seed_data/synthetic_shop/` holds a synthetic shop of 43 jobs, built around the evaluation date 2027-01-04. Jobs J-101 to J-120 each show one situation, and J-201 to J-225 are ordinary jobs that are ready. The situations and their verdicts are listed in [the Slice 1 plan](docs/slices/slice-1_plan.md). Load it with:
-
-```powershell
-.venv\Scripts\python.exe manage.py seed_shop seed_data\synthetic_shop
-```
-
-Open the screens with `?as_of=2027-01-04`, or set that date in the top bar; on other dates the verdicts differ. `seed_data/synthetic_bad_rows/` holds two rows the import must reject, so loading it after the shop ends with an error on purpose.
+`seed_data/synthetic_shop/` holds a synthetic shop of 43 jobs, built around the evaluation date 2027-01-04. Jobs J-101 to J-118 and J-120 each show one situation (there is no J-117 or J-119; those two are the bad rows below), and J-201 to J-225 are ordinary jobs that are ready. The situations and their verdicts are listed in [the Slice 1 plan](docs/slices/slice-1_plan.md). [Run it](#run-it) loads it. `seed_data/synthetic_bad_rows/` holds two rows the import must reject, so loading it after the shop ends with an error on purpose.
 
 Every customer, part and job is invented. The values taken from standards were supplied by Graham: the family envelopes (UL 508A 1.1; UL 891 1.1.1 and 1.1.4) and two default ratings (UL 508A Table SB4.1). The other part ratings reuse the Slice 3 worked example's values.
 
-## Supply coverage
-
-For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promise date, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt or an overdue purchase order, or has no bill of materials or routing), or `short`. Dates count working days, Monday to Friday, at `SHOP_HOURS_PER_DAY` (8) hours a day. The rules and worked examples are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
-
-- `GET /api/coverage/?as_of=...`: every job, in allocation order, line by line with the source of each part.
-- `GET /api/jobs/<job_number>/coverage/?as_of=...`: one job.
-- `GET /api/shortages/?as_of=...`: the buyer's shortage list, one entry per part, most urgent first.
-
-## Compliance rules
-
-Each job's power circuit at its revision is checked against the rules in `shop/rules.json`: weakest-link short-circuit current rating (R-01), unmarked ratings (R-02), meets the required rating (R-03), UL Listed or Recognized (R-04), the family's rating envelope (R-05), verified receipts (R-06), revision agreement (R-07), tested combinations (R-08) and substituted protective devices (R-09). Each rule gives `pass`, `fail`, `needs_review` or `not_applicable` with its reasons, and a job is `fail` if any rule fails, otherwise `needs_review` if any rule needs review, otherwise `pass`. The rules and worked examples, starting with Tennant's (Machine Design, 2006), are in [the Slice 3 spec](docs/slices/slice-3_spec.md).
-
-Every rule records its source, who proposed it, its reviewer and its status. A rule that has not been reviewed can fail a job or send it for review, but never pass it. Graham reviewed R-01 to R-08 (D-049) and R-09 (D-077) on 2026-12-11. A user with the `rule_approver` role can approve a rule in the app (`POST /api/rules/<id>/approve/`); the approval covers the rule's exact wording, so a later change to the statement voids it. A component flagged `combination_rated` (a current-limiting device or one of a series-rated pair) sends the job to an engineer; the components import accepts it as an optional column.
-
-- `GET /api/compliance/?as_of=...`: every job, rule by rule.
-- `GET /api/jobs/<job_number>/compliance/?as_of=...`: one job.
-- `GET /api/rules/`: the rule records.
-
-## Roles
-
-Any signed-in user can read. Sign in at `/api/session/` (the screens do this for you). Changes need a role: `buyer`, `planner` or `production_supervisor` requests substitutions, `engineer` approves or rejects them, and `rule_approver` approves rules. The other roles (`data_technician`, `warehouse`) have no changes to make yet. Give or remove a role with:
+## Test and lint
 
 ```powershell
-.venv\Scripts\python.exe manage.py assign_role <username> <role>
+.venv\Scripts\python.exe -m pytest
 ```
 
-Add `--remove` to take it away.
+```powershell
+.venv\Scripts\python.exe -m ruff check .
+```
 
-## Substitutions and the release verdict
+GitHub runs the same checks on every push (`.github/workflows/checks.yml`): the tests, ruff, a check for missing migrations, and schema generation, and for the screens the type check, the component tests and the browser walk-through. Each pull request shows the result.
 
-A buyer, planner or production supervisor proposes a substitute part for one bill of materials line, with a reason. The request shows the job's verdict before and after the change. An engineer approves or rejects it, with a reason. Approval is refused if the substitute would make the job fail a compliance rule. An approved substitution is a deviation: the ERP records are not edited, but coverage and compliance use the substitute in its place.
+### Front-end checks
 
-Each job's release verdict is `blocked` (a rule fails or a part is short), `needs_review`, `at_risk` (ships after the promised date), `ready_with_deviations` or `ready`, with reasons. Details and worked examples are in [the Slice 4 spec](docs/slices/slice-4_spec.md).
+Run from `frontend/`:
 
-- `GET /api/verdicts/?as_of=...` and `GET /api/jobs/<job_number>/verdict/?as_of=...`.
-- `GET /api/substitutions/`, `POST /api/substitutions/?as_of=...`, `GET /api/substitutions/<id>/?as_of=...`.
-- `POST /api/substitutions/<id>/approve/` and `/reject/`, each with a `reason`.
-- `GET /api/audit/`: every change, with who and when.
+```powershell
+npm.cmd run typecheck
+```
+
+```powershell
+npm.cmd test
+```
+
+The browser walk-through runs every task script in [the Slice 5 spec](docs/slices/slice-5_spec.md) as each role, counts clicks against each task's budget, and checks each screen for accessibility problems. It builds its own throwaway database of synthetic demo data (`tests/demo_shop.py`) and starts both servers itself. The first time, install its browser with `npx.cmd playwright install chromium`. Stop your own `npm.cmd run dev` before any command here that opens a browser (`e2e`, `screenshots`, `demo:check`, `demo:record`), because Vite runs only one server per project folder.
+
+```powershell
+npm.cmd run e2e
+```
+
+After changing the API, regenerate the schema (below) and then the front end's types; a test fails if they are out of date:
+
+```powershell
+npm.cmd run gen:api
+```
+
+To retake the screenshots: `npm.cmd run screenshots`.
+
+The demonstration's steps run on the seed data in the same way.
+
+```powershell
+npm.cmd run demo:check
+```
 
 ## Regenerate the OpenAPI schema
 
@@ -190,42 +212,39 @@ Run this after any API change and commit the result. A test fails if `openapi.ya
 .venv\Scripts\python.exe manage.py spectacular --validate --fail-on-warn --file openapi.yaml
 ```
 
+## How this was built with agents
+
+Graham directed the work, and a coding agent (Claude Code) wrote the code, the tests and these documents.
+
+**Who decided what.** Graham set the scope of each slice, chose or approved the rules, supplied every value taken from a standard, and merged every pull request. The agent was to ask him only about decisions that were both high-impact and hard to change, and to make the rest itself. It logged every one, so he could overrule it. In [the decision log](docs/decisions.md), `Confirmed` means Graham decided or approved it, and `Default` means the agent chose it.
+
+**The loop.** Each slice (a piece of work that runs end to end) has a spec with numbered cases, and a plan, in [docs/slices](docs/slices/). Tests for the engine were written from worked examples before the code, then the code was broken on purpose to see whether a test would notice. The running app was checked as well as the tests, and GitHub ran everything again on each push.
+
+**Where the agent was wrong, and how it was caught:**
+
+| What went wrong | How it was caught |
+|-----------------|-------------------|
+| It used "purchase order" for both the shop's orders to suppliers and customers' orders to the shop. | Graham noticed. [The glossary](CLAUDE.md#glossary) now separates them (D-062). |
+| It let only buyers propose substitutes, though others own production decisions too. | Going over the finished slice with Graham, who agreed to add planners and production supervisors (D-059). It was a high-impact choice the agent should have asked about first (D-053). |
+| Its draft list of seed-data situations did not match how the app works in nine of 19 cases, for example calling a job with a missing part "at risk" when it is blocked. Graham had already approved the list. | Checking the list against the code before building. Each difference is recorded (D-081). |
+| Its tests for the compliance rules looked complete, but four of 35 deliberate breaks got past them. | Breaking the code on purpose. A test was added for each ([Slice 3 plan](docs/slices/slice-3_plan.md)). |
+| It wrote the screens' component tests after the screens, not before, as the project's working rules require. | Recorded in [the Slice 5 plan](docs/slices/slice-5_plan.md); 30 deliberate breaks then tested the tests. Two got past them at first, and both were fixed. |
+
+[The intervention log](docs/intervention_log.md) is set aside for Graham's own record of corrections.
+
 ## Known limitations
 
-- Settings are for local development only. The secret key is random on each start unless `DJANGO_SECRET_KEY` is set.
-- The git rules in `.claude/settings.json` apply only to Claude Code. They do not protect `main` on GitHub.
-- The seed data holds only ERP records. Substitutions are requested and approved in the app, so J-116 starts blocked and becomes ready with deviations once its alternate is approved.
-- The seed data leaves each part's voltage and current ratings empty; no rule reads them.
-- Only two default ratings from UL 508A Table SB4.1 are used, each stored on its part. The app does not hold the table or apply defaults itself.
-- The app does not check work-center names against a list, and does not record the conditions of use of a UL Recognized part.
-- A row that refers to a record rejected earlier in the same load is rejected too, so one bad job can reject its revisions, bill of materials lines, and routing steps.
-- Importing never deletes: a record missing from a later file stays in the database.
-- The GitHub checks report a result but do not block a merge: `main` has no branch protection.
-- Coverage is worked out on each request and not stored, and every request evaluates all jobs.
-- Every stored job competes for parts; there is no job status yet to leave out finished or cancelled jobs.
-- The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
-- A part with no supply gets no date. Its lead time is shown but not used to forecast one.
+[The full list](docs/limitations.md) covers each area. The ones that matter most:
+
 - The compliance rules are a deliberate simplification of the real short-circuit current rating analysis. They support decisions and are not a UL compliance determination.
-- Voltage is not part of the rating calculation, and the envelope check cannot test current, because jobs have no current field.
-- Tested combinations (current-limiting devices and series-rated pairs) are only flagged for an engineer; their rating is not worked out.
-- Outside the family's envelope always fails: a tested design that would allow it is not recorded.
-- Rules are reviewed by editing `shop/rules.json` in a pull request. Rule sources name the decision behind each rule; published citations are added on review.
-- Compliance is worked out on each request and not stored.
-- Release verdicts are worked out on each request and not stored, so a past verdict cannot be looked up later; the audit trail records the changes behind it.
-- A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
-- An approved substitution is not sent back to the ERP. Pick lists, travelers and inventory in the ERP still show the original part, so someone must enter the deviation there or tell the floor.
-- Users and roles are added with management commands; there is no user management screen, and no way to change a password in the app.
-- The screens run only on the Vite development server in front of Django's development server. Django does not serve the built screens, and nothing is set up for deployment.
-- The warehouse screen is read-only: receipt verification is still recorded in the ERP and imported. Labels are not modeled, so the data technician's screen does not list them.
-- The receiving and shortage screens list only the purchase-order lines and receipts that some job is counting on, as worked out by coverage. Open lines no job needs do not appear.
-- The data problems screen treats R-02 and R-07, and a missing bill of materials or routing, as data problems; that list is set in the front end.
-- The demo data for the walk-through is built from the Slice 3 and 4 worked examples; it is not the shop's seed data.
-- The screens are designed for a wide monitor and a full-screen display; they are not laid out for phones. At 1366 pixels wide the top bar takes two lines.
-- Recorded times and in-app rule review dates are in UTC, so something done in the evening in the United States can show the next day's date.
-- Audit records are protected from edits and deletes made through the application, not from direct changes to the database.
+- Tested combinations (current-limiting devices and series-rated pairs) are only flagged for an engineer; their rating is not worked out, and there is nowhere to record the engineer's answer.
+- An approved substitution is not sent back to the ERP, so someone must enter it there or tell the floor.
+- One user who holds both a requesting role and the engineer role can approve their own request.
+- It runs only on development servers. Nothing is set up for deployment.
 
 ## Project documents
 
-- [Decision log](docs/decisions.md)
-- [Slice specs and plans](docs/slices/)
-- [Intervention log](docs/intervention_log.md)
+- [Role guides](docs/role_guides.md), [demonstration](docs/demo/README.md) and [screenshots](docs/screenshots/README.md)
+- [Traceability](docs/traceability.md), [assumptions](docs/assumptions.md) and [limitations](docs/limitations.md)
+- [Decision log](docs/decisions.md), [slice specs and plans](docs/slices/) and [intervention log](docs/intervention_log.md)
+- [Design direction](docs/design_direction.md)
