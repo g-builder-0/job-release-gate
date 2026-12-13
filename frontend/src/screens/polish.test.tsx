@@ -110,10 +110,10 @@ test("case 7: rules that did not pass come first", async () => {
   const results = [rule("R-01", "pass"), rule("R-02", "not_applicable"), rule("R-03", "fail"), rule("R-04", "needs_review"), rule("R-05", "pass")];
   serve({
     "GET /api/jobs/J-1/verdict/": () => json({ as_of: AS_OF, job: verdict("J-1", "blocked") }),
-    "GET /api/jobs/J-1/compliance/": () => json({ as_of: AS_OF, job: { job_number: "J-1", status: "fail", required_sccr_a: 1, computed_sccr_a: 1, results } }),
+    "GET /api/jobs/J-1/compliance/": () => json({ as_of: AS_OF, job: { job_number: "J-1", status: "fail", required_sccr_a: 1, computed_sccr_a: 1, results, part_problems: [] } }),
     "GET /api/jobs/J-1/coverage/": () => json({ as_of: AS_OF, job: coverage("J-1", {}) }),
     "GET /api/substitutions/": () => json({ substitutions: [] }),
-  });
+  }, ["data_technician"]); // they see every rule at once (Slice 9 case 7)
   renderAt("/jobs/J-1", [{ path: "/jobs/:jobNumber", element: <JobScreen /> }]);
   const table = await screen.findByRole("table", { name: "Each compliance rule's result for this job" });
   const order = within(table).getAllByRole("cell", { name: /^R-/ }).map((cell) => cell.textContent);

@@ -9,7 +9,7 @@
 | 1 | Production supervisor | Opens the release board | J-116 and J-108 are blocked. Each is short one breaker. |
 | 2 | Buyer | Proposes CB-10 for CB-8 on J-108 | The app already shows the job would stay blocked. |
 | 3 | Buyer | Proposes CB-25 for CB-16 on J-116 | This would clear the job, but someone with only the buyer role cannot approve it. |
-| 4 | Engineer | Tries to approve CB-10 | Refused: R-09 says CB-10 interrupts 10,000 A, below the 25,000 A of CB-8. |
+| 4 | Engineer | Opens the request for CB-10 | There is no Approve button, and the app says why: R-09 says CB-10 interrupts 10,000 A, below the 25,000 A of CB-8. |
 | 5 | Engineer | Rejects CB-10 | The reason is recorded in the audit trail (`/api/audit/`; no screen shows it). |
 | 6 | Engineer | Approves CB-25 | It has the same interrupting rating as the original. |
 | 7 | Production supervisor | Opens the release board again | J-116 is ready with deviations. J-108 is still blocked. |

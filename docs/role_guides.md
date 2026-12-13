@@ -14,6 +14,8 @@ A job's verdict is one of five:
 | ? Needs review | Something is unknown or needs a person's judgment. |
 | ✕ Blocked | A rule fails, or a part is short. |
 
+In the sidebar, a number beside a screen's name is how much is waiting there; it is amber on the screens for your role. On a job, **Next step** says what to do and who does it.
+
 ## Manufacturing data technician
 
 **Your question:** what is wrong with the job data before release?
@@ -31,7 +33,7 @@ A job's verdict is one of five:
 **Your question:** which shortages are doing the most damage?
 
 1. Start on **Shortages**. The part that blocks the most jobs is first, with its lead time and anything already on order.
-2. Open a blocked job. If another part could do, choose **Propose substitute** on its line, enter the part number and say why.
+2. Open a blocked job. The part with the problem is labeled. If another part could do, choose **Propose a substitute** under **Next step**, or the button on any line, then enter the part number and say why.
 3. Read the before and after verdicts. If "after" is still blocked, the substitute does not solve the problem.
 
 **Try it:** CB-16 is short for J-116. Propose CB-25 for line 1.
@@ -44,10 +46,10 @@ A job's verdict is one of five:
 
 1. Start on **Substitution reviews** and open a request.
 2. Compare the verdict before and after, and read the buyer's reason.
-3. Give a reason, then approve or reject. Approval is refused if the job would fail any rule with the substitute in place, and the message says which.
+3. Give a reason, then approve or reject. If the job would fail any rule with the substitute in place, the screen says which and offers only **Reject**. If the substitute did not cause that problem, leave the request, have the problem fixed, and come back.
 4. Look at jobs that need review for R-08. The tool cannot judge a tested combination, so you must. There is nowhere to record that judgment yet, so the job stays in needs review.
 
-**Try it:** the list is empty until someone proposes a substitute. As a buyer, open J-108 and propose CB-10 for line 1. Then sign in as a different user, an engineer, and approve it: it is refused, because CB-10 has a lower interrupting rating than CB-8.
+**Try it:** the list is empty until someone proposes a substitute. As a buyer, open J-108 and propose CB-10 for line 1. Then sign in as a different user, an engineer, and open it: it cannot be approved, because CB-10 has a lower interrupting rating than CB-8.
 
 **You can:** approve or reject substitutes. If you made the request yourself, you can reject it, but another engineer must approve it. An approval cannot be undone in the app.
 

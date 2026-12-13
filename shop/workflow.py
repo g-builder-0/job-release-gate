@@ -106,6 +106,24 @@ def get_request(request_id):
     return request
 
 
+def refusal_reasons(request, as_of):
+    """Why approving this request would be refused: each failed rule's reasons with the
+    substitute in place (D-054), or an empty list. A decided request has none."""
+    if request.status != SubstitutionRequest.Status.REQUESTED:
+        return []
+    after = compliance.job_compliance(
+        request.bom_line.job.job_number,
+        as_of,
+        substitutions=deviations.with_request(request),
+    )
+    return [
+        f"{result.rule_id}: {text}"
+        for result in after.results
+        if result.status == compliance.Result.FAIL
+        for text in result.reasons
+    ]
+
+
 def decide(user, request_id, approve, reason, as_of):
     """An engineer approves or rejects a requested substitution, with a reason (D-053, D-054).
     Approval is refused if the job's compliance with the substitute would fail, or if the
@@ -119,20 +137,12 @@ def decide(user, request_id, approve, reason, as_of):
     if approve:
         if request.requested_by_id == user.pk:
             raise OwnRequest()
-        job_number = request.bom_line.job.job_number
-        after = compliance.job_compliance(
-            job_number, as_of, substitutions=deviations.with_request(request)
-        )
-        if after.status == compliance.Result.FAIL:
+        if reasons := refusal_reasons(request, as_of):
             raise Conflict(
                 f"Approval refused: with {request.substitute.part_number} on line "
-                f"{request.bom_line.line_number}, {job_number} would fail compliance.",
-                [
-                    f"{result.rule_id}: {text}"
-                    for result in after.results
-                    if result.status == compliance.Result.FAIL
-                    for text in result.reasons
-                ],
+                f"{request.bom_line.line_number}, {request.bom_line.job.job_number} would fail "
+                "compliance.",
+                reasons,
             )
     request.status = (
         SubstitutionRequest.Status.APPROVED if approve else SubstitutionRequest.Status.REJECTED

@@ -54,7 +54,11 @@ test("B-1 to B-3: buyer", async ({ page }) => {
   // B-3: propose OL-10 for J-80 line 3 and see before and after (3 clicks).
   await page.getByLabel("Job number").fill("J-80");
   await page.getByLabel("Job number").press("Enter");
-  await clicks.click(page.getByRole("button", { name: "Propose substitute for line 3" }));
+  const step = page.getByRole("region", { name: "Next step" });
+  await expect(step).toContainText("OL-5 is rated too low. Propose a part rated at least 10,000 A.");
+  await expect(row(page, "Rating too low: 5,000 A, needs 10,000 A")).toContainText("OL-5");
+  await expectAccessible(page);
+  await clicks.click(step.getByRole("button", { name: "Propose a substitute for OL-5" }));
   await page.getByLabel("Substitute part number").fill("OL-10");
   await page.getByLabel("Reason").fill("OL-5 is rated below the job's requirement.");
   await clicks.click(page.getByRole("button", { name: "Send request" }));
@@ -73,6 +77,8 @@ test("E-1 to E-3: engineer", async ({ page }) => {
   const j80 = row(page, "OL-5 → OL-10");
   await expect(j80).toContainText("J-80");
   await expect(j80).toContainText("Requested");
+  const waiting = page.getByRole("link", { name: "Substitution reviews 2 waiting" });
+  await expect(waiting).toBeVisible();
   await expectAccessible(page);
   clicks.within(0);
 
@@ -84,18 +90,20 @@ test("E-1 to E-3: engineer", async ({ page }) => {
   await expect(page.getByLabel("After")).toContainText("Ready with deviations");
   clicks.within(2);
 
-  // E-3: try OL-5 for J-81, see why it is refused, then reject it (3 clicks).
+  // E-3: see why OL-5 for J-81 cannot be approved, then reject it (3 clicks). Since Slice 9 the
+  // reason shows before anyone tries, so there is nothing to press.
   const refused = new Clicks();
   await page.getByRole("link", { name: "Substitution reviews" }).click(); // back to the home screen
   await refused.click(row(page, "OL-10 → OL-5"));
-  await page.getByLabel("Reason for the decision").fill("Checked against the drawing.");
-  await refused.click(page.getByRole("button", { name: "Approve" }));
-  const alert = page.getByRole("alert");
-  await expect(alert).toContainText("Approval refused: with OL-5 on line 3, J-81 would fail compliance.");
-  await expect(alert).toContainText("R-03: OL-5 is rated 5000 A, below the required 10000 A.");
+  const warning = page.getByRole("note", { name: "This can't be approved" });
+  await expect(warning).toContainText("With OL-5 on line 3, J-81 would fail a compliance rule.");
+  await expect(warning).toContainText("R-03: OL-5 is rated 5000 A, below the required 10000 A.");
+  await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await expectAccessible(page);
+  await page.getByLabel("Reason for rejecting").fill("Rated below the requirement.");
   await refused.click(page.getByRole("button", { name: "Reject" }));
   await expect(page.locator(".lead")).toContainText("Rejected");
+  await expect(page.getByRole("link", { name: "Substitution reviews", exact: true })).toBeVisible(); // none waiting
   refused.within(3);
 });
 
@@ -207,7 +215,7 @@ test("no screen scrolls sideways at 1366 pixels wide (Slice 7 case 9)", async ({
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   const links = page.getByRole("navigation", { name: "Screens" }).getByRole("link");
   await expect(links).toHaveCount(7);
-  for (const name of await links.allTextContents()) {
+  for (const name of await links.locator(".nav-label").allTextContents()) {
     await links.filter({ hasText: name }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(page.getByRole("table").first()).toBeVisible();

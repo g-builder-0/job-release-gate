@@ -39,7 +39,7 @@ The system font stack (`system-ui, "Segoe UI", Roboto, sans-serif`); numbers and
 
 ## Density and layout
 
-- A dark sidebar on the left with the product name and the screens, and one line above each screen with a job-number box, the "as of" date, and the signed-in user and roles (D-090).
+- A dark sidebar on the left with the product name and the screens, and one line above each screen with a job-number box, the "as of" date, and the signed-in user and roles (D-090). A count beside a screen's name says how much is waiting there, in amber on the user's own screens; nothing waiting shows no count (D-102).
 - Pages have a title, one line saying what the page answers, then the content.
 - Rounded corners (8 px) and a faint shadow on cards and tables; nothing else is decorated.
 - Tables: 36 px rows, left-aligned text, right-aligned quantities, a sticky header. Rows are focusable; arrow keys move between rows and Enter opens the row.
@@ -50,6 +50,9 @@ The system font stack (`system-ui, "Segoe UI", Roboto, sans-serif`); numbers and
 - **Status badge:** pill, symbol plus words.
 - **Counts by verdict:** a number with the verdict's symbol and words. On the release board they filter the list; on the backlog they open the filtered board (D-091). In full screen they only inform.
 - **Verdict card:** leads a job's screen: the verdict and its reasons on the left, key dates and ratings on the right, with an edge in the verdict's color.
+- **Next step:** a pale blue band under the verdict with one sentence and, for a role that can act, one button (D-099).
+- **Part label:** a badge that says what is wrong with a part, with the numbers. Its row has a tinted background and an edge in the same color (D-098).
+- **Warning:** a tinted red block that says why something cannot be done, in place of the button that would fail (D-101).
 - **Table:** described above; empty state says what would appear and why there is none.
 - **Loading:** a line of text ("Loading shortages…"), announced to screen readers; no spinners that hide layout. Reloading the same data keeps the old rows until the new ones arrive (D-092).
 - **Error:** a red-bordered box with the server's message in plain words and a Retry button.

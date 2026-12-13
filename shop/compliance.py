@@ -67,6 +67,25 @@ class RuleResult:
     reasons: list[str]
 
 
+class ProblemKind:
+    """What is wrong with one part, for screens to label it (D-097)."""
+
+    RATING_TOO_LOW = "rating_too_low"  # R-03
+    RATING_MISSING = "rating_missing"  # R-02
+    ENGINEER_CHECK = "engineer_check"  # R-08
+    NOT_LISTED = "not_listed"  # R-04
+    SUBSTITUTE_REFUSED = "substitute_refused"  # R-09
+    RATING_DEFAULTED = "rating_defaulted"  # R-02: a note, not a problem
+
+
+@dataclasses.dataclass
+class PartProblem:
+    line_number: int
+    part: str
+    kind: str
+    rating_a: int | None
+
+
 @dataclasses.dataclass
 class JobCompliance:
     job_number: str
@@ -74,6 +93,7 @@ class JobCompliance:
     required_sccr_a: int
     computed_sccr_a: int | None
     results: list[RuleResult]
+    part_problems: list[PartProblem]
 
 
 def load_rules():
@@ -198,13 +218,15 @@ def meets_required(j):
     return Result.PASS, [f"Assembly rating {lowest} A meets the required {required} A."]
 
 
+ALLOWED_UL_STATUS = (Component.UlStatus.LISTED, Component.UlStatus.RECOGNIZED)
+
+
 def listed_or_recognized(j):
-    allowed = (Component.UlStatus.LISTED, Component.UlStatus.RECOGNIZED)
     reasons = [
         f"{p.part_number} has UL status '{p.ul_status}'. Power-circuit parts must be UL Listed "
         "or UL Recognized."
         for p in j.parts
-        if p.ul_status not in allowed
+        if p.ul_status not in ALLOWED_UL_STATUS
     ]
     if reasons:
         return Result.FAIL, reasons
@@ -287,37 +309,50 @@ def tested_combinations(j):
     return Result.PASS, ["No power-circuit part depends on a tested combination."]
 
 
-def substituted_devices(j):
-    family = j.job.family
-    swapped = [
-        (line.part, j.originals[line.pk])
+def _swapped_devices(j):
+    """(line number, substitute, original) for each substituted protective device."""
+    return [
+        (line.line_number, line.part, j.originals[line.pk])
         for line in j.power
         if line.pk in j.originals and j.originals[line.pk].interrupting_rating_a is not None
     ]
+
+
+def _swap_failure(substitute, original, family):
+    """Why R-09 refuses this substitute, or None."""
+    new, old = substitute.interrupting_rating_a, original.interrupting_rating_a
+    if not ApprovedAlternate.objects.filter(
+        part=original, substitute=substitute, family=family
+    ).exists():
+        return (
+            f"{substitute.part_number} is not an approved alternate for "
+            f"{original.part_number} in family {family.code}. Choose an approved alternate "
+            "or ask an engineer to add one."
+        )
+    if new is None or new < old:
+        return (
+            f"{substitute.part_number} interrupts {new if new is not None else 'an unknown'} "
+            f"A, below the {old} A of {original.part_number}."
+        )
+    return None
+
+
+def substituted_devices(j):
+    family = j.job.family
+    swapped = _swapped_devices(j)
     if not swapped:
         return Result.NOT_APPLICABLE, [
             "No overcurrent protective device on the power circuit is substituted."
         ]
     failures, passes = [], []
-    for substitute, original in swapped:
-        new, old = substitute.interrupting_rating_a, original.interrupting_rating_a
-        if not ApprovedAlternate.objects.filter(
-            part=original, substitute=substitute, family=family
-        ).exists():
-            failures.append(
-                f"{substitute.part_number} is not an approved alternate for "
-                f"{original.part_number} in family {family.code}. Choose an approved alternate "
-                "or ask an engineer to add one."
-            )
-        elif new is None or new < old:
-            failures.append(
-                f"{substitute.part_number} interrupts {new if new is not None else 'an unknown'} "
-                f"A, below the {old} A of {original.part_number}."
-            )
+    for _, substitute, original in swapped:
+        if failure := _swap_failure(substitute, original, family):
+            failures.append(failure)
         else:
             passes.append(
                 f"{substitute.part_number} is an approved alternate for {original.part_number} "
-                f"in family {family.code}, interrupting {new} A against {old} A."
+                f"in family {family.code}, interrupting {substitute.interrupting_rating_a} A "
+                f"against {original.interrupting_rating_a} A."
             )
     if failures:
         return Result.FAIL, failures
@@ -336,6 +371,33 @@ CHECKS = {
     "R-08": tested_combinations,
     "R-09": substituted_devices,
 }
+
+
+def part_problems(j):
+    """The power-circuit parts behind the rule results, in line order (D-097). A test keeps these
+    in step with the rules."""
+    refused = {
+        number
+        for number, substitute, original in _swapped_devices(j)
+        if _swap_failure(substitute, original, j.job.family)
+    }
+    found = []
+    for line in j.power:
+        part, value = line.part, rating(line.part)
+        tests = [
+            (ProblemKind.RATING_MISSING, value is None),
+            (ProblemKind.RATING_TOO_LOW, value is not None and value < j.job.required_sccr_a),
+            (ProblemKind.NOT_LISTED, part.ul_status not in ALLOWED_UL_STATUS),
+            (ProblemKind.SUBSTITUTE_REFUSED, line.line_number in refused),
+            (ProblemKind.ENGINEER_CHECK, part.combination_rated),
+            (ProblemKind.RATING_DEFAULTED, part.sccr_basis == Component.RatingBasis.DEFAULTED),
+        ]
+        found += [
+            PartProblem(line.line_number, part.part_number, kind, value)
+            for kind, applies in tests
+            if applies
+        ]
+    return found
 
 
 def _apply(rule, j):
@@ -389,6 +451,7 @@ def _check(job, job_coverage, rules, substitutions):
         required_sccr_a=job.required_sccr_a,
         computed_sccr_a=j.computed_sccr_a(),
         results=results,
+        part_problems=part_problems(j),
     )
 
 

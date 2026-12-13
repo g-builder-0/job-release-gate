@@ -1,17 +1,20 @@
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ApiError, call } from "../api/client";
-import type { Line, SubstitutionDetail } from "../api/types";
+import type { JobCompliance, Line, SubstitutionDetail } from "../api/types";
 import { useAsOf } from "../asOf";
 import { DataTable } from "../components/DataTable";
 import { Page } from "../components/Page";
+import { PartProblems, rowClass } from "../components/PartProblems";
 import { ErrorBox, Loaded } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
 import { amps, date, quantity } from "../format";
 import { REQUESTERS } from "../routes";
-import { useHasRole } from "../session";
-import { heldFirst, TONES, toneOf } from "../status";
+import { useHasRole, useSession } from "../session";
+import { heldFirst, isHeld, TONES, toneOf } from "../status";
 import { useLoad } from "../useLoad";
+import { useWaiting } from "../waiting";
+import { nextStep } from "./nextStep";
 
 function sourceText(line: Line): string {
   return line.sources
@@ -108,9 +111,48 @@ export function BeforeAfter({ detail }: { detail: SubstitutionDetail }) {
   );
 }
 
+/** The rules that hold the job back, and a count of the rest that opens them (D-100). */
+function RuleResults({ results }: { results: JobCompliance["results"] }) {
+  // Seeing every result is the data technician's task, so for them it starts open.
+  const [all, setAll] = useState(useHasRole("data_technician"));
+  const held = results.filter(isHeld);
+  const passed = results.filter((r) => r.status === "pass").length;
+  const skipped = results.length - held.length - passed;
+  const rows = all ? heldFirst(results) : held;
+  return (
+    <>
+      {(rows.length > 0 || results.length === 0) && (
+        <DataTable
+          caption="Each compliance rule's result for this job"
+          rows={rows}
+          rowKey={(r) => r.rule_id}
+          empty="No rules were checked."
+          columns={[
+            { header: "Rule", cell: (r) => <span className="nowrap">{r.rule_id}</span> },
+            { header: "Title", cell: (r) => r.title + (r.reviewed ? "" : " (unreviewed)") },
+            { header: "Result", cell: (r) => <StatusBadge value={r.status} /> },
+            { header: "Reasons", cell: (r) => r.reasons.join(" ") },
+          ]}
+        />
+      )}
+      {passed + skipped > 0 && (
+        <p className="rest">
+          {passed} {passed === 1 ? "rule passes" : "rules pass"}
+          {skipped > 0 && `, ${skipped} ${skipped === 1 ? "doesn't" : "don't"} apply`}.{" "}
+          <button type="button" className="button secondary small" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? "Hide them" : "Show them"}
+          </button>
+        </p>
+      )}
+    </>
+  );
+}
+
 export function JobScreen() {
   const { jobNumber = "" } = useParams();
   const { asOf } = useAsOf();
+  const { user } = useSession();
+  const { refresh } = useWaiting();
   const canPropose = useHasRole(...REQUESTERS);
   const [proposing, setProposing] = useState<Line | null>(null);
   const [proposed, setProposed] = useState<SubstitutionDetail | null>(null);
@@ -132,6 +174,11 @@ export function JobScreen() {
       <Loaded load={load} what={`job ${jobNumber}`}>
         {([{ job: verdict }, { job: compliance }, { job: coverage }, { substitutions }]) => {
           const requests = substitutions.filter((s) => s.job_number === jobNumber);
+          const step = nextStep({ verdict, compliance, coverage, requests, asOf, user });
+          const propose = (line: Line) => {
+            setProposed(null);
+            setProposing(line);
+          };
           return (
             <>
               <div className={`card verdict-card edge-${TONES[verdict.verdict]}`}>
@@ -172,6 +219,21 @@ export function JobScreen() {
                 </dl>
               </div>
 
+              {step && !proposing && (
+                <section className="next-step" aria-labelledby="next-step">
+                  <h2 id="next-step">Next step</h2>
+                  <p>{step.text}</p>
+                  {step.propose && (
+                    <button type="button" className="button primary" onClick={() => propose(step.propose!)}>
+                      Propose a substitute for {step.propose.part}
+                    </button>
+                  )}
+                  {step.link && (
+                    <Link className="button secondary" to={step.link.to}>{step.link.label}</Link>
+                  )}
+                </section>
+              )}
+
               {proposed && (
                 <div className="panel" role="status">
                   <h2>Request sent</h2>
@@ -189,15 +251,16 @@ export function JobScreen() {
                 caption={`Bill of materials lines at the job's revision, with where each part comes from`}
                 rows={coverage.lines}
                 rowKey={(line) => String(line.line_number)}
+                rowClass={(line) => rowClass(line, compliance)}
                 empty="No bill of materials lines at the job's revision."
                 columns={[
                   { header: "Line", cell: (line) => line.line_number, numeric: true },
-                  { header: "Part", cell: (line) => line.part },
+                  { header: "Part", cell: (line) => <span className="nowrap">{line.part}</span> },
+                  { header: "Problem", cell: (line) => <PartProblems line={line} compliance={compliance} /> },
                   { header: "Quantity", cell: (line) => quantity(line.quantity), numeric: true },
                   { header: "Supply", cell: (line) => <StatusBadge value={line.status} /> },
                   { header: "Covered by", cell: (line) => date(line.covered_date) },
                   { header: "From", cell: sourceText },
-                  { header: "Notes", cell: (line) => line.reasons.join(" ") },
                   ...(canPropose
                     ? [
                         {
@@ -207,10 +270,7 @@ export function JobScreen() {
                               type="button"
                               className="button secondary small"
                               aria-label={`Propose substitute for line ${line.line_number}`}
-                              onClick={() => {
-                                setProposed(null);
-                                setProposing(line);
-                              }}
+                              onClick={() => propose(line)}
                             >
                               Propose substitute
                             </button>
@@ -229,55 +289,53 @@ export function JobScreen() {
                     setProposing(null);
                     setProposed(result);
                     load.reload();
+                    refresh();
                   }}
                 />
               )}
 
               <h2>Compliance</h2>
-              <DataTable
-                caption="Each compliance rule's result for this job"
-                rows={heldFirst(compliance.results)}
-                rowKey={(r) => r.rule_id}
-                empty="No rules were checked."
-                columns={[
-                  { header: "Rule", cell: (r) => r.rule_id },
-                  { header: "Title", cell: (r) => r.title + (r.reviewed ? "" : " (unreviewed)") },
-                  { header: "Result", cell: (r) => <StatusBadge value={r.status} /> },
-                  { header: "Reasons", cell: (r) => r.reasons.join(" ") },
-                ]}
-              />
+              <RuleResults key={jobNumber} results={compliance.results} />
 
-              <h2>Deviations</h2>
-              <DataTable
-                caption="Approved substitutions in use on this job"
-                rows={verdict.deviations}
-                rowKey={(d) => String(d.substitution_id)}
-                empty="No approved substitutions; the job uses the parts on its bill of materials."
-                columns={[
-                  { header: "Line", cell: (d) => d.line_number, numeric: true },
-                  { header: "Original", cell: (d) => d.original_part },
-                  { header: "Substitute", cell: (d) => d.substitute },
-                  { header: "Approved by", cell: (d) => d.approved_by ?? "" },
-                  { header: "Reason", cell: (d) => d.reason },
-                ]}
-              />
+              {verdict.deviations.length > 0 && (
+                <>
+                  <h2>Deviations</h2>
+                  <DataTable
+                    caption="Approved substitutions in use on this job"
+                    rows={verdict.deviations}
+                    rowKey={(d) => String(d.substitution_id)}
+                    empty={null}
+                    columns={[
+                      { header: "Line", cell: (d) => d.line_number, numeric: true },
+                      { header: "Original", cell: (d) => d.original_part },
+                      { header: "Substitute", cell: (d) => d.substitute },
+                      { header: "Approved by", cell: (d) => d.approved_by ?? "" },
+                      { header: "Reason", cell: (d) => d.reason },
+                    ]}
+                  />
+                </>
+              )}
 
-              <h2>Substitution requests</h2>
-              <DataTable
-                caption="Requests for this job"
-                rows={requests}
-                rowKey={(s) => String(s.id)}
-                empty="No substitution requests for this job."
-                columns={[
-                  { header: "Line", cell: (s) => s.line_number, numeric: true },
-                  {
-                    header: "Change",
-                    cell: (s) => <Link to={`/reviews/${s.id}`}>{s.original_part} → {s.substitute}</Link>,
-                  },
-                  { header: "Status", cell: (s) => <StatusBadge value={s.status} /> },
-                  { header: "Requested by", cell: (s) => s.requested_by },
-                ]}
-              />
+              {requests.length > 0 && (
+                <>
+                  <h2>Substitution requests</h2>
+                  <DataTable
+                    caption="Requests for this job"
+                    rows={requests}
+                    rowKey={(s) => String(s.id)}
+                    empty={null}
+                    columns={[
+                      { header: "Line", cell: (s) => s.line_number, numeric: true },
+                      {
+                        header: "Change",
+                        cell: (s) => <Link to={`/reviews/${s.id}`}>{s.original_part} → {s.substitute}</Link>,
+                      },
+                      { header: "Status", cell: (s) => <StatusBadge value={s.status} /> },
+                      { header: "Requested by", cell: (s) => s.requested_by },
+                    ]}
+                  />
+                </>
+              )}
               {coverage.reasons.length > 0 && (
                 <p className="footnote">Supply notes: {coverage.reasons.join(" ")}</p>
               )}

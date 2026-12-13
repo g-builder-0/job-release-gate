@@ -18,6 +18,7 @@ export function DataTable<T>({
   onOpen,
   empty,
   className = "",
+  rowClass,
 }: {
   caption: string;
   columns: Column<T>[];
@@ -26,6 +27,7 @@ export function DataTable<T>({
   onOpen?: (row: T) => void;
   empty: ReactNode;
   className?: string;
+  rowClass?: (row: T) => string | undefined;
 }) {
   const body = useRef<HTMLTableSectionElement>(null);
 
@@ -65,7 +67,7 @@ export function DataTable<T>({
           <tr
             key={rowKey(row)}
             tabIndex={index === 0 ? 0 : -1}
-            className={onOpen ? "openable" : undefined}
+            className={[onOpen && "openable", rowClass?.(row)].filter(Boolean).join(" ") || undefined}
             onKeyDown={(event) => move(event, index)}
             onClick={onOpen ? () => onOpen(row) : undefined}
           >

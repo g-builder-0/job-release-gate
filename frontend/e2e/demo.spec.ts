@@ -46,7 +46,8 @@ async function openJob(page: Page, job: string) {
 }
 
 async function propose(page: Page, substitute: string, reason: string) {
-  await page.getByRole("button", { name: "Propose substitute for line 1" }).click();
+  // The next step names the short part, which is line 1 on both jobs.
+  await page.getByRole("button", { name: /^Propose a substitute for CB-/ }).click();
   await page.getByLabel("Substitute part number").fill(substitute);
   await page.getByLabel("Reason").fill(reason);
   await page.getByRole("button", { name: "Send request" }).click();
@@ -97,18 +98,17 @@ test("a bad substitute is stopped and a good one makes a blocked job ready", asy
   await show.say("For J-116 the buyer proposes CB-25. This one would clear the job. But a buyer cannot approve it.", second);
   await signOut(page);
 
-  // 4 and 5. The engineer tries the bad one, is refused, and rejects it.
+  // 4 and 5. The engineer sees why the bad one cannot be approved, and rejects it.
   await signIn(page, "engineer-1", "Substitution reviews");
   await expect(row(page, "CB-8 → CB-10")).toContainText("Requested");
   await show.say("An electrical engineer decides. Both requests are waiting.");
   await row(page, "CB-8 → CB-10").click();
-  await page.getByLabel("Reason for the decision").fill("It is in stock.");
-  await show.say("CB-10 is even on the approved-alternates list. Watch what happens if the engineer tries to approve it.");
-  await page.getByRole("button", { name: "Approve" }).click();
-  const alert = page.getByRole("alert");
-  await expect(alert).toContainText("R-09: CB-10 interrupts 10000 A, below the 25000 A of CB-8.");
-  await show.say("Refused. CB-10 can safely break 10,000 amperes. The breaker it replaces can break 25,000. Rule R-09 stops it.", alert);
-  await page.getByLabel("Reason for the decision").fill("Interrupting rating is too low.");
+  const warning = page.getByRole("note", { name: "This can't be approved" });
+  await expect(warning).toContainText("R-09: CB-10 interrupts 10000 A, below the 25000 A of CB-8.");
+  await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await show.say("CB-10 is even on the approved-alternates list, but there is no Approve button, and the app says why.", warning);
+  await show.say("CB-10 can safely break 10,000 amperes. The breaker it replaces can break 25,000. Rule R-09 stops it.", warning);
+  await page.getByLabel("Reason for rejecting").fill("Interrupting rating is too low.");
   await page.getByRole("button", { name: "Reject" }).click();
   await expect(page.locator(".lead")).toContainText("Rejected");
   await show.say("The engineer rejects it and gives a reason, which goes into the audit trail.", page.locator(".lead"));
