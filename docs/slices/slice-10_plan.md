@@ -9,7 +9,7 @@ Spec: `slice-10_spec.md`. Decisions relied on: D-025, D-029, D-056, D-076, D-092
 3. Write the screen tests for cases 10 to 14, then build the screen.
 4. Add the browser test for case 15 on the seed data, beside the demonstration check.
 5. Break the code on purpose, one change at a time.
-6. Look at the screen in a browser, take its pictures, record the demonstration again and update the documents.
+6. Look at the screen in a browser, take its pictures and update the documents.
 
 ## Change of plan
 
@@ -38,3 +38,7 @@ Each delivery needs one trial, not one per day. Moving a delivery later never br
 ## Deliberate breaks
 
 35 one-line breaks, plus one in the styles. Seven got past the tests at first. One was code that changed nothing, and was removed; tests were added for the other six. All 34 that remain, and the styles one, are now caught.
+
+## Not done
+
+The demonstration was not recorded again. Its steps are unchanged and their check passes, but the recording does not show the new item in the sidebar.
