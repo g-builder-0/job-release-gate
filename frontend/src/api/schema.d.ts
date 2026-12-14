@@ -52,6 +52,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/delivery-risks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description How late each delivery can be before a job misses its promised ship date, fewest days to spare first. Each delivery is moved alone. */
+        get: operations["delivery_risks_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_number}/compliance/": {
         parameters: {
             query?: never;
@@ -266,6 +283,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/what-if/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Work out which jobs change if deliveries arrive on other days. Nothing is saved. */
+        post: operations["what_if_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -299,6 +333,15 @@ export interface components {
         Decision: {
             reason: string;
         };
+        DeliveryMove: {
+            /** @description The purchase-order line, as 'PO-41 line 1'. */
+            reference: string;
+            /**
+             * Format: date
+             * @description The day it arrives instead.
+             */
+            date: string;
+        };
         Deviation: {
             substitution_id: number;
             line_number: number;
@@ -307,6 +350,17 @@ export interface components {
             /** @description Null if not yet approved. */
             approved_by: string | null;
             reason: string;
+        };
+        JobChange: {
+            job_number: string;
+            /** Format: date */
+            promised_ship_date: string;
+            /** Format: date */
+            before_ship_date: string | null;
+            /** Format: date */
+            after_ship_date: string | null;
+            before_verdict: components["schemas"]["VerdictEnum"];
+            after_verdict: components["schemas"]["VerdictEnum"];
         };
         JobCompliance: {
             job_number: string;
@@ -416,6 +470,28 @@ export interface components {
         Refused: {
             detail: string;
             reasons: string[];
+        };
+        Risk: {
+            /** @description The purchase-order line, as 'PO-41 line 1'. */
+            reference: string;
+            /**
+             * Format: date
+             * @description When the supplier promised it.
+             */
+            promised_date: string;
+            /**
+             * Format: date
+             * @description If it arrives on this day or later, the job misses its promised ship date.
+             */
+            first_late_date: string;
+            job_number: string;
+            /** Format: date */
+            promised_ship_date: string;
+        };
+        RisksResponse: {
+            /** Format: date */
+            as_of: string;
+            risks: components["schemas"]["Risk"][];
         };
         /**
          * @description * `data_technician` - Manufacturing data technician
@@ -575,6 +651,17 @@ export interface components {
          * @enum {string}
          */
         VerdictEnum: "blocked" | "needs_review" | "at_risk" | "ready_with_deviations" | "ready";
+        WhatIfRequest: {
+            deliveries: components["schemas"]["DeliveryMove"][];
+        };
+        WhatIfResponse: {
+            /** Format: date */
+            as_of: string;
+            /** @description Every job's coverage with the moves. */
+            jobs: components["schemas"]["JobCoverage"][];
+            /** @description Jobs whose ship date or verdict differs, in allocation order. */
+            changes: components["schemas"]["JobChange"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -643,6 +730,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AllCoverageResponse"];
+                };
+            };
+        };
+    };
+    delivery_risks_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Evaluation date, YYYY-MM-DD. Defaults to today. */
+                as_of?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RisksResponse"];
                 };
             };
         };
@@ -1057,6 +1166,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AllVerdictsResponse"];
+                };
+            };
+        };
+    };
+    what_if_create: {
+        parameters: {
+            query?: {
+                /** @description Evaluation date, YYYY-MM-DD. Defaults to today. */
+                as_of?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatIfRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["WhatIfRequest"];
+                "multipart/form-data": components["schemas"]["WhatIfRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatIfResponse"];
                 };
             };
         };

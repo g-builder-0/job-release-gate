@@ -86,7 +86,9 @@ In the sidebar, a number beside a screen's name is how much is waiting there; it
 2. Open a late job and look for the part with the latest "Covered by" date. Production starts when that part arrives.
 3. Remember that parts go to jobs in priority order. Changing a priority in the ERP changes who gets the stock.
 
-**Try it:** the backlog shows one late job, J-113.
+4. Open **Delivery timeline** to see how late each delivery can be before a job misses its promised date. Choose a sentence to see that delay on the calendar. Use it to decide which supplier to call first.
+
+**Try it:** the backlog shows one late job, J-113. On the delivery timeline, PO-303 line 1 can be 6 days late without harm; on the 7th day, J-218 misses its promised date.
 
 **You can:** propose substitutes, as a buyer can.
 

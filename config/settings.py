@@ -74,5 +74,6 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "ENUM_NAME_OVERRIDES": {
         "SubstitutionStatusEnum": "shop.models.SubstitutionRequest.Status",
+        "VerdictEnum": "shop.api.VERDICT_CHOICES",
     },
 }

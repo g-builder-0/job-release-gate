@@ -8,6 +8,7 @@ export const SCREENS = [
   { path: "/data", label: "Data problems", role: "data_technician" },
   { path: "/receiving", label: "Receiving", role: "warehouse" },
   { path: "/backlog", label: "Backlog", role: "planner" },
+  { path: "/timeline", label: "Delivery timeline", role: "planner" },
   { path: "/rules", label: "Rules", role: "rule_approver" },
 ] as const satisfies readonly { path: string; label: string; role: Role }[];
 

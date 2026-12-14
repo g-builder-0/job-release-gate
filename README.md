@@ -96,6 +96,7 @@ The screens are a React and TypeScript app in `frontend/` (D-063). Its API types
 | Release board | Production supervisor | Which jobs can start production? Shows full screen on a shop-floor display. |
 | Receiving | Warehouse | What is arriving, and which jobs are waiting for it? |
 | Backlog | Planner | How healthy is the backlog? |
+| Delivery timeline | Planner | How late can each delivery be before a job misses its promised date? |
 | Rules | Rule approver | Which compliance rules are reviewed? Approve an unreviewed rule. |
 | Job | Everyone | Can this job be released, and if not, why not? Names the next step, labels the part that causes the problem, and lets you propose a substitute for a line. |
 
@@ -110,6 +111,15 @@ For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim pa
 - `GET /api/coverage/?as_of=...`: every job, in allocation order, line by line with the source of each part.
 - `GET /api/jobs/<job_number>/coverage/?as_of=...`: one job.
 - `GET /api/shortages/?as_of=...`: the buyer's shortage list, one entry per part, most urgent first.
+
+## Late deliveries
+
+The delivery timeline says how late each delivery can be, in sentences such as "If PO-303 line 1 is 7 or more days late, J-218 will miss its promised date." Choosing a sentence shows that delay on a calendar, with each affected job before and after. Nothing is saved: purchase orders belong to the ERP. The rules and worked examples are in [the Slice 10 spec](docs/slices/slice-10_spec.md).
+
+![The delivery timeline: sentences on the left say how late each delivery can be; the calendar on the right shows PO-303 line 1 arriving 14 days late and two jobs shipping late](docs/screenshots/delivery-timeline-late-1366.png)
+
+- `GET /api/delivery-risks/?as_of=...`: for each delivery and job, the first arrival date that makes the job late.
+- `POST /api/what-if/?as_of=...`: which jobs change if one or more deliveries arrive on other dates.
 
 ## Compliance rules
 
@@ -204,7 +214,7 @@ npm.cmd run gen:api
 
 To retake the screenshots: `npm.cmd run screenshots`.
 
-The demonstration's steps run on the seed data in the same way.
+The demonstration's steps and the delivery timeline run on the seed data in the same way.
 
 ```powershell
 npm.cmd run demo:check

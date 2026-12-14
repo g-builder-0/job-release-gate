@@ -117,15 +117,20 @@ def production_days(total_hours):
     return math.ceil(total_hours / Decimal(settings.SHOP_HOURS_PER_DAY))
 
 
+def reference(po_line):
+    return f"{po_line.po_number} line {po_line.line_number}"
+
+
 class _Supply:
     """What is left to claim per part: stock, PO lines, then pending receipts (D-025, D-029)."""
 
-    def __init__(self):
+    def __init__(self, deliveries):
         self.stock = {s.part_id: s.quantity_on_hand for s in Stock.objects.all()}
         self.po_lines = defaultdict(list)
-        for line in PurchaseOrderLine.objects.filter(quantity_open__gt=0).order_by(
-            "promise_date", "po_number", "line_number"
-        ):
+        po_lines = list(PurchaseOrderLine.objects.filter(quantity_open__gt=0))
+        for line in po_lines:
+            line.promise_date = deliveries.get(line.pk, line.promise_date)  # never saved (D-104)
+        for line in sorted(po_lines, key=lambda p: (p.promise_date, p.po_number, p.line_number)):
             self.po_lines[line.part_id].append([line, line.quantity_open])
         self.pending = defaultdict(list)
         pending = Receipt.objects.filter(verification=Receipt.Verification.PENDING)
@@ -158,13 +163,12 @@ class _Supply:
                 continue
             entry[1] -= taken
             needed -= taken
-            reference = f"{po_line.po_number} line {po_line.line_number}"
             coverage.sources.append(
-                Source(SourceKind.PURCHASE_ORDER, reference, taken, po_line.promise_date)
+                Source(SourceKind.PURCHASE_ORDER, reference(po_line), taken, po_line.promise_date)
             )
             if po_line.promise_date < as_of:
                 coverage.reasons.append(
-                    f"{reference} was promised for {po_line.promise_date.isoformat()}, "
+                    f"{reference(po_line)} was promised for {po_line.promise_date.isoformat()}, "
                     "which has passed. Confirm a new date with the supplier."
                 )
 
@@ -243,11 +247,12 @@ def _cover(job, supply, as_of, substitutions):
     )
 
 
-def evaluate(as_of, substitutions=None):
+def evaluate(as_of, substitutions=None, deliveries=None):
     """Every job's coverage, in allocation order (D-025). Approved substitutes take the place of
-    the original parts, or those of the given overlay (D-053)."""
+    the original parts, or those of the given overlay (D-053). deliveries gives some purchase-order
+    lines, by id, another date (D-104)."""
     substitutions = deviations.approved() if substitutions is None else substitutions
-    supply = _Supply()
+    supply = _Supply(deliveries or {})
     return [_cover(job, supply, as_of, substitutions) for job in _jobs()]
 
 

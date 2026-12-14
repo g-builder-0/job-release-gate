@@ -65,6 +65,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/AllCoverageResponse'
           description: ''
+  /api/delivery-risks/:
+    get:
+      operationId: delivery_risks_retrieve
+      description: How late each delivery can be before a job misses its promised
+        ship date, fewest days to spare first. Each delivery is moved alone.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      tags:
+      - delivery-risks
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RisksResponse'
+          description: ''
   /api/jobs/{job_number}/compliance/:
     get:
       operationId: jobs_compliance_retrieve
@@ -603,6 +627,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/AllVerdictsResponse'
           description: ''
+  /api/what-if/:
+    post:
+      operationId: what_if_create
+      description: Work out which jobs change if deliveries arrive on other days.
+        Nothing is saved.
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      tags:
+      - what-if
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WhatIfRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WhatIfRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WhatIfRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatIfResponse'
+          description: ''
 components:
   schemas:
     AllComplianceResponse:
@@ -682,6 +742,19 @@ components:
           type: string
       required:
       - reason
+    DeliveryMove:
+      type: object
+      properties:
+        reference:
+          type: string
+          description: The purchase-order line, as 'PO-41 line 1'.
+        date:
+          type: string
+          format: date
+          description: The day it arrives instead.
+      required:
+      - date
+      - reference
     Deviation:
       type: object
       properties:
@@ -706,6 +779,33 @@ components:
       - reason
       - substitute
       - substitution_id
+    JobChange:
+      type: object
+      properties:
+        job_number:
+          type: string
+        promised_ship_date:
+          type: string
+          format: date
+        before_ship_date:
+          type: string
+          format: date
+          nullable: true
+        after_ship_date:
+          type: string
+          format: date
+          nullable: true
+        before_verdict:
+          $ref: '#/components/schemas/VerdictEnum'
+        after_verdict:
+          $ref: '#/components/schemas/VerdictEnum'
+      required:
+      - after_ship_date
+      - after_verdict
+      - before_ship_date
+      - before_verdict
+      - job_number
+      - promised_ship_date
     JobCompliance:
       type: object
       properties:
@@ -967,6 +1067,45 @@ components:
       required:
       - detail
       - reasons
+    Risk:
+      type: object
+      properties:
+        reference:
+          type: string
+          description: The purchase-order line, as 'PO-41 line 1'.
+        promised_date:
+          type: string
+          format: date
+          description: When the supplier promised it.
+        first_late_date:
+          type: string
+          format: date
+          description: If it arrives on this day or later, the job misses its promised
+            ship date.
+        job_number:
+          type: string
+        promised_ship_date:
+          type: string
+          format: date
+      required:
+      - first_late_date
+      - job_number
+      - promised_date
+      - promised_ship_date
+      - reference
+    RisksResponse:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date
+        risks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Risk'
+      required:
+      - as_of
+      - risks
     RolesEnum:
       enum:
       - data_technician
@@ -1335,6 +1474,35 @@ components:
         * `at_risk` - at_risk
         * `ready_with_deviations` - ready_with_deviations
         * `ready` - ready
+    WhatIfRequest:
+      type: object
+      properties:
+        deliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryMove'
+      required:
+      - deliveries
+    WhatIfResponse:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobCoverage'
+          description: Every job's coverage with the moves.
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobChange'
+          description: Jobs whose ship date or verdict differs, in allocation order.
+      required:
+      - as_of
+      - changes
+      - jobs
   securitySchemes:
     basicAuth:
       type: http

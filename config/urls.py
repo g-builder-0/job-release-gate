@@ -8,6 +8,7 @@ from shop.api import (
     ApproveRuleView,
     ApproveSubstitutionView,
     AuditView,
+    DeliveryRisksView,
     JobComplianceView,
     JobCoverageView,
     JobVerdictView,
@@ -16,6 +17,7 @@ from shop.api import (
     ShortagesView,
     SubstitutionsView,
     SubstitutionView,
+    WhatIfView,
 )
 from shop.session import SessionView
 
@@ -47,5 +49,7 @@ urlpatterns = [
         RejectSubstitutionView.as_view(),
         name="reject-substitution",
     ),
+    path("api/delivery-risks/", DeliveryRisksView.as_view(), name="delivery-risks"),
+    path("api/what-if/", WhatIfView.as_view(), name="what-if"),
     path("api/audit/", AuditView.as_view(), name="audit"),
 ]
