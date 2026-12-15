@@ -52,13 +52,15 @@ export function WaitingProvider({ children }: { children: ReactNode }) {
       call(api.GET("/api/substitutions/")),
       call(api.GET("/api/rules/")),
       call(api.GET("/api/delivery-updates/")),
-    ]).then(
-      ([{ jobs: compliance }, { jobs: coverage }, { substitutions }, { rules }, updates]) =>
-        current &&
-        setCounts(countWaiting(compliance, coverage, substitutions, rules, updates.status.failed)),
-      // The screens report errors; a stale count would mislead, so there is none.
-      () => current && setCounts({}),
-    );
+    ])
+      .then(
+        ([{ jobs: compliance }, { jobs: coverage }, { substitutions }, { rules }, updates]) =>
+          current &&
+          setCounts(countWaiting(compliance, coverage, substitutions, rules, updates.status.failed)),
+      )
+      // The screens report errors; a stale count would mislead, so there is none. Catching here
+      // also covers an answer that cannot be counted, which would otherwise go unhandled.
+      .catch(() => current && setCounts({}));
     return () => {
       current = false;
     };

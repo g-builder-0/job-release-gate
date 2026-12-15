@@ -226,6 +226,13 @@ test("case 11: a changed date asks again and drops the old counts", async () => 
   expect(screen.queryByRole("link", { name: /waiting$/ })).toBeNull();
 });
 
+test("case 12: an answer that cannot be counted shows no counts, without an unhandled error", async () => {
+  serve(appRoutes({ "GET /api/delivery-updates/": () => json({}) }), ["buyer"]);
+  app();
+  await screen.findByRole("heading", { level: 1, name: "Release board" });
+  await waitFor(() => expect(named()).toEqual(COUNTED.map((name) => name.replace(/ \d+ waiting$/, ""))));
+});
+
 test("case 12: counts refresh every minute and disappear if they cannot be loaded", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   let calls = 0;

@@ -21,7 +21,10 @@ function server(roles: Role[]) {
       signedIn = true;
       return json({ user: { username: body.username, roles } });
     }
-    return json({ as_of: "2027-01-04", jobs: [], shortages: [], substitutions: [], rules: [] });
+    return json({
+      as_of: "2027-01-04", jobs: [], shortages: [], substitutions: [], rules: [], failed: [], recent: [],
+      status: { configured: true, last_received_at: null, applied: 0, ignored: 0, failed: 0 },
+    });
   });
   return posts;
 }
