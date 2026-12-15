@@ -186,11 +186,12 @@ function appRoutes(extra: Record<string, Handler> = {}): Record<string, Handler>
     "GET /api/compliance/": () => json({ as_of: AS_OF, jobs: [held("J-1", rule("R-03", "fail")), held("J-2", rule("R-07", "fail"))] }),
     "GET /api/substitutions/": () => json({ substitutions: [request, { ...request, id: 8, status: "approved" }] }),
     "GET /api/rules/": () => json({ rules: [{ id: "R-01", title: "t", statement: "s", source: "x", proposed_by: "g", reviewer: "g", reviewed_on: AS_OF, status: "reviewed" }] }),
+    "GET /api/delivery-updates/": () => json({ status: { configured: true, last_received_at: null, applied: 4, ignored: 2, failed: 1 }, failed: [], recent: [] }),
     ...extra,
   };
 }
 const app = (path = "/board") => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
-const COUNTED = ["Release board", "Shortages 2 waiting", "Substitution reviews 1 waiting", "Data problems 1 waiting", "Receiving 1 waiting", "Backlog", "Delivery timeline", "Rules"];
+const COUNTED = ["Release board", "Shortages 2 waiting", "Delivery updates 1 waiting", "Substitution reviews 1 waiting", "Data problems 1 waiting", "Receiving 1 waiting", "Backlog", "Delivery timeline", "Rules"];
 const named = () => within(screen.getByRole("navigation", { name: "Screens" })).getAllByRole("link")
   .map((link) => link.textContent);
 
@@ -200,6 +201,14 @@ test("case 11: the sidebar counts what is waiting, says nothing for zero, and ma
   await waitFor(() => expect(named()).toEqual(COUNTED));
   const marked = [...document.querySelectorAll(".nav-count.mine")].map((count) => count.closest("a")?.textContent);
   expect(marked).toEqual(["Substitution reviews 1 waiting"]);
+});
+
+test("case 11 (Slice 11): failed delivery updates are counted and marked for a buyer", async () => {
+  serve(appRoutes(), ["buyer"]);
+  app();
+  await waitFor(() => expect(named()).toEqual(COUNTED));
+  const marked = [...document.querySelectorAll(".nav-count.mine")].map((count) => count.closest("a")?.textContent);
+  expect(marked).toEqual(["Shortages 2 waiting", "Delivery updates 1 waiting"]);
 });
 
 test("case 11: a changed date asks again and drops the old counts", async () => {
@@ -215,6 +224,13 @@ test("case 11: a changed date asks again and drops the old counts", async () => 
   fireEvent.change(screen.getByLabelText("As of"), { target: { value: "2027-02-01" } });
   await waitFor(() => expect(dates).toEqual([AS_OF, "2027-02-01"]));
   expect(screen.queryByRole("link", { name: /waiting$/ })).toBeNull();
+});
+
+test("case 12: an answer that cannot be counted shows no counts, without an unhandled error", async () => {
+  serve(appRoutes({ "GET /api/delivery-updates/": () => json({}) }), ["buyer"]);
+  app();
+  await screen.findByRole("heading", { level: 1, name: "Release board" });
+  await waitFor(() => expect(named()).toEqual(COUNTED.map((name) => name.replace(/ \d+ waiting$/, ""))));
 });
 
 test("case 12: counts refresh every minute and disappear if they cannot be loaded", async () => {
@@ -240,9 +256,9 @@ test("case 12: a decision updates the count at once", async () => {
     "POST /api/substitutions/7/approve/": () => ((decided = true), json(now())),
   }), ["engineer"]);
   app("/reviews/7");
-  await waitFor(() => expect(named()[2]).toBe("Substitution reviews 1 waiting"));
+  await waitFor(() => expect(named()[3]).toBe("Substitution reviews 1 waiting"));
   await user.click(await screen.findByRole("button", { name: "Approve" }));
-  await waitFor(() => expect(named()[2]).toBe("Substitution reviews"));
+  await waitFor(() => expect(named()[3]).toBe("Substitution reviews"));
 });
 
 test("case 12: a rule approval updates the count at once", async () => {
@@ -254,10 +270,10 @@ test("case 12: a rule approval updates the count at once", async () => {
     "POST /api/rules/R-09/approve/": () => ((status = "reviewed"), json(r09(), 201)),
   }), ["rule_approver"]);
   app("/rules");
-  await waitFor(() => expect(named()[7]).toBe("Rules 1 waiting"));
+  await waitFor(() => expect(named()[8]).toBe("Rules 1 waiting"));
   await user.click(await screen.findByRole("button", { name: "Approve R-09" }));
   await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve R-09" }));
-  await waitFor(() => expect(named()[7]).toBe("Rules"));
+  await waitFor(() => expect(named()[8]).toBe("Rules"));
 });
 
 test("case 12: a new request updates the count at once", async () => {
@@ -272,8 +288,8 @@ test("case 12: a new request updates the count at once", async () => {
   }), ["buyer"]);
   app("/jobs/J-80");
   await user.click(await screen.findByRole("button", { name: "Propose substitute for line 1" }));
-  expect(named()[2]).toBe("Substitution reviews");
+  expect(named()[3]).toBe("Substitution reviews");
   await user.type(screen.getByLabelText("Substitute part number"), "CB-2");
   await user.click(screen.getByRole("button", { name: "Send request" }));
-  await waitFor(() => expect(named()[2]).toBe("Substitution reviews 1 waiting"));
+  await waitFor(() => expect(named()[3]).toBe("Substitution reviews 1 waiting"));
 });

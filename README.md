@@ -92,6 +92,7 @@ The screens are a React and TypeScript app in `frontend/` (D-063). Its API types
 |--------|-----|---------|
 | Data problems | Data technician | What is wrong with the job data before release? |
 | Shortages | Buyer | Which shortages are doing the most damage? |
+| Delivery updates | Buyer | What have suppliers and carriers told us, and which jobs did it change? Try a failed message again on its row. |
 | Substitution reviews | Engineer | Is each proposed substitute acceptable? Approve or reject with a reason. |
 | Release board | Production supervisor | Which jobs can start production? Shows full screen on a shop-floor display. |
 | Receiving | Warehouse | What is arriving, and which jobs are waiting for it? |
@@ -120,6 +121,29 @@ The delivery timeline says how late each delivery can be, in sentences such as "
 
 - `GET /api/delivery-risks/?as_of=...`: for each delivery and job, the first arrival date that makes the job late.
 - `POST /api/what-if/?as_of=...`: which jobs change if one or more deliveries arrive on other dates.
+
+## Live delivery updates
+
+Suppliers and carriers send signed messages to `POST /api/delivery-updates/incoming/`: a purchase-order line has shipped, has a new date, or has arrived. The supplier's latest date takes the place of the ERP promise date at once, so verdicts change without waiting for the next import (D-109); the ERP record is not changed. A repeated message changes nothing, a message older than one already applied is ignored, and a message that cannot be used is kept as failed, with the reason, for a buyer to try again. The Delivery updates screen shows, with a green check mark, that updates are being received, then each message once, with the jobs it changed; failed ones are marked in red with Try again. No real supplier is connected; the messages are synthetic. The rules are in [the Slice 11 spec](docs/slices/slice-11_spec.md).
+
+![The Delivery updates screen: the connection status, a failed message with Try again, and a new date for PO-303 line 1 that moved J-218 from ready to at risk](docs/screenshots/delivery-updates-1366.png)
+
+To try it, set a secret before starting the server (any long random text; never commit it):
+
+```powershell
+$env:JRG_DELIVERY_UPDATE_SECRET = "replace-with-long-random-text"
+```
+
+Then, in another PowerShell window with the same variable set, send an update as a supplier would:
+
+```powershell
+.venv\Scripts\python.exe manage.py send_delivery_update PO-303 1 new_date 2027-01-22
+```
+
+A message is a JSON object with `message_id`, `sender`, `sent_at` (with a time zone), `po_number`, `line_number`, `event` (`shipped`, `new_date` or `arrived`) and `date`. Sign the exact body with HMAC-SHA256 and the secret, and send it as the header `X-Signature: sha256=<hex digest>`.
+
+- `GET /api/delivery-updates/`: the connection status, failed messages and the latest 50 messages.
+- `POST /api/delivery-updates/<id>/retry/`: a buyer tries a failed message again.
 
 ## Compliance rules
 

@@ -89,6 +89,114 @@ paths:
               schema:
                 $ref: '#/components/schemas/RisksResponse'
           description: ''
+  /api/delivery-updates/:
+    get:
+      operationId: delivery_updates_retrieve
+      tags:
+      - delivery-updates
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryUpdatesResponse'
+          description: ''
+  /api/delivery-updates/{update_id}/retry/:
+    post:
+      operationId: delivery_updates_retry_create
+      description: A buyer tries a failed message again, for example after an import.
+      parameters:
+      - in: path
+        name: update_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - delivery-updates
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryUpdate'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+  /api/delivery-updates/incoming/:
+    post:
+      operationId: delivery_updates_incoming_create
+      description: Receive one signed delivery update. Sign the exact body with HMAC-SHA256
+        and the shared secret, and send it as the X-Signature header 'sha256=<hex
+        digest>'. A repeat of a message gets the first answer again.
+      parameters:
+      - in: header
+        name: X-Signature
+        schema:
+          type: string
+        required: true
+      tags:
+      - delivery-updates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Message'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Message'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Message'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryUpdate'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryUpdate'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
   /api/jobs/{job_number}/compliance/:
     get:
       operationId: jobs_compliance_retrieve
@@ -755,6 +863,102 @@ components:
       required:
       - date
       - reference
+    DeliveryStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+          description: Whether the shared secret is set.
+        last_received_at:
+          type: string
+          format: date-time
+          nullable: true
+        applied:
+          type: integer
+        ignored:
+          type: integer
+        failed:
+          type: integer
+      required:
+      - applied
+      - configured
+      - failed
+      - ignored
+      - last_received_at
+    DeliveryUpdate:
+      type: object
+      properties:
+        id:
+          type: integer
+        message_id:
+          type: string
+        sender:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        received_at:
+          type: string
+          format: date-time
+        reference:
+          type: string
+          description: The purchase-order line, as 'PO-41 line 1'.
+        event:
+          type: string
+          description: shipped, new_date or arrived; blank if unreadable.
+        date:
+          type: string
+          format: date
+          nullable: true
+        result:
+          $ref: '#/components/schemas/ResultEnum'
+        reason:
+          type: string
+          description: Why it was ignored or failed; blank if applied.
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobChange'
+          description: Jobs whose ship date or verdict changed when it applied.
+      required:
+      - changes
+      - date
+      - event
+      - id
+      - message_id
+      - reason
+      - received_at
+      - reference
+      - result
+      - sender
+      - sent_at
+    DeliveryUpdatesResponse:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/DeliveryStatus'
+        failed:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryUpdate'
+          description: Every failed message, newest first.
+        recent:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryUpdate'
+          description: The latest 50 messages, newest first.
+      required:
+      - failed
+      - recent
+      - status
+    Detail:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
     Deviation:
       type: object
       properties:
@@ -779,6 +983,16 @@ components:
       - reason
       - substitute
       - substitution_id
+    EventEnum:
+      enum:
+      - shipped
+      - new_date
+      - arrived
+      type: string
+      description: |-
+        * `shipped` - Shipped
+        * `new_date` - New Date
+        * `arrived` - Arrived
     JobChange:
       type: object
       properties:
@@ -1021,6 +1235,42 @@ components:
         * `covered` - covered
         * `needs_review` - needs_review
         * `short` - short
+    Message:
+      type: object
+      description: The fields of a delivery update (D-111).
+      properties:
+        message_id:
+          type: string
+          description: The sender's own ID for this message, unique per message.
+          maxLength: 100
+        sender:
+          type: string
+          description: Who sent it.
+          maxLength: 100
+        sent_at:
+          type: string
+          description: When the sender sent it, with a time zone, such as 2027-01-04T09:00:00Z.
+        po_number:
+          type: string
+          maxLength: 40
+        line_number:
+          type: integer
+          minimum: 1
+        event:
+          $ref: '#/components/schemas/EventEnum'
+        date:
+          type: string
+          format: date
+          description: For shipped and new_date, the expected arrival; for arrived,
+            the day it came.
+      required:
+      - date
+      - event
+      - line_number
+      - message_id
+      - po_number
+      - sender
+      - sent_at
     PartProblem:
       type: object
       properties:
@@ -1067,6 +1317,16 @@ components:
       required:
       - detail
       - reasons
+    ResultEnum:
+      enum:
+      - applied
+      - ignored
+      - failed
+      type: string
+      description: |-
+        * `applied` - Applied
+        * `ignored` - Ignored
+        * `failed` - Failed
     Risk:
       type: object
       properties:
@@ -1076,7 +1336,8 @@ components:
         promised_date:
           type: string
           format: date
-          description: When the supplier promised it.
+          description: When the supplier promised it, including any delivery update
+            (D-118).
         first_late_date:
           type: string
           format: date

@@ -1,6 +1,6 @@
 """Coverage (Slice 2, D-035), compliance (Slice 3, D-046), and verdict, substitution, rule
-approval and audit (Slice 4, D-058) endpoints, and delivery risks and the what-if (Slice 10, D-105).
-All data is synthetic."""
+approval and audit (Slice 4, D-058) endpoints, delivery risks and the what-if (Slice 10, D-105),
+and live delivery updates (Slice 11, D-110). All data is synthetic."""
 
 import datetime
 
@@ -8,11 +8,12 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
 from rest_framework import status as http
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from shop import compliance, coverage, deviations, verdict, whatif, workflow
-from shop.models import AuditEvent, SubstitutionRequest
+from shop import compliance, coverage, delivery_updates, deviations, verdict, whatif, workflow
+from shop.models import AuditEvent, DeliveryUpdate, SubstitutionRequest
 
 
 class AsOfSerializer(serializers.Serializer):
@@ -463,7 +464,9 @@ class ApproveRuleView(APIView):
 
 class RiskSerializer(serializers.Serializer):
     reference = serializers.CharField(help_text="The purchase-order line, as 'PO-41 line 1'.")
-    promised_date = serializers.DateField(help_text="When the supplier promised it.")
+    promised_date = serializers.DateField(
+        help_text="When the supplier promised it, including any delivery update (D-118)."
+    )
     first_late_date = serializers.DateField(
         help_text="If it arrives on this day or later, the job misses its promised ship date."
     )
@@ -535,6 +538,108 @@ class WhatIfView(APIView):
         except whatif.Invalid as exc:
             raise ValidationError({"deliveries": [str(exc)]}) from None
         return Response(WhatIfResponse({"as_of": as_of, "jobs": jobs, "changes": changes}).data)
+
+
+class DetailSerializer(serializers.Serializer):
+    detail = serializers.CharField()
+
+
+class DeliveryUpdateSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    message_id = serializers.CharField()
+    sender = serializers.CharField()
+    sent_at = serializers.DateTimeField(allow_null=True)
+    received_at = serializers.DateTimeField()
+    reference = serializers.CharField(help_text="The purchase-order line, as 'PO-41 line 1'.")
+    event = serializers.CharField(help_text="shipped, new_date or arrived; blank if unreadable.")
+    date = serializers.DateField(allow_null=True)
+    result = serializers.ChoiceField(choices=DeliveryUpdate.Result.choices)
+    reason = serializers.CharField(help_text="Why it was ignored or failed; blank if applied.")
+    changes = JobChangeSerializer(
+        many=True, help_text="Jobs whose ship date or verdict changed when it applied."
+    )
+
+
+class DeliveryStatusSerializer(serializers.Serializer):
+    configured = serializers.BooleanField(help_text="Whether the shared secret is set.")
+    last_received_at = serializers.DateTimeField(allow_null=True)
+    applied = serializers.IntegerField()
+    ignored = serializers.IntegerField()
+    failed = serializers.IntegerField()
+
+
+class DeliveryUpdatesResponse(serializers.Serializer):
+    status = DeliveryStatusSerializer()
+    failed = DeliveryUpdateSerializer(many=True, help_text="Every failed message, newest first.")
+    recent = DeliveryUpdateSerializer(many=True, help_text="The latest 50 messages, newest first.")
+
+
+def _update(record):
+    code = http.HTTP_422_UNPROCESSABLE_ENTITY if record.result == "failed" else http.HTTP_200_OK
+    return Response(DeliveryUpdateSerializer(record).data, status=code)
+
+
+class IncomingDeliveryUpdateView(APIView):
+    """Suppliers and carriers sign their messages instead of signing in (D-110)."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(
+        description="Receive one signed delivery update. Sign the exact body with HMAC-SHA256 "
+        "and the shared secret, and send it as the X-Signature header 'sha256=<hex digest>'. "
+        "A repeat of a message gets the first answer again.",
+        parameters=[OpenApiParameter("X-Signature", str, OpenApiParameter.HEADER, required=True)],
+        request=delivery_updates.MessageSerializer,
+        responses={
+            200: DeliveryUpdateSerializer,
+            400: DetailSerializer,
+            401: DetailSerializer,
+            409: DetailSerializer,
+            422: DeliveryUpdateSerializer,
+            503: DetailSerializer,
+        },
+    )
+    def post(self, request):
+        try:
+            record = delivery_updates.receive(request.body, request.headers.get("X-Signature"))
+        except delivery_updates.NotSetUp as exc:
+            return Response({"detail": str(exc)}, status=http.HTTP_503_SERVICE_UNAVAILABLE)
+        except delivery_updates.BadSignature as exc:
+            return Response({"detail": str(exc)}, status=http.HTTP_401_UNAUTHORIZED)
+        except delivery_updates.Malformed as exc:
+            return Response({"detail": str(exc)}, status=http.HTTP_400_BAD_REQUEST)
+        except delivery_updates.Conflict as exc:
+            return Response({"detail": str(exc)}, status=http.HTTP_409_CONFLICT)
+        return _update(record)
+
+
+class DeliveryUpdatesView(APIView):
+    @extend_schema(responses=DeliveryUpdatesResponse)
+    def get(self, request):
+        return Response(DeliveryUpdatesResponse({
+            "status": delivery_updates.status(),
+            "failed": delivery_updates.failed(),
+            "recent": delivery_updates.recent(),
+        }).data)
+
+
+class RetryDeliveryUpdateView(APIView):
+    @extend_schema(
+        description="A buyer tries a failed message again, for example after an import.",
+        request=None,
+        responses={200: DeliveryUpdateSerializer, 409: DetailSerializer},
+    )
+    def post(self, request, update_id):
+        try:
+            record = delivery_updates.retry(request.user, update_id)
+        except workflow.NotAllowed as exc:
+            raise PermissionDenied(str(exc)) from None
+        except delivery_updates.Missing as exc:
+            raise NotFound(str(exc)) from None
+        except delivery_updates.Conflict as exc:
+            return Response({"detail": str(exc)}, status=http.HTTP_409_CONFLICT)
+        return Response(DeliveryUpdateSerializer(record).data)
 
 
 class AuditView(APIView):

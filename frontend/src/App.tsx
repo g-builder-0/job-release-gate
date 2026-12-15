@@ -7,6 +7,7 @@ import { Backlog } from "./screens/Backlog";
 import { Board } from "./screens/Board";
 import { DataProblems } from "./screens/DataProblems";
 import { DeliveryTimeline } from "./screens/DeliveryTimeline";
+import { DeliveryUpdates } from "./screens/DeliveryUpdates";
 import { JobScreen } from "./screens/Job";
 import { Receiving } from "./screens/Receiving";
 import { Review } from "./screens/Review";
@@ -131,6 +132,7 @@ function Screens() {
       <Route path="/board" element={signedIn(<Board />)} />
       <Route path="/jobs/:jobNumber" element={signedIn(<JobScreen />)} />
       <Route path="/shortages" element={signedIn(<Shortages />)} />
+      <Route path="/updates" element={signedIn(<DeliveryUpdates />)} />
       <Route path="/reviews" element={signedIn(<Reviews />)} />
       <Route path="/reviews/:id" element={signedIn(<Review />)} />
       <Route path="/data" element={signedIn(<DataProblems />)} />

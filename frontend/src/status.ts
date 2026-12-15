@@ -9,6 +9,7 @@ export const TONES: Record<Status, Tone> = {
   fail: "bad",
   short: "bad",
   rejected: "bad",
+  failed: "bad",
   needs_review: "review",
   requested: "review",
   at_risk: "risk",
@@ -18,7 +19,9 @@ export const TONES: Record<Status, Tone> = {
   on_time: "good",
   covered: "good",
   approved: "good",
+  applied: "good",
   not_applicable: "neutral",
+  ignored: "neutral",
 };
 
 export const SYMBOLS: Record<Tone, string> = {

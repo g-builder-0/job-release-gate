@@ -26,7 +26,12 @@ Four things to know first:
 - Every stored job competes for parts; there is no job status yet to leave out finished or cancelled jobs.
 - The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
 - A part with no supply gets no date. Its lead time is shown but not used to forecast one.
-- The delivery timeline moves one delivery at a time, so it does not say what happens when two are late together. It knows only promised dates: it does not track shipments or say how likely a delay is.
+- The delivery timeline moves one delivery at a time, so it does not say what happens when two are late together. It starts from each supplier's latest promised date but does not say how likely a delay is.
+- A supplier's or carrier's latest date counts at once (D-109). A wrong message changes verdicts until a newer one corrects it; there is no buyer check first.
+- Delivery updates use one shared secret for every sender, so the tool cannot tell senders apart by key, and the `sender` field is taken on trust. A captured message can be sent again, but its `message_id` makes the repeat change nothing.
+- An update is about a whole purchase-order line; a partial shipment cannot be described. An "arrived" line counts as available from that day, but it is not stock: the receipt still comes with the next import (D-114).
+- After a supplier's update, the supplier's date stays in use while the line is open, even if a later import brings a different ERP promise date.
+- "Today" for a delivery update is the server's date in UTC. The screen refreshes each minute; updates are not pushed to it.
 - The timeline's sentences are about dates only. A job that is blocked or needs review is still named when a late delivery would make it miss its promised date.
 - Coverage is worked out on each request and not stored, and every request evaluates all jobs.
 

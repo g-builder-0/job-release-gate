@@ -16,7 +16,16 @@ from django.conf import settings
 from django.db.models import Prefetch
 
 from shop import deviations
-from shop.models import BomLine, Component, Job, PurchaseOrderLine, Receipt, RoutingStep, Stock
+from shop.models import (
+    BomLine,
+    Component,
+    DeliveryUpdate,
+    Job,
+    PurchaseOrderLine,
+    Receipt,
+    RoutingStep,
+    Stock,
+)
 
 ZERO = Decimal(0)
 
@@ -128,8 +137,15 @@ class _Supply:
         self.stock = {s.part_id: s.quantity_on_hand for s in Stock.objects.all()}
         self.po_lines = defaultdict(list)
         po_lines = list(PurchaseOrderLine.objects.filter(quantity_open__gt=0))
-        for line in po_lines:
-            line.promise_date = deliveries.get(line.pk, line.promise_date)  # never saved (D-104)
+        updates = DeliveryUpdate.latest_applied()
+        for line in po_lines:  # dates here are never saved (D-104, D-109)
+            update = updates.get(line.pk)
+            line.arrived = bool(update and update.event == DeliveryUpdate.Event.ARRIVED)
+            if update:
+                line.promise_date = update.date
+            if line.pk in deliveries:
+                line.promise_date = deliveries[line.pk]
+                line.arrived = False
         for line in sorted(po_lines, key=lambda p: (p.promise_date, p.po_number, p.line_number)):
             self.po_lines[line.part_id].append([line, line.quantity_open])
         self.pending = defaultdict(list)
@@ -163,10 +179,12 @@ class _Supply:
                 continue
             entry[1] -= taken
             needed -= taken
+            # Arrived parts count from today, like stock, until the ERP receipt (D-114).
+            date = max(po_line.promise_date, as_of) if po_line.arrived else po_line.promise_date
             coverage.sources.append(
-                Source(SourceKind.PURCHASE_ORDER, reference(po_line), taken, po_line.promise_date)
+                Source(SourceKind.PURCHASE_ORDER, reference(po_line), taken, date)
             )
-            if po_line.promise_date < as_of:
+            if not po_line.arrived and po_line.promise_date < as_of:
                 coverage.reasons.append(
                     f"{reference(po_line)} was promised for {po_line.promise_date.isoformat()}, "
                     "which has passed. Confirm a new date with the supplier."
@@ -249,8 +267,9 @@ def _cover(job, supply, as_of, substitutions):
 
 def evaluate(as_of, substitutions=None, deliveries=None):
     """Every job's coverage, in allocation order (D-025). Approved substitutes take the place of
-    the original parts, or those of the given overlay (D-053). deliveries gives some purchase-order
-    lines, by id, another date (D-104)."""
+    the original parts, or those of the given overlay (D-053). A supplier's latest delivery update
+    replaces the ERP promise date (D-109), and deliveries gives some purchase-order lines, by id,
+    another date on top (D-104)."""
     substitutions = deviations.approved() if substitutions is None else substitutions
     supply = _Supply(deliveries or {})
     return [_cover(job, supply, as_of, substitutions) for job in _jobs()]

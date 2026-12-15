@@ -4,6 +4,7 @@ import type { Role, SessionUser } from "./api/types";
 export const SCREENS = [
   { path: "/board", label: "Release board", role: "production_supervisor" },
   { path: "/shortages", label: "Shortages", role: "buyer" },
+  { path: "/updates", label: "Delivery updates", role: "buyer" },
   { path: "/reviews", label: "Substitution reviews", role: "engineer" },
   { path: "/data", label: "Data problems", role: "data_technician" },
   { path: "/receiving", label: "Receiving", role: "warehouse" },

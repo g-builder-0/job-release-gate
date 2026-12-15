@@ -8,7 +8,7 @@ import dataclasses
 import datetime
 
 from shop import coverage, deviations, verdict
-from shop.models import PurchaseOrderLine
+from shop.models import DeliveryUpdate, PurchaseOrderLine
 
 LAST_DAY = datetime.timedelta(days=366)
 
@@ -59,11 +59,16 @@ def risks(as_of):
     that is late when it arrives on the last day becomes late on its first late arrival date.
     """
     substitutions = deviations.approved()
+    updates = DeliveryUpdate.latest_applied()
     found = []
     for line in PurchaseOrderLine.objects.filter(quantity_open__gt=0).order_by(
         "po_number", "line_number"
     ):
-        earliest = max(line.promise_date, as_of)
+        update = updates.get(line.pk)
+        if update and update.event == DeliveryUpdate.Event.ARRIVED:
+            continue  # the parts are here, so they cannot be late (D-114)
+        promised = update.date if update else line.promise_date  # supplier's latest (D-118)
+        earliest = max(promised, as_of)
         already = _late(as_of, substitutions, {line.pk: earliest})
         late = _late(as_of, substitutions, {line.pk: as_of + LAST_DAY})
         for job_number, job in late.items():
@@ -71,7 +76,7 @@ def risks(as_of):
                 first = _first_late_arrival(job)
                 found.append(((first - earliest).days, Risk(
                     reference=coverage.reference(line),
-                    promised_date=line.promise_date,
+                    promised_date=promised,
                     first_late_date=first,
                     job_number=job_number,
                     promised_ship_date=job.promised_ship_date,
@@ -104,7 +109,12 @@ def compare(moves, as_of):
     substitutions = deviations.approved()
     before = verdict.evaluate(as_of, substitutions)
     after = verdict.evaluate(as_of, substitutions, deliveries=moved)
-    changes = [
+    return coverage.evaluate(as_of, substitutions, moved), changed(before, after)
+
+
+def changed(before, after):
+    """The jobs whose ship date or verdict differs between two sets of verdicts (spec rule 3)."""
+    return [
         Change(
             job_number=old.job_number,
             promised_ship_date=old.promised_ship_date,
@@ -116,4 +126,3 @@ def compare(moves, as_of):
         for old, new in zip(before, after, strict=True)
         if (old.ship_date, old.verdict) != (new.ship_date, new.verdict)
     ]
-    return coverage.evaluate(as_of, substitutions, moved), changes
