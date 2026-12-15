@@ -218,8 +218,8 @@ test("no screen scrolls sideways at 1366 pixels wide (Slice 7 case 9)", async ({
   for (const name of await links.locator(".nav-label").allTextContents()) {
     await links.filter({ hasText: name }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    // Delivery updates has no table until a message arrives, but always its Connection card.
-    await expect(page.locator("main").locator("table, .timeline, section.card").first()).toBeVisible();
+    // Delivery updates has no table until a message arrives, but always its connection line.
+    await expect(page.locator("main").locator("table, .timeline, .connection").first()).toBeVisible();
     expect(await fits(), name).toBe(true);
   }
   await page.getByLabel("Job number").fill("J-80");

@@ -39,7 +39,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]
     await page.setViewportSize(size);
     await signIn(page, "buyer-1", "Shortages");
     await page.getByRole("link", { name: /^Delivery updates/ }).click();
-    await expect(page.getByRole("region", { name: "Connection" })).toContainText("1 applied, 1 ignored, 1 failed");
+    await expect(page.getByRole("region", { name: "Connection" })).toContainText("1 applied · 1 ignored · 1 failed");
     await page.screenshot({ path: join(OUT, `delivery-updates-${size.width}.png`), fullPage: true });
   });
 }

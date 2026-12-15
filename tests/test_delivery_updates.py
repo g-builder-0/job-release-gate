@@ -108,7 +108,9 @@ def test_the_latest_sent_wins_whatever_the_arrival_order(order):
         }
     else:
         assert answers["M1"]["result"] == "ignored"
-        assert "newer update" in answers["M1"]["reason"]
+        assert answers["M1"]["reason"] == (
+            "A newer update for PO-41 line 1, sent 2027-01-04 10:00 UTC, was already applied."
+        )
         assert answers["M1"]["changes"] == []
     assert ships()["J-41"] == (day(13), day(14), "on_time")
     assert ships()["J-42"] == (day(18), day(19), "on_time")

@@ -23,10 +23,25 @@ export function describeChange(change: JobChange): string {
     : `${ships}; ${words(change.before_verdict)} → ${words(change.after_verdict)}`;
 }
 
-export function connection(status: DeliveryStatus): string {
+export type Connection = { tone: "good" | "bad"; label: string; detail: string };
+
+/** Green with a check mark when updates are received; red when they are refused (D-120). */
+export function connection(status: DeliveryStatus): Connection {
   if (!status.configured) {
-    return "Not set up. Every update is refused until the JRG_DELIVERY_UPDATE_SECRET environment variable is set on the server.";
+    return {
+      tone: "bad",
+      label: "Not set up",
+      detail: "Updates are refused until the JRG_DELIVERY_UPDATE_SECRET environment variable is set on the server.",
+    };
   }
-  if (!status.last_received_at) return "Set up. No messages yet.";
-  return `Set up. Last message received ${moment(status.last_received_at)}.`;
+  const detail = status.last_received_at ? `Last message ${moment(status.last_received_at)}.` : "No messages yet.";
+  return { tone: "good", label: "Receiving updates", detail };
+}
+
+/** The latest messages and every failed one, each once, newest first (D-120). */
+export function messages(recent: DeliveryUpdate[], failed: DeliveryUpdate[]): DeliveryUpdate[] {
+  const shown = new Set(recent.map((u) => u.id));
+  return [...recent, ...failed.filter((u) => !shown.has(u.id))].sort(
+    (a, b) => b.received_at.localeCompare(a.received_at) || b.id - a.id,
+  );
 }

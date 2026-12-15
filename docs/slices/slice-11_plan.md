@@ -1,6 +1,6 @@
 # Slice 11 plan: live delivery updates
 
-Spec: `slice-11_spec.md`. Decisions relied on: D-024, D-025, D-057, D-104, D-105, D-109 to D-118.
+Spec: `slice-11_spec.md`. Decisions relied on: D-024, D-025, D-057, D-104, D-105, D-109 to D-121.
 
 ## Steps
 
@@ -39,3 +39,7 @@ Spec: `slice-11_spec.md`. Decisions relied on: D-024, D-025, D-057, D-104, D-105
 ## Not done
 
 The demonstration was not recorded again, so the recording does not show the new screen. Its steps are unchanged and their check passes.
+
+## After review
+
+Graham asked for a connection line that reads faster, green with a check mark, and for one table instead of a separate failed list (D-120), with message IDs clearly shown as IDs (D-121). The screen's tests were changed first and failed, then the screen.

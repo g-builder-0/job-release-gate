@@ -1,28 +1,30 @@
 // What suppliers and carriers have said, and what it changed (Slice 11, D-116). All data is synthetic.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError, call } from "../api/client";
-import type { DeliveryStatus, DeliveryUpdate } from "../api/types";
+import type { DeliveryUpdate } from "../api/types";
 import { DataTable } from "../components/DataTable";
 import { Page } from "../components/Page";
 import { ErrorBox, Loaded } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
+import { SYMBOLS } from "../status";
 import { moment } from "../format";
 import { useHasRole } from "../session";
 import { useLoad } from "../useLoad";
 import { useWaiting } from "../waiting";
-import { connection, describeChange, describeEvent } from "./updates";
+import { connection, describeChange, describeEvent, messages } from "./updates";
 
 const REFRESH_MS = 60_000;
 
-/** Red when updates are refused, amber when some failed, green otherwise. */
-function edge(status: DeliveryStatus): "bad" | "review" | "good" {
-  if (!status.configured) return "bad";
-  return status.failed > 0 ? "review" : "good";
-}
-
-function Changed({ update }: { update: DeliveryUpdate }) {
-  if (update.result !== "applied") return <>{update.reason}</>;
+function Changed({ update, retry }: { update: DeliveryUpdate; retry?: ReactNode }) {
+  if (update.result !== "applied") {
+    return (
+      <>
+        {update.reason}
+        {retry && <div className="actions">{retry}</div>}
+      </>
+    );
+  }
   if (update.changes.length === 0) return <>No job changed.</>;
   return (
     <ul className="reasons">
@@ -58,7 +60,7 @@ export function DeliveryUpdates() {
       const result = await call(
         api.POST("/api/delivery-updates/{update_id}/retry/", { params: { path: { update_id: update.id } } }),
       );
-      setOutcome(`${result.message_id}: ${result.result}. ${result.reason}`.trim());
+      setOutcome(`${result.reference}: ${result.result}. ${result.reason}`.trim());
       reload();
       refresh();
     } catch (failure) {
@@ -85,63 +87,59 @@ export function DeliveryUpdates() {
         </p>
       )}
       <Loaded load={load} what="delivery updates">
-        {({ status, failed, recent }) => (
-          <>
-            <section className={`card connection edge-${edge(status)}`} aria-labelledby="connection-heading">
-              <h2 id="connection-heading">Connection</h2>
-              <p className="lead">{connection(status)}</p>
-              <p>
-                {status.applied} applied, {status.ignored} ignored, {status.failed} failed
-              </p>
-            </section>
-            <h2>Failed messages</h2>
-            <DataTable
-              caption="Failed messages, newest first"
-              rows={failed}
-              rowKey={(u) => u.message_id}
-              empty="No failed messages."
-              columns={[
-                { header: "Received", cell: (u) => moment(u.received_at) },
-                { header: "Sender", cell: (u) => u.sender },
-                { header: "Message", cell: (u) => <span className="nowrap">{u.message_id}</span> },
-                { header: "Delivery", cell: (u) => <span className="nowrap">{u.reference}</span> },
-                { header: "Why it failed", cell: (u) => u.reason },
-                ...(canRetry
-                  ? [{
-                      header: "Action",
-                      cell: (u: DeliveryUpdate) => (
-                        <button
-                          type="button"
-                          className="button secondary small"
-                          aria-label={`Try again ${u.message_id}`}
-                          disabled={busy !== null}
-                          onClick={() => retry(u)}
-                        >
-                          Try again
-                        </button>
-                      ),
-                    }]
-                  : []),
-              ]}
-            />
-            <h2>Recent messages</h2>
-            <DataTable
-              caption="The latest messages, newest first"
-              rows={recent}
-              rowKey={(u) => u.message_id}
-              empty="No messages yet."
-              columns={[
-                { header: "Received", cell: (u) => moment(u.received_at) },
-                { header: "Sender", cell: (u) => u.sender },
-                { header: "Message", cell: (u) => <span className="nowrap">{u.message_id}</span> },
-                { header: "Delivery", cell: (u) => <span className="nowrap">{u.reference}</span> },
-                { header: "Update", cell: (u) => describeEvent(u) },
-                { header: "Result", cell: (u) => <StatusBadge value={u.result} /> },
-                { header: "What changed", cell: (u) => <Changed update={u} /> },
-              ]}
-            />
-          </>
-        )}
+        {({ status, failed, recent }) => {
+          const link = connection(status);
+          return (
+            <>
+              <section className={`connection tone-${link.tone}`} aria-label="Connection">
+                <span className="connection-label">
+                  <span aria-hidden="true">{SYMBOLS[link.tone]}</span>
+                  {link.label}
+                </span>
+                <span>{link.detail}</span>
+                <span className="connection-counts">
+                  {status.applied} applied · {status.ignored} ignored · {status.failed} failed
+                </span>
+              </section>
+              <DataTable
+                caption="Messages from suppliers and carriers, newest first"
+                rows={messages(recent, failed)}
+                rowKey={(u) => String(u.id)}
+                rowClass={(u) => (u.result === "failed" ? "row-bad" : undefined)}
+                empty="No messages yet."
+                columns={[
+                  { header: "Received", cell: (u) => moment(u.received_at) },
+                  { header: "Sender", cell: (u) => u.sender },
+                  { header: "Message ID", cell: (u) => <code className="message-id">{u.message_id}</code> },
+                  { header: "Delivery", cell: (u) => <span className="nowrap">{u.reference}</span> },
+                  { header: "Update", cell: (u) => describeEvent(u) },
+                  { header: "Result", cell: (u) => <StatusBadge value={u.result} /> },
+                  {
+                    header: "What changed",
+                    cell: (u) => (
+                      <Changed
+                        update={u}
+                        retry={
+                          canRetry && u.result === "failed" ? (
+                            <button
+                              type="button"
+                              className="button secondary small"
+                              aria-label={`Try again: ${u.reference} from ${u.sender}`}
+                              disabled={busy !== null}
+                              onClick={() => retry(u)}
+                            >
+                              Try again
+                            </button>
+                          ) : undefined
+                        }
+                      />
+                    ),
+                  },
+                ]}
+              />
+            </>
+          );
+        }}
       </Loaded>
     </Page>
   );

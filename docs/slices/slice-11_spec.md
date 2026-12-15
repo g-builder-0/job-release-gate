@@ -12,7 +12,7 @@ Suppliers and carriers send delivery updates ("shipped", "new date", "arrived") 
 2. The supplier's latest date replaces the ERP promise date in coverage, verdicts and the delivery timeline. The ERP record is not changed (D-109).
 3. Duplicates, messages that arrive out of order, and messages that cannot be used.
 4. A list of failed messages, and "Try again" for a buyer.
-5. A Delivery updates screen: connection status, failed messages, and recent messages with the jobs each one changed.
+5. A Delivery updates screen: a connection line, and one table of messages with the jobs each one changed, failed ones marked.
 6. A command that signs and sends an update, so it can be tried without a supplier.
 
 ## Out of scope
@@ -95,7 +95,7 @@ Today is 2027-01-04. A `new_date` for PO-303 line 1, date Fri 2027-01-22 (7 days
 12. The status counts and last arrival time are right, and say when no secret is set.
 13. The delivery timeline's tipping points use the supplier's date.
 14. The command signs and sends a message through the same code.
-15. The screen shows the connection status, failed messages first with "Try again" for a buyer only, and recent messages with the jobs each one changed, each linked to its job.
+15. The screen opens with one connection line: a green check mark and "Receiving updates" when set up, a red cross and "Not set up" otherwise, with the last message time and the counts (D-120). One table lists each message once, newest first, with every failed one; a failed row is marked in red and has "Try again" for a buyer only. Each applied message lists the jobs it changed, each linked to its job. The sender's message ID has its own column, set apart as an ID (D-121).
 16. The screen handles errors, refreshes, works with the keyboard, passes the accessibility check and does not scroll sideways at 1366 pixels.
 
 ## Definition of done

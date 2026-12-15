@@ -197,8 +197,8 @@ def _check(record, payload, clock):
         )
     if latest and data["sent_at"] <= latest.sent_at:
         return Result.IGNORED, (
-            f"A newer update for {record.reference}, {latest.message_id} sent "
-            f"{_when(latest.sent_at)}, was already applied."
+            f"A newer update for {record.reference}, sent {_when(latest.sent_at)}, was already "
+            "applied."
         )
     return Result.APPLIED, ""
 

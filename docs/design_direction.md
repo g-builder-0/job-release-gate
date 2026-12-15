@@ -54,7 +54,8 @@ The system font stack (`system-ui, "Segoe UI", Roboto, sans-serif`); numbers and
 - **Part label:** a badge that says what is wrong with a part, with the numbers. Its row has a tinted background and an edge in the same color (D-098).
 - **Warning:** a tinted red block that says why something cannot be done, in place of the button that would fail (D-101).
 - **Delivery sentence:** a full sentence that states the finding, such as how late a delivery can be, in place of controls for finding it. Choosing it shows the delay on the calendar (D-103).
-- **Connection card:** says in a sentence whether outside messages are being received and when the last one came, with an edge in red when not set up, amber when some failed and green otherwise (D-116).
+- **Connection line:** one line, green with a check mark ("Receiving updates") or red with a cross ("Not set up"), then the time of the last message and the counts (D-120).
+- **Reference IDs:** an ID that only identifies a record, such as a sender's message ID, is in small gray fixed-width type, so it is not read as content (D-121).
 - **Calendar:** one row of text per delivery or job, with a picture under it. A blue diamond is a delivery, a dark yellow mark is the day a job becomes late, a green or red bar is production, and a black line is the promised date. The text says all that the picture shows.
 - **Table:** described above; empty state says what would appear and why there is none.
 - **Loading:** a line of text ("Loading shortages…"), announced to screen readers; no spinners that hide layout. Reloading the same data keeps the old rows until the new ones arrive (D-092).

@@ -27,17 +27,21 @@ test("a supplier's new date shows on the buyer's screen with the job it changed"
   await link.focus();
   await page.keyboard.press("Enter");
 
-  await expect(page.getByRole("region", { name: "Connection" })).toContainText("1 applied, 0 ignored, 1 failed");
-  const failed = page.getByRole("table", { name: /^Failed/ }).getByRole("row").filter({ hasText: "E2E-2" });
+  const connection = page.getByRole("region", { name: "Connection" });
+  await expect(connection).toContainText("✓Receiving updates");
+  await expect(connection).toContainText("1 applied · 0 ignored · 1 failed");
+  const rows = page.getByRole("table", { name: /^Messages/ }).getByRole("row");
+  const failed = rows.filter({ hasText: "PO-999 line 1" });
+  await expect(failed).toHaveCount(1);
   await expect(failed).toContainText("No purchase-order line PO-999 line 1");
-  const applied = page.getByRole("table", { name: /latest/ }).getByRole("row").filter({ hasText: "E2E-1" });
+  const applied = rows.filter({ hasText: "PO-303 line 1" });
   await expect(applied).toContainText("J-218 ships 2027-01-29, was 2027-01-22; Ready → At risk");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: "Try again E2E-2" }).focus();
+  await failed.getByRole("button", { name: "Try again: PO-999 line 1 from Synthetic Supply" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toContainText("E2E-2: failed.");
+  await expect(page.getByRole("status")).toContainText("PO-999 line 1: failed.");
 
   await applied.getByRole("link", { name: "J-218" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /J-218/ })).toBeVisible();
