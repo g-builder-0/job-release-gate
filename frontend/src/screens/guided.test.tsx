@@ -190,7 +190,7 @@ function appRoutes(extra: Record<string, Handler> = {}): Record<string, Handler>
   };
 }
 const app = (path = "/board") => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
-const COUNTED = ["Release board", "Shortages 2 waiting", "Substitution reviews 1 waiting", "Data problems 1 waiting", "Receiving 1 waiting", "Backlog", "Rules"];
+const COUNTED = ["Release board", "Shortages 2 waiting", "Substitution reviews 1 waiting", "Data problems 1 waiting", "Receiving 1 waiting", "Backlog", "Delivery timeline", "Rules"];
 const named = () => within(screen.getByRole("navigation", { name: "Screens" })).getAllByRole("link")
   .map((link) => link.textContent);
 
@@ -254,10 +254,10 @@ test("case 12: a rule approval updates the count at once", async () => {
     "POST /api/rules/R-09/approve/": () => ((status = "reviewed"), json(r09(), 201)),
   }), ["rule_approver"]);
   app("/rules");
-  await waitFor(() => expect(named()[6]).toBe("Rules 1 waiting"));
+  await waitFor(() => expect(named()[7]).toBe("Rules 1 waiting"));
   await user.click(await screen.findByRole("button", { name: "Approve R-09" }));
   await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Approve R-09" }));
-  await waitFor(() => expect(named()[6]).toBe("Rules"));
+  await waitFor(() => expect(named()[7]).toBe("Rules"));
 });
 
 test("case 12: a new request updates the count at once", async () => {

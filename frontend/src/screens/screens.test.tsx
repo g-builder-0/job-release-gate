@@ -6,6 +6,7 @@ import { json, never, renderAt, serve, type Handler } from "../test/server";
 import { Backlog } from "./Backlog";
 import { Board } from "./Board";
 import { DataProblems } from "./DataProblems";
+import { DeliveryTimeline } from "./DeliveryTimeline";
 import { JobScreen } from "./Job";
 import { Receiving } from "./Receiving";
 import { Review } from "./Review";
@@ -19,6 +20,7 @@ const listEmpty = {
   "GET /api/shortages/": () => json({ as_of: AS_OF, shortages: [] }),
   "GET /api/coverage/": () => json({ as_of: AS_OF, jobs: [] }),
   "GET /api/compliance/": () => json({ as_of: AS_OF, jobs: [] }),
+  "GET /api/delivery-risks/": () => json({ as_of: AS_OF, risks: [] }),
   "GET /api/substitutions/": () => json({ substitutions: [] }),
   "GET /api/rules/": () => json({ rules: [] }),
 } satisfies Record<string, Handler>;
@@ -40,6 +42,7 @@ const CASES: Case[] = [
   { name: "Data problems", element: <DataProblems />, route: "/data", path: "/data", api: ["GET /api/compliance/", "GET /api/coverage/"], loading: "Loading data problems…", empty: "No data problems:" },
   { name: "Receiving", element: <Receiving />, route: "/receiving", path: "/receiving", api: ["GET /api/coverage/"], loading: "Loading receiving…", empty: "No pending receipts that a job is waiting for." },
   { name: "Backlog", element: <Backlog />, route: "/backlog", path: "/backlog", api: ["GET /api/verdicts/", "GET /api/shortages/"], loading: "Loading the backlog…", empty: "No job with a known ship date will ship after its promised date." },
+  { name: "Delivery timeline", element: <DeliveryTimeline />, route: "/timeline", path: "/timeline", api: ["GET /api/coverage/", "GET /api/verdicts/", "GET /api/delivery-risks/"], loading: "Loading the timeline…", empty: "No job is waiting for a delivery." },
   { name: "Rules", element: <Rules />, route: "/rules", path: "/rules", api: ["GET /api/rules/"], loading: "Loading rules…", empty: "No rules are defined." },
 ];
 

@@ -1,5 +1,5 @@
 """Coverage (Slice 2, D-035), compliance (Slice 3, D-046), and verdict, substitution, rule
-approval and audit (Slice 4, D-058) endpoints.
+approval and audit (Slice 4, D-058) endpoints, and delivery risks and the what-if (Slice 10, D-105).
 All data is synthetic."""
 
 import datetime
@@ -11,7 +11,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from shop import compliance, coverage, deviations, verdict, workflow
+from shop import compliance, coverage, deviations, verdict, whatif, workflow
 from shop.models import AuditEvent, SubstitutionRequest
 
 
@@ -247,15 +247,18 @@ class DeviationSerializer(serializers.Serializer):
     reason = serializers.CharField()
 
 
+VERDICT_CHOICES = [
+    verdict.Verdict.BLOCKED,
+    verdict.Verdict.NEEDS_REVIEW,
+    verdict.Verdict.AT_RISK,
+    verdict.Verdict.READY_WITH_DEVIATIONS,
+    verdict.Verdict.READY,
+]
+
+
 class JobVerdictSerializer(serializers.Serializer):
     job_number = serializers.CharField()
-    verdict = serializers.ChoiceField(choices=[
-        verdict.Verdict.BLOCKED,
-        verdict.Verdict.NEEDS_REVIEW,
-        verdict.Verdict.AT_RISK,
-        verdict.Verdict.READY_WITH_DEVIATIONS,
-        verdict.Verdict.READY,
-    ])
+    verdict = serializers.ChoiceField(choices=VERDICT_CHOICES)
     supply_status = serializers.CharField()
     compliance_status = serializers.CharField()
     promised_ship_date = serializers.DateField()
@@ -456,6 +459,82 @@ class ApproveRuleView(APIView):
         except workflow.Conflict as exc:
             return _conflict(exc)
         return Response(RuleSerializer(rule).data, status=http.HTTP_201_CREATED)
+
+
+class RiskSerializer(serializers.Serializer):
+    reference = serializers.CharField(help_text="The purchase-order line, as 'PO-41 line 1'.")
+    promised_date = serializers.DateField(help_text="When the supplier promised it.")
+    first_late_date = serializers.DateField(
+        help_text="If it arrives on this day or later, the job misses its promised ship date."
+    )
+    job_number = serializers.CharField()
+    promised_ship_date = serializers.DateField()
+
+
+class RisksResponse(serializers.Serializer):
+    as_of = serializers.DateField()
+    risks = RiskSerializer(many=True)
+
+
+class DeliveryRisksView(APIView):
+    @extend_schema(
+        description="How late each delivery can be before a job misses its promised ship date, "
+        "fewest days to spare first. Each delivery is moved alone.",
+        parameters=[AS_OF_PARAMETER],
+        responses=RisksResponse,
+    )
+    def get(self, request):
+        as_of = _as_of(request)
+        return Response(RisksResponse({"as_of": as_of, "risks": whatif.risks(as_of)}).data)
+
+
+class DeliveryMoveSerializer(serializers.Serializer):
+    reference = serializers.CharField(help_text="The purchase-order line, as 'PO-41 line 1'.")
+    date = serializers.DateField(
+        help_text="The day it arrives instead.",
+        error_messages={"invalid": "Give the date as YYYY-MM-DD, for example 2027-01-04."},
+    )
+
+
+class WhatIfRequest(serializers.Serializer):
+    deliveries = DeliveryMoveSerializer(many=True)
+
+
+class JobChangeSerializer(serializers.Serializer):
+    job_number = serializers.CharField()
+    promised_ship_date = serializers.DateField()
+    before_ship_date = serializers.DateField(allow_null=True)
+    after_ship_date = serializers.DateField(allow_null=True)
+    before_verdict = serializers.ChoiceField(choices=VERDICT_CHOICES)
+    after_verdict = serializers.ChoiceField(choices=VERDICT_CHOICES)
+
+
+class WhatIfResponse(serializers.Serializer):
+    as_of = serializers.DateField()
+    jobs = JobCoverageSerializer(many=True, help_text="Every job's coverage with the moves.")
+    changes = JobChangeSerializer(
+        many=True, help_text="Jobs whose ship date or verdict differs, in allocation order."
+    )
+
+
+class WhatIfView(APIView):
+    @extend_schema(
+        description="Work out which jobs change if deliveries arrive on other days. "
+        "Nothing is saved.",
+        parameters=[AS_OF_PARAMETER],
+        request=WhatIfRequest,
+        responses=WhatIfResponse,
+    )
+    def post(self, request):
+        as_of = _as_of(request)
+        body = WhatIfRequest(data=request.data)
+        body.is_valid(raise_exception=True)
+        moves = [(m["reference"], m["date"]) for m in body.validated_data["deliveries"]]
+        try:
+            jobs, changes = whatif.compare(moves, as_of)
+        except whatif.Invalid as exc:
+            raise ValidationError({"deliveries": [str(exc)]}) from None
+        return Response(WhatIfResponse({"as_of": as_of, "jobs": jobs, "changes": changes}).data)
 
 
 class AuditView(APIView):

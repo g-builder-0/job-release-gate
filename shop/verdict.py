@@ -104,11 +104,11 @@ def _verdict(supply, checked, deviations_in_force):
     return Verdict.READY, reasons
 
 
-def evaluate(as_of, substitutions=None, rules=None):
+def evaluate(as_of, substitutions=None, rules=None, deliveries=None):
     """Every job's verdict, in allocation order. Approved substitutions are in force, or those of
-    the given overlay."""
+    the given overlay. deliveries gives some purchase-order lines another date (D-104)."""
     substitutions = deviations.approved() if substitutions is None else substitutions
-    supply = {c.job_number: c for c in coverage.evaluate(as_of, substitutions)}
+    supply = {c.job_number: c for c in coverage.evaluate(as_of, substitutions, deliveries)}
     by_job = _deviations(substitutions)
     verdicts = []
     for checked in compliance.evaluate(as_of, rules, substitutions):
