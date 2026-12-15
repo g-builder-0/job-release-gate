@@ -73,7 +73,7 @@ export function DeliveryUpdates() {
   return (
     <Page
       title="Delivery updates"
-      question="What have suppliers and carriers told us, and which jobs did it change? A supplier's latest date counts at once; the ERP is not changed."
+      question="What have suppliers and carriers told us, and which jobs did it change? A new delivery date from a supplier is used straight away on every screen, so the verdicts already show which jobs can start. The purchase order in the ERP keeps its old date until someone changes it there."
       actions={
         <button type="button" className="button secondary" onClick={reload}>
           Refresh
