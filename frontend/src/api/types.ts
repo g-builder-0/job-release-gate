@@ -12,6 +12,8 @@ export type Line = Schemas["Line"];
 export type Shortage = Schemas["Shortage"];
 export type DeliveryRisk = Schemas["Risk"];
 export type JobChange = Schemas["JobChange"];
+export type DeliveryUpdate = Schemas["DeliveryUpdate"];
+export type DeliveryStatus = Schemas["DeliveryStatus"];
 export type Rule = Schemas["Rule"];
 export type Substitution = Schemas["Substitution"];
 export type SubstitutionDetail = Schemas["SubstitutionDetail"];
@@ -24,4 +26,5 @@ export type Status =
   | Schemas["JobCoverageStatusEnum"]
   | Schemas["LineStatusEnum"]
   | Schemas["RuleResultStatusEnum"]
-  | Schemas["SubstitutionStatusEnum"];
+  | Schemas["SubstitutionStatusEnum"]
+  | Schemas["ResultEnum"];

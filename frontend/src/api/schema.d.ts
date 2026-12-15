@@ -69,6 +69,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/delivery-updates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["delivery_updates_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delivery-updates/{update_id}/retry/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description A buyer tries a failed message again, for example after an import. */
+        post: operations["delivery_updates_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/delivery-updates/incoming/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Receive one signed delivery update. Sign the exact body with HMAC-SHA256 and the shared secret, and send it as the X-Signature header 'sha256=<hex digest>'. A repeat of a message gets the first answer again. */
+        post: operations["delivery_updates_incoming_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job_number}/compliance/": {
         parameters: {
             query?: never;
@@ -342,6 +392,45 @@ export interface components {
              */
             date: string;
         };
+        DeliveryStatus: {
+            /** @description Whether the shared secret is set. */
+            configured: boolean;
+            /** Format: date-time */
+            last_received_at: string | null;
+            applied: number;
+            ignored: number;
+            failed: number;
+        };
+        DeliveryUpdate: {
+            id: number;
+            message_id: string;
+            sender: string;
+            /** Format: date-time */
+            sent_at: string | null;
+            /** Format: date-time */
+            received_at: string;
+            /** @description The purchase-order line, as 'PO-41 line 1'. */
+            reference: string;
+            /** @description shipped, new_date or arrived; blank if unreadable. */
+            event: string;
+            /** Format: date */
+            date: string | null;
+            result: components["schemas"]["ResultEnum"];
+            /** @description Why it was ignored or failed; blank if applied. */
+            reason: string;
+            /** @description Jobs whose ship date or verdict changed when it applied. */
+            changes: components["schemas"]["JobChange"][];
+        };
+        DeliveryUpdatesResponse: {
+            status: components["schemas"]["DeliveryStatus"];
+            /** @description Every failed message, newest first. */
+            failed: components["schemas"]["DeliveryUpdate"][];
+            /** @description The latest 50 messages, newest first. */
+            recent: components["schemas"]["DeliveryUpdate"][];
+        };
+        Detail: {
+            detail: string;
+        };
         Deviation: {
             substitution_id: number;
             line_number: number;
@@ -351,6 +440,13 @@ export interface components {
             approved_by: string | null;
             reason: string;
         };
+        /**
+         * @description * `shipped` - Shipped
+         *     * `new_date` - New Date
+         *     * `arrived` - Arrived
+         * @enum {string}
+         */
+        EventEnum: "shipped" | "new_date" | "arrived";
         JobChange: {
             job_number: string;
             /** Format: date */
@@ -450,6 +546,23 @@ export interface components {
          * @enum {string}
          */
         LineStatusEnum: "covered" | "needs_review" | "short";
+        /** @description The fields of a delivery update (D-111). */
+        Message: {
+            /** @description The sender's own ID for this message, unique per message. */
+            message_id: string;
+            /** @description Who sent it. */
+            sender: string;
+            /** @description When the sender sent it, with a time zone, such as 2027-01-04T09:00:00Z. */
+            sent_at: string;
+            po_number: string;
+            line_number: number;
+            event: components["schemas"]["EventEnum"];
+            /**
+             * Format: date
+             * @description For shipped and new_date, the expected arrival; for arrived, the day it came.
+             */
+            date: string;
+        };
         PartProblem: {
             line_number: number;
             part: string;
@@ -471,12 +584,19 @@ export interface components {
             detail: string;
             reasons: string[];
         };
+        /**
+         * @description * `applied` - Applied
+         *     * `ignored` - Ignored
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        ResultEnum: "applied" | "ignored" | "failed";
         Risk: {
             /** @description The purchase-order line, as 'PO-41 line 1'. */
             reference: string;
             /**
              * Format: date
-             * @description When the supplier promised it.
+             * @description When the supplier promised it, including any delivery update (D-118).
              */
             promised_date: string;
             /**
@@ -752,6 +872,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RisksResponse"];
+                };
+            };
+        };
+    };
+    delivery_updates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryUpdatesResponse"];
+                };
+            };
+        };
+    };
+    delivery_updates_retry_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                update_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryUpdate"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+        };
+    };
+    delivery_updates_incoming_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Message"];
+                "application/x-www-form-urlencoded": components["schemas"]["Message"];
+                "multipart/form-data": components["schemas"]["Message"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryUpdate"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryUpdate"];
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Detail"];
                 };
             };
         };

@@ -238,6 +238,9 @@ button.count-tile:hover, a.count-tile:hover { border-color: var(--accent); backg
 .ink-good { color: var(--good); }
 
 /* Delivery timeline (D-103) */
+/* Delivery updates (Slice 11) */
+.connection h2 { margin-top: 0; }
+
 .timeline { display: grid; grid-template-columns: minmax(300px, 2fr) minmax(0, 4fr); gap: 24px; align-items: start; }
 .timeline h2 { margin-top: 0; }
 /* A chosen delay is short, so it stays in view beside a sentence far down the list. */

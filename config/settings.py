@@ -58,6 +58,13 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
+# Shared secret that signs supplier and carrier delivery updates (D-110). Never committed: without
+# the environment variable, every update is refused.
+DELIVERY_UPDATE_SECRET = os.environ.get("JRG_DELIVERY_UPDATE_SECRET", "")
+# A fixed clock for delivery updates, such as 2027-01-04T12:00:00Z, so the demonstration on the
+# synthetic seed data behaves the same on any day (D-119). Empty means the real clock.
+DELIVERY_UPDATE_CLOCK = os.environ.get("JRG_CLOCK", "")
+
 # Production hours the shop works per working day (Monday to Friday). Graham's value (D-027).
 SHOP_HOURS_PER_DAY = 8
 

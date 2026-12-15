@@ -38,7 +38,9 @@ In the sidebar, a number beside a screen's name is how much is waiting there; it
 
 **Try it:** CB-16 is short for J-116. Propose CB-25 for line 1.
 
-**You can:** propose substitutes. An engineer decides.
+**Delivery updates:** suppliers and carriers send new dates while the tool runs, and the latest one counts at once. Open **Delivery updates** to see which jobs each message changed. A failed message, for example one about a purchase order the ERP has not sent yet, waits there; after the next import, choose **Try again**. If the screen says it is not set up, no updates are being received.
+
+**You can:** propose substitutes and try failed delivery updates again. An engineer decides on substitutes.
 
 ## Electrical engineer
 

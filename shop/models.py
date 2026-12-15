@@ -266,3 +266,51 @@ class AuditEvent(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError("Audit records cannot be deleted.")
+
+
+class DeliveryUpdate(models.Model):
+    """A signed message from a supplier or carrier about one purchase-order line (Slice 11).
+
+    Not an ERP record: the supplier's latest date takes the place of the ERP promise date in
+    coverage (D-109), but the purchase-order line itself is never changed.
+    """
+
+    class Event(models.TextChoices):
+        SHIPPED = "shipped"
+        NEW_DATE = "new_date"
+        ARRIVED = "arrived"
+
+    class Result(models.TextChoices):
+        APPLIED = "applied"
+        IGNORED = "ignored"
+        FAILED = "failed"
+
+    message_id = models.CharField(max_length=100, unique=True)
+    payload = models.JSONField()
+    sender = models.CharField(max_length=100, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    reference = models.CharField(max_length=100, blank=True)
+    po_line = models.ForeignKey(
+        PurchaseOrderLine, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    event = models.CharField(max_length=10, blank=True)
+    date = models.DateField(null=True, blank=True)
+    received_at = models.DateTimeField()
+    result = models.CharField(max_length=10, choices=Result.choices)
+    reason = models.TextField(blank=True)
+    changes = models.JSONField(default=list)
+
+    class Meta:
+        ordering = ["-received_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.message_id} {self.result}"
+
+    @classmethod
+    def latest_applied(cls):
+        """{purchase-order line id: the applied update with the latest sent_at} (D-112)."""
+        latest = {}
+        applied = cls.objects.filter(result=cls.Result.APPLIED, po_line__isnull=False)
+        for update in applied.order_by("sent_at", "pk"):
+            latest[update.po_line_id] = update
+        return latest

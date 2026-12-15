@@ -1,4 +1,4 @@
-// How much is waiting on each screen, for the sidebar (D-102). All data is synthetic.
+// How much is waiting on each screen, for the sidebar (D-102), with failed delivery updates (D-116). All data is synthetic.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, call } from "./api/client";
 import type { JobCompliance, JobCoverage, Rule, Substitution } from "./api/types";
@@ -17,10 +17,12 @@ export function countWaiting(
   coverage: JobCoverage[],
   substitutions: Substitution[],
   rules: Rule[],
+  failedUpdates = 0,
 ): Counts {
   const short = coverage.flatMap((job) => job.lines.filter((line) => line.status === "short").map((line) => line.part));
   return {
     "/shortages": new Set(short).size,
+    "/updates": failedUpdates,
     "/reviews": substitutions.filter((s) => s.status === "requested").length,
     "/data": new Set(dataProblems(compliance, coverage).map((p) => p.job)).size, // jobs, not rows
     "/receiving": countedSupply(coverage).filter((c) => c.kind === "pending_receipt").length,
@@ -49,9 +51,11 @@ export function WaitingProvider({ children }: { children: ReactNode }) {
       call(api.GET("/api/coverage/", { params })),
       call(api.GET("/api/substitutions/")),
       call(api.GET("/api/rules/")),
+      call(api.GET("/api/delivery-updates/")),
     ]).then(
-      ([{ jobs: compliance }, { jobs: coverage }, { substitutions }, { rules }]) =>
-        current && setCounts(countWaiting(compliance, coverage, substitutions, rules)),
+      ([{ jobs: compliance }, { jobs: coverage }, { substitutions }, { rules }, updates]) =>
+        current &&
+        setCounts(countWaiting(compliance, coverage, substitutions, rules, updates.status.failed)),
       // The screens report errors; a stale count would mislead, so there is none.
       () => current && setCounts({}),
     );
