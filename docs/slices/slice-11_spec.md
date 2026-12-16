@@ -44,7 +44,7 @@ A JSON object, signed (rule 1):
 4. **Arrived is final.** Once a line has an applied `arrived` message, later messages for it are ignored (D-112).
 5. **Fully received.** A message for a line with nothing left open is ignored: the ERP already has the receipt.
 6. **Duplicates.** A message whose `message_id` was seen before, with the same content, gets the first answer again and changes nothing. If the first one failed, it is tried again. The same `message_id` with different content is refused and not stored (D-112).
-7. **The date in use.** An applied `shipped` or `new_date` date replaces the ERP promise date. This also clears an overdue warning (Slice 10, rule 7). An `arrived` line counts as available from today, with no overdue warning, until the ERP receipt is imported (D-114).
+7. **The date in use.** An applied `shipped` or `new_date` date replaces the ERP promise date. This also clears an overdue warning (Slice 10, rule 7). An `arrived` line counts as available from today, with no overdue warning, until the ERP receipt is imported (D-114). *Changed by Slice 12 (D-124): an `arrived` line needs review until receiving verifies the parts.*
 8. **What changed.** When a message applies, the tool records every job whose ship date or verdict changed, before and after, as of today (D-115).
 9. **Trying again.** A buyer can try a failed message again, for example after an import adds its purchase-order line. It runs through rules 2 to 8 as if it had just arrived, except that "today" is the day of the retry (D-113).
 10. **Audit.** Every stored message adds an audit event: the sender is the actor for a received one, and the buyer for a retry.
@@ -69,7 +69,7 @@ Message M1 (`sent_at` 09:00) says PO-41 line 1 arrives 2027-01-25. Message M2 (`
 
 ### Example C: arrived
 
-`arrived` for PO-41 line 1, date Sat 2027-01-02. The parts count from today, Mon 01-04, as stock does: J-41 starts 01-04 and ships Tue 01-05. A `new_date` for the same line sent later is ignored, because the parts are already here.
+`arrived` for PO-41 line 1, date Sat 2027-01-02. The parts count from today, Mon 01-04, as stock does: J-41 starts 01-04 and ships Tue 01-05. *Changed by Slice 12: J-41 now needs review; see Example C, revised, in `slice-12_spec.md`.* A `new_date` for the same line sent later is ignored, because the parts are already here.
 
 ### Example D: an overdue delivery
 
