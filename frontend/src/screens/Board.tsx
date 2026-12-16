@@ -8,7 +8,7 @@ import { Page } from "../components/Page";
 import { Loaded } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
 import { VerdictFilter } from "../components/VerdictFilter";
-import { date } from "../format";
+import { date, moment } from "../format";
 import { BOARD_RANK, isVerdict, words } from "../status";
 import { useLoad } from "../useLoad";
 
@@ -43,7 +43,7 @@ export function Board() {
   }, [reload]);
 
   useEffect(() => {
-    if (loaded) setUpdated(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    if (loaded) setUpdated(moment(new Date().toISOString()));
   }, [loaded]);
 
   useEffect(() => {

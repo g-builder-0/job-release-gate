@@ -18,5 +18,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ["src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // A fixed zone, so tests of local times give the same answer on every machine (D-128).
+    env: { TZ: "America/Chicago" },
   },
 });

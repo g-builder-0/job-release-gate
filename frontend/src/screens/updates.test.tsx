@@ -26,7 +26,7 @@ function update(id: number, extra: Partial<DeliveryUpdate>): DeliveryUpdate {
 }
 
 const APPLIED = update(1, { changes: [J41, J42] });
-const IGNORED = update(2, { reason: "A newer update for PO-41 line 1, sent 2027-01-04 10:00 UTC, was already applied.", result: "ignored" });
+const IGNORED = update(2, { reason: "A newer update for PO-41 line 1 (message M-3) was already applied.", result: "ignored" });
 const FAILED = update(3, {
   reference: "PO-60 line 1", result: "failed",
   reason: "No purchase-order line PO-60 line 1. Check the number, or try again after the next ERP import adds it.",

@@ -36,6 +36,12 @@ test("cases 1 and 2: counts add up, and choosing one filters the board", async (
   expect(listed()).toEqual(["J-2", "J-4", "J-1", "J-3"]);
 });
 
+test("the board says when it was updated, in local time with the zone (D-128)", async () => {
+  serve(verdicts);
+  renderAt("/board", board);
+  expect(await screen.findByText(/^Updated \d{4}-\d{2}-\d{2} \d{2}:\d{2} C[SD]T; refreshes every minute\.$/)).toBeInTheDocument();
+});
+
 test("case 2: the address chooses the verdict, and an unknown one shows every job", async () => {
   serve(verdicts);
   const first = renderAt("/board?verdict=at_risk", board);

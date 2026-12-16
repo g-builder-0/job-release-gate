@@ -42,7 +42,7 @@ Four things to know first:
 - A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
 - An approved substitution is not sent back to the ERP. Pick lists, travelers and inventory in the ERP still show the original part, so someone must enter the deviation there or tell the floor.
 - Release verdicts are worked out on each request and not stored, so a past verdict cannot be looked up later; the audit trail records the changes behind it.
-- Recorded times and in-app rule review dates are in UTC, so something done in the evening in the United States can show the next day's date.
+- Times on screen are in the browser's local time, with the zone named, such as "2027-01-04 06:00 CST" (D-128). Recorded dates, such as in-app rule review dates, are in UTC, so something done in the evening in the United States can show the next day's date.
 - The audit trail covers changes made in the app and by the user and role commands. Importing ERP data, which can change stock, ratings and approved alternates, is not recorded in it. No screen shows the trail; read it at `/api/audit/`.
 - Audit records are protected from edits and deletes made through the application, not from direct changes to the database.
 

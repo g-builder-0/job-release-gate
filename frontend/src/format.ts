@@ -15,7 +15,12 @@ export function moment(value: string | null | undefined): string {
   if (!value) return "";
   const d = new Date(value);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  // Local time, named by its zone, such as CST, so no time on screen is in an unnamed zone (D-128).
+  const zone = new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
+    .formatToParts(d)
+    .find((part) => part.type === "timeZoneName")?.value;
+  const time = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return zone ? `${time} ${zone}` : time;
 }
 
 export function amps(value: number | null | undefined): string {
