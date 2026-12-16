@@ -17,22 +17,29 @@ Run from the project root in PowerShell, with the project's own interpreter.
 
 Definition of done for any step: the test and lint commands pass, and the schema generates.
 
-## 1. Questions: ask little, decide the rest
-Classify every open decision on two scales before asking anything.
-- **Impact:** how much it changes what Graham gets, what the system does, or how much work is wasted if it is wrong.
-- **Ease of change:** how hard it is to change later (data model, public API shape, file formats, names other code depends on, anything destructive or irreversible = hard).
+## 1. Decisions: Graham decides the few that matter, the agent decides the rest
+The spec is the source of truth and the code is its implementation (section 10). Graham's attention goes to what the system must do and to the few constraints that are costly to change. The agent decides everything else and records it (section 2).
 
-**Ask Graham only when a decision is BOTH high-impact AND hard to change.** For every other decision, choose the recommended approach without asking and record it (section 2). If you cannot tell which bucket a decision is in, treat it as low-risk only if undoing it is a small, local change; otherwise treat it as hard to change.
+Run every open decision through three questions before asking anything:
+1. **Reversible by code alone?** Can it be undone by editing code and tests in this repository, with nothing else to repair? It cannot if it changes stored data or needs a data migration.
+2. **Does anything outside the repository depend on it?** Stored data, API clients, other services, third-party contracts. Once released, a dependency makes the choice a commitment.
+3. **Can the agent verify it?** Is there a test, schema check or worked example the agent can run to prove it right? If not (a pricing rule, who may see which record), the result is only as correct as the instruction.
+
+**Graham decides when question 1 is "no", question 2 is "yes", or question 3 is "no".** When all three are clear, the agent decides, logs the decision, and moves on. If an answer is unclear, ask what it would cost to learn in a month that the choice was wrong: a short, test-backed edit means the agent decides; migrating live data, breaking a consumer or exposing records to the wrong user means Graham decides.
+
+In an API project these questions usually flag only: the data model and its relationships; the public API's resource shapes, error format and versioning; the authentication, permission and tenancy model; the domain rules, each with worked examples; and contracts with external systems. Internal code structure, naming, library choices, admin layout and performance tuning before real load are the agent's to decide.
+
+Flagged decisions are settled in the spec (what the system does) or the plan (constraints on how), before the code that depends on them. The agent drafts the options; Graham chooses.
 
 When you do ask:
-- One question at a time, most consequential first, with one line on why it is high-impact and hard to change.
+- One question at a time, most consequential first, with one line saying which of the three questions flagged it.
 - Give the recommended option first, then the alternatives and what each costs.
 - If the question is about how something looks, include a simple picture or mock-up.
 - Never ask for approval of something already approved, and never ask just to confirm a default.
 
 ## 2. Decision log
 `docs/decisions.md` records every choice, so each one can be overruled later.
-- Columns: ID, Date, Decision, Why, Impact, Ease of change, Alternatives, Status. IDs are `D-001`, `D-002`, and so on, never reused.
+- Columns: ID, Date, Decision, Why, Flagged by, Alternatives, Status. "Flagged by" names the section 1 question that flagged it (Q1, Q2, Q3) or says "none". IDs are `D-001`, `D-002`, and so on, never reused.
 - Status is `Default` (the agent chose it; Graham trusts it unless he changes it), `Confirmed` (Graham decided or approved it), or `Changed` / `Superseded by D-nnn`.
 - Log a decision when you make it, in the same change as the code or document it affects. Log Graham's own decisions too, with his reason in his words; if none was given and none is evident, write "none stated". Never invent a reason.
 - To change a decision, Graham gives its ID and the new choice: add a new row, mark the old row `Superseded by D-nnn`, and make the change.
@@ -41,8 +48,8 @@ When you do ask:
 
 ## 3. Working method
 - Work in vertical slices. Each slice has a spec in `docs/slices/` and a definition of done made of runnable tests. A slice is NOT finished until the full test suite and the linters pass; run them, do not assume.
-- Before coding, write the slice's plan to `docs/slices/<slice>_plan.md`: steps, files to change, tests to write (mapped to the spec's numbered cases), and the decision IDs it relies on. The plan is a record, not an approval gate: start building once it is written. The only reason to stop before building is a decision that is both high-impact and hard to change and has not been made (section 1). Ask that question, then continue. If the work departs from the plan, update the plan and log the reason.
-- Never invent expected values. Expected values in tests come from worked examples Graham wrote, a cited rule or source, or arithmetic shown in the spec. If none exists for something that matters, that is a high-impact question (section 1).
+- Before coding, write the slice's plan to `docs/slices/<slice>_plan.md`: steps, files to change, tests to write (mapped to the spec's numbered cases), and the decision IDs it relies on. The plan is a record, not an approval gate: start building once it is written. The only reason to stop before building is a flagged decision (section 1) that has not been made. Ask that question, then continue. If the work departs from the plan, update the plan and log the reason.
+- Never invent expected values. Expected values in tests come from worked examples Graham wrote, a cited rule or source, or arithmetic shown in the spec. If none exists for something that matters, that is a flagged decision (section 1).
 - Write tests first and see them fail for the right reason before writing the code.
 - For front-end and other hard-to-test code, check that the tests can fail: break the code on purpose, one change at a time, and confirm a test fails each time. Report any change that survives, and either add a test or remove the dead code.
 - Run the real application and look at it (screenshots, printing to PDF for print pages, decoding barcodes) rather than trusting tests alone.
@@ -101,7 +108,19 @@ Create each when it is first needed and keep it current in the same change as th
 - `docs/intervention_log.md`: Graham's own record of corrections. Never edit it.
 - `docs/screenshots/`: pictures of the running app, with a short README listing each one.
 
-A spec has: a goal in two or three sentences; in scope and out of scope; worked examples with exact inputs and expected outputs (Graham writes them; if a rule needs one and none exists, that is a high-impact question); numbered cases, each of which becomes a test; the definition of done; and a status of `Draft`, `In progress` or `Done`. The agent drafts the spec from Graham's request, records every gap it fills as a decision, asks only what section 1 allows, and then builds.
+A spec has: a goal in two or three sentences; in scope and out of scope; worked examples with exact inputs and expected outputs (Graham writes them; if a rule needs one and none exists, that is a flagged decision); numbered cases, each of which becomes a test; the definition of done; and a status of `Draft`, `In progress` or `Done`. The agent drafts the spec from Graham's request, records every gap it fills as a decision, asks only what section 1 allows, and then builds.
+
+## 10. Specification discipline (spec-driven development)
+Basis: Piskala (2026), "Spec-Driven Development: From Code to Contract in the Age of AI Coding Assistants", https://arxiv.org/abs/2602.00180.
+- **Specs say what, plans say how.** The spec describes behavior, business rules, edge cases and acceptance criteria without implementation detail. The plan holds the constraints the code must respect (data model, API contracts, authentication, technology). Each artifact constrains the next: spec, plan, implementation, validation.
+- **Use the minimum rigor that removes ambiguity.** Specify a point only if a reasonable reader could interpret it more than one way; if there is one reasonable reading, leave it out. A spec that reads like pseudo-code is over-specified. Throwaway prototypes and obvious CRUD need almost no spec.
+- **Spec-anchored by default.** The spec stays in the repository and changes in the same change as the code. The API contract is the OpenAPI schema, and a contract test fails when the implementation and the schema differ. Never hand-edit generated files (section 5); that is the only place spec-as-source applies.
+- **Tests enforce the spec, not discipline.** Every numbered case in the spec becomes a test, so drift fails the build instead of accumulating.
+- **When validation fails, decide which is wrong.** If the code violates a valid spec, fix the code. If the spec was wrong or incomplete, revise the spec and log the change. The spec stays the authority either way. Never weaken a test to make it pass.
+- **A passing test proves only that the code matches the spec.** If the spec is wrong, the code faithfully implements the wrong thing. Treat specs with the same scrutiny as code: before building, check the spec for gaps, contradictions and untestable requirements, and report them. Graham reviews the flagged decisions and his worked examples, not every line.
+- **Use the domain's own words** (`docs/domain_primer.md`) in specs, tests and code names, so everyone reads the same thing.
+- **The agent drafts, Graham resolves.** For each slice the agent drafts the spec from Graham's request and lists the flagged decisions with options, recommended first. Graham answers only those.
+- **No process for its own sake.** Do not add spec tooling, templates or generated planning documents unless a logged reason shows they help. The spec is a tool for clarity, not a form to fill.
 
 ## Project overrides
 - **Git (replaces section 4's confirmation rule, and the matching lines in section 8):** work on a `slice-*` branch. Commit and push there without asking, staging files by name, then show the commit message and file list in the reply. Never commit or push to `main`, and never force-push. Never merge a pull request; Graham squash-merges them. Do not change git config.
