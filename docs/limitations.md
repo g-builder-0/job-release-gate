@@ -28,7 +28,8 @@ Four things to know first:
 - A part with no supply gets no date. Its lead time is shown but not used to forecast one.
 - The delivery timeline moves one delivery at a time, so it does not say what happens when two are late together. It starts from each supplier's latest promised date but does not say how likely a delay is.
 - A supplier's or carrier's latest date counts at once (D-109). A wrong message changes verdicts until a newer one corrects it; there is no buyer check first.
-- Delivery updates use one shared secret for every sender, so the tool cannot tell senders apart by key, and the `sender` field is taken on trust. A captured message can be sent again, but its `message_id` makes the repeat change nothing.
+- Delivery updates use one shared secret for every sender, so the tool cannot tell senders apart by key, and the `sender` field is taken on trust. Stopping one sender means changing the secret for all of them. A captured message can be sent again, but its `message_id` makes the repeat change nothing.
+- "Latest wins" compares the senders' own clocks (`sent_at`, D-112). A `sent_at` more than 5 minutes ahead of the server fails (D-111), but two senders whose clocks differ by less than that can have their updates about the same line applied in the wrong order if they send them within those minutes. Updates from one sender are always in order.
 - An update is about a whole purchase-order line; a partial shipment cannot be described. An "arrived" line is not stock: the job needs review until the receipt comes with an import and receiving verifies it (D-124).
 - After a supplier's update, the supplier's date stays in use while the line is open, even if a later import brings a different ERP promise date.
 - "Today" for a delivery update is the server's date in UTC. The screen refreshes each minute; updates are not pushed to it.
