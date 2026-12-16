@@ -179,12 +179,15 @@ class _Supply:
                 continue
             entry[1] -= taken
             needed -= taken
-            # Arrived parts count from today, like stock, until the ERP receipt (D-114).
-            date = max(po_line.promise_date, as_of) if po_line.arrived else po_line.promise_date
             coverage.sources.append(
-                Source(SourceKind.PURCHASE_ORDER, reference(po_line), taken, date)
+                Source(SourceKind.PURCHASE_ORDER, reference(po_line), taken, po_line.promise_date)
             )
-            if not po_line.arrived and po_line.promise_date < as_of:
+            if po_line.arrived:  # at the dock, not yet verified by receiving (D-124)
+                coverage.reasons.append(
+                    f"Needs {_plain(taken)} from {reference(po_line)}, which arrived on "
+                    f"{po_line.promise_date.isoformat()} and is waiting for receiving."
+                )
+            elif po_line.promise_date < as_of:
                 coverage.reasons.append(
                     f"{reference(po_line)} was promised for {po_line.promise_date.isoformat()}, "
                     "which has passed. Confirm a new date with the supplier."

@@ -124,25 +124,42 @@ def test_of_two_messages_sent_at_the_same_moment_the_first_received_stands():
     assert ships()["J-41"] == (day(13), day(14), "on_time")
 
 
-# Case 3: Example C
+# Case 3: Example C, revised by Slice 12
 
 
-def test_arrived_counts_from_today_and_is_final():
+ARRIVED_41 = "Needs 2 from PO-41 line 1, which arrived on 2027-01-02 and is waiting for receiving."
+
+
+def reasons(job_number):
+    found = {j.job_number: j for j in coverage.evaluate(AS_OF)}[job_number]
+    return [reason for line in found.lines for reason in line.reasons]
+
+
+def test_arrived_needs_review_until_receiving_and_is_final():
+    """Slice 12 case 1: Example C, revised (D-124)."""
     example_v()
-    assert sent(message(event="arrived", date="2027-01-02"))["result"] == "applied"
-    assert ships()["J-41"] == (day(4), day(5), "on_time")
+    answer = sent(message(event="arrived", date="2027-01-02"))
+    assert answer["result"] == "applied"
+    assert ships()["J-41"] == (None, None, "needs_review")
+    assert reasons("J-41") == [ARRIVED_41]
+    assert ships()["J-42"] == (day(18), day(19), "on_time")
+    assert ship_changes(answer) == {"J-41": ("2027-01-12", None)}
     later = sent(message("M-2", date="2027-01-20", sent_at="2027-01-04T11:00:00Z"))
     assert later["result"] == "ignored"
     assert "already arrived on 2027-01-02" in later["reason"]
-    assert ships()["J-41"] == (day(4), day(5), "on_time")
+    assert ships()["J-41"] == (None, None, "needs_review")
 
 
 def test_an_arrived_line_has_no_overdue_warning():
+    """Slice 12 case 2."""
     p410 = part("P-410")
     po_line("PO-43", p410, 1, day(18, year=2026, month=12))
     job("J-43", 1, day(29), [(p410, 1)])
     sent(message(po="PO-43", event="arrived", date="2027-01-04"))
-    assert ships()["J-43"] == (day(4), day(5), "on_time")
+    assert ships()["J-43"] == (None, None, "needs_review")
+    assert reasons("J-43") == [
+        "Needs 1 from PO-43 line 1, which arrived on 2027-01-04 and is waiting for receiving."
+    ]
 
 
 # Case 4: Example D
@@ -172,6 +189,20 @@ def test_seed_data_po_303_a_week_late_puts_j218_at_risk():
     assert [j for j, c in changed.items() if c["before_verdict"] != c["after_verdict"]] == [
         "J-218"
     ]
+
+
+def test_seed_data_po_303_arrived_puts_j218_in_review():
+    """Slice 12 case 4 (D-124)."""
+    call_command("seed_shop", str(SEED / "synthetic_shop"), stdout=StringIO())
+    answer = sent(message(po="PO-303", event="arrived", date="2027-01-04"))
+    changed = {c["job_number"]: c for c in answer["changes"]}
+    assert (changed["J-218"]["before_verdict"], changed["J-218"]["after_verdict"]) == (
+        "ready", "needs_review"
+    )
+    assert (
+        "Needs 1 from PO-303 line 1, which arrived on 2027-01-04 and is waiting for receiving."
+        in reasons("J-218")
+    )
 
 
 # Case 6: signatures
