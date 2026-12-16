@@ -103,6 +103,18 @@ Create each when it is first needed and keep it current in the same change as th
 
 A spec has: a goal in two or three sentences; in scope and out of scope; worked examples with exact inputs and expected outputs (Graham writes them; if a rule needs one and none exists, that is a high-impact question); numbered cases, each of which becomes a test; the definition of done; and a status of `Draft`, `In progress` or `Done`. The agent drafts the spec from Graham's request, records every gap it fills as a decision, asks only what section 1 allows, and then builds.
 
+## 10. Specification discipline (spec-driven development)
+Basis: Piskala (2026), "Spec-Driven Development: From Code to Contract in the Age of AI Coding Assistants", https://arxiv.org/abs/2602.00180.
+- **Specs say what, plans say how.** The spec describes behavior, business rules, edge cases and acceptance criteria without implementation detail. The plan holds the constraints the code must respect (data model, API contracts, authentication, technology). Each artifact constrains the next: spec, plan, implementation, validation.
+- **Use the minimum rigor that removes ambiguity.** Specify a point only if a reasonable reader could interpret it more than one way; if there is one reasonable reading, leave it out. A spec that reads like pseudo-code is over-specified. Throwaway prototypes and obvious CRUD need almost no spec.
+- **Spec-anchored by default.** The spec stays in the repository and changes in the same change as the code. The API contract is the OpenAPI schema, and a contract test fails when the implementation and the schema differ. Never hand-edit generated files (section 5); that is the only place spec-as-source applies.
+- **Tests enforce the spec, not discipline.** Every numbered case in the spec becomes a test, so drift fails the build instead of accumulating.
+- **When validation fails, decide which is wrong.** If the code violates a valid spec, fix the code. If the spec was wrong or incomplete, revise the spec and log the change. The spec stays the authority either way. Never weaken a test to make it pass.
+- **A passing test proves only that the code matches the spec.** If the spec is wrong, the code faithfully implements the wrong thing. Treat specs with the same scrutiny as code: before building, check the spec for gaps, contradictions and untestable requirements, and report them. Graham reviews the flagged decisions and his worked examples, not every line.
+- **Use the domain's own words** (`docs/domain_primer.md`) in specs, tests and code names, so everyone reads the same thing.
+- **The agent drafts, Graham resolves.** For each slice the agent drafts the spec from Graham's request and lists the flagged decisions with options, recommended first. Graham answers only those.
+- **No process for its own sake.** Do not add spec tooling, templates or generated planning documents unless a logged reason shows they help. The spec is a tool for clarity, not a form to fill.
+
 ## Project overrides
 - **Git (replaces section 4's confirmation rule, and the matching lines in section 8):** work on a `slice-*` branch. Commit and push there without asking, staging files by name, then show the commit message and file list in the reply. Never commit or push to `main`, and never force-push. Never merge a pull request; Graham squash-merges them. Do not change git config.
 - Graham writes `docs/domain_primer.md` and the seed-data specification. Do not create or edit them.
