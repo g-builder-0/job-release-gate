@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from django.conf import settings
-from django.db.models import Prefetch
+from django.db.models import Case, Prefetch, When
 
 from shop import deviations
 from shop.models import (
@@ -99,6 +99,28 @@ class Shortage:
 
 class UnknownJob(LookupError):
     pass
+
+
+class NotOpen(LookupError):
+    """The job is stored but is not open, so there is nothing to check (D-136, D-142)."""
+
+    WHAT = {
+        Job.Status.RELEASED: "is already on the floor",
+        Job.Status.COMPLETE: "is complete",
+        Job.Status.CANCELLED: "was cancelled",
+    }
+
+    def __init__(self, job_number, status):
+        self.status = status
+        super().__init__(
+            f"{job_number} {self.WHAT[status]}, so there's nothing to check before release."
+        )
+
+
+def missing(job_number):
+    """The error for a job that is not among the open jobs: unknown, or not open."""
+    job = Job.objects.filter(job_number=job_number).first()
+    return UnknownJob(job_number) if job is None else NotOpen(job_number, job.status)
 
 
 def _plain(quantity):
@@ -232,7 +254,13 @@ class _Supply:
 
 
 def _jobs():
-    return Job.objects.order_by("priority", "promised_ship_date", "job_number").prefetch_related(
+    """Jobs that claim parts: released ones first, then open ones, each in allocation order
+    (D-025, D-136). Complete and cancelled jobs claim nothing."""
+    claiming = Job.objects.filter(status__in=[Job.Status.RELEASED, Job.Status.OPEN])
+    return claiming.order_by(
+        Case(When(status=Job.Status.RELEASED, then=0), default=1),
+        "priority", "promised_ship_date", "job_number",
+    ).prefetch_related(
         Prefetch(
             "bomline_set",
             queryset=BomLine.objects.select_related("part").order_by("line_number"),
@@ -279,13 +307,15 @@ def _cover(job, supply, as_of, substitutions):
 
 
 def evaluate(as_of, substitutions=None, deliveries=None):
-    """Every job's coverage, in allocation order (D-025). Approved substitutes take the place of
-    the original parts, or those of the given overlay (D-053). A supplier's latest delivery update
+    """Every open job's coverage, in allocation order (D-025); released jobs claim first
+    (D-136). Approved substitutes take the place of the original parts, or those of the given
+    overlay (D-053). A supplier's latest delivery update
     replaces the ERP promised date (D-109), and deliveries gives some purchase-order lines, by id,
     another date on top (D-104)."""
     substitutions = deviations.approved() if substitutions is None else substitutions
     supply = _Supply(deliveries or {})
-    return [_cover(job, supply, as_of, substitutions) for job in _jobs()]
+    covered = [(job, _cover(job, supply, as_of, substitutions)) for job in _jobs()]
+    return [result for job, result in covered if job.status == Job.Status.OPEN]
 
 
 def job_coverage(job_number, as_of):
@@ -293,7 +323,7 @@ def job_coverage(job_number, as_of):
     for result in evaluate(as_of):
         if result.job_number == job_number:
             return result
-    raise UnknownJob(job_number)
+    raise missing(job_number)
 
 
 def shortages(as_of):

@@ -23,7 +23,8 @@ Four things to know first:
 
 ## Supply and dates
 
-- Every stored job competes for parts; there is no job status yet to leave out finished or cancelled jobs.
+- Released jobs claim parts ahead of open ones from the ERP's stock and purchase orders. Parts already issued to a released job are assumed to be out of the ERP's stock, but the tool does not track issues, so it cannot tell when a released job's parts are only partly issued (D-136).
+- A released job's own shortages are not listed anywhere (D-138).
 - The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
 - A part with no supply gets no date. Its lead time is shown but not used to forecast one.
 - The delivery timeline moves one delivery at a time, so it does not say what happens when two are late together. It starts from each supplier's latest promised date but does not say how likely a delay is.

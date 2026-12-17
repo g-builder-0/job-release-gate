@@ -131,8 +131,10 @@ ENTITIES = {
         _serializer(
             m.Job,
             ["job_number", "customer", "family", "required_voltage_v", "required_sccr_a",
-             "promised_ship_date", "priority", "revision", "drawing_revision"],
+             "promised_ship_date", "priority", "revision", "drawing_revision", "status"],
             refs={"family": (m.AssemblyFamily, "code")},
+            # Required in the file, though stored jobs default to open (D-136, D-140).
+            extra={"status": serializers.ChoiceField(choices=m.Job.Status.choices)},
         ),
         ("job_number",),
     ),

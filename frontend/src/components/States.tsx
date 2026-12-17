@@ -45,6 +45,8 @@ export function Loaded<T>({
   children: (data: T) => ReactNode;
 }) {
   if (load.state === "loading") return <Loading what={what} />;
-  if (load.state === "error") return <ErrorBox error={load.error} onRetry={load.reload} />;
+  if (load.state === "error")
+    // Retry only where asking again could help (D-143).
+    return <ErrorBox error={load.error} onRetry={load.error.retryable ? load.reload : undefined} />;
   return <>{children(load.data)}</>;
 }

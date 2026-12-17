@@ -1,5 +1,5 @@
 // Slice 5 case 8: every screen has loading, empty and error states. All data is synthetic.
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { json, never, renderAt, serve, type Handler } from "../test/server";
@@ -88,11 +88,29 @@ describe("Job screen", () => {
     expect(await screen.findByText("Loading job J-99…")).toBeInTheDocument();
   });
 
-  test("an unknown job shows the server's message", async () => {
+  test("an unknown job shows the server's message, with no Retry that could not help", async () => {
     const missing = () => json({ detail: "No job J-99." }, 404);
     serve({ "GET /api/jobs/J-99/verdict/": missing, "GET /api/jobs/J-99/compliance/": missing, "GET /api/jobs/J-99/coverage/": missing, ...listEmpty });
     at();
     expect(await screen.findByRole("alert")).toHaveTextContent("No job J-99.");
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  });
+
+  // Slice 14, D-142: a job that is not open is a plain fact, not a failure.
+  test.each([
+    ["released", "Released", "J-99 is already on the floor, so there's nothing to check before release."],
+    ["complete", "Complete", "J-99 is complete, so there's nothing to check before release."],
+    ["cancelled", "Cancelled", "J-99 was cancelled, so there's nothing to check before release."],
+  ])("a %s job shows a plain notice", async (job_status, label, detail) => {
+    const notOpen = () => json({ detail, job_status }, 404);
+    serve({ "GET /api/jobs/J-99/verdict/": notOpen, "GET /api/jobs/J-99/compliance/": notOpen, "GET /api/jobs/J-99/coverage/": notOpen, ...listEmpty });
+    at();
+    await screen.findByText(detail);
+    const notice = screen.getByRole("status");
+    expect(notice).toHaveTextContent(`${label}${detail}`);
+    expect(within(notice).getByRole("link", { name: "Back to the release board" })).toHaveAttribute("href", "/board");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 });
 

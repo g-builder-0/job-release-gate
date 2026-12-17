@@ -8,8 +8,15 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly reasons: string[] = [],
+    /** Set when the job asked for is not open, such as "released" (Slice 14, D-142). */
+    readonly jobStatus?: string,
   ) {
     super(message);
+  }
+
+  /** Whether asking again could give a different answer: no answer at all, or a server fault. */
+  get retryable(): boolean {
+    return this.status === 0 || this.status >= 500;
   }
 }
 
@@ -54,7 +61,9 @@ export function messageFor(status: number, body: unknown): string {
     );
     if (fields.length) return fields.join(" ");
   }
-  return `The server answered with status ${status}. Retry, and if it happens again, check the server log.`;
+  return status >= 500
+    ? `The server answered with status ${status}. Retry, and if it happens again, check the server log.`
+    : `The server answered with status ${status}.`;
 }
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
@@ -76,7 +85,11 @@ export async function call<T>(request: Promise<Result<T>>): Promise<T> {
       error && typeof error === "object" && Array.isArray((error as { reasons?: unknown }).reasons)
         ? ((error as { reasons: string[] }).reasons)
         : [];
-    throw new ApiError(messageFor(response.status, error), response.status, reasons);
+    const jobStatus =
+      error && typeof error === "object" && typeof (error as { job_status?: unknown }).job_status === "string"
+        ? (error as { job_status: string }).job_status
+        : undefined;
+    throw new ApiError(messageFor(response.status, error), response.status, reasons, jobStatus);
   }
   return data;
 }

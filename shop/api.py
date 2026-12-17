@@ -23,6 +23,12 @@ class AsOfSerializer(serializers.Serializer):
     )
 
 
+def _not_open(exc):
+    """A job that is not open: 404 with the plain reason and the job's status, so the screen can
+    show a notice instead of an error (D-142)."""
+    return Response({"detail": str(exc), "job_status": exc.status}, status=http.HTTP_404_NOT_FOUND)
+
+
 class SourceSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(
         choices=[
@@ -129,6 +135,8 @@ class JobCoverageView(APIView):
             result = coverage.job_coverage(job_number, as_of)
         except coverage.UnknownJob:
             raise NotFound(f"No job {job_number}.") from None
+        except coverage.NotOpen as exc:
+            return _not_open(exc)
         return Response(JobCoverageResponse({"as_of": as_of, "job": result}).data)
 
 
@@ -228,6 +236,8 @@ class JobComplianceView(APIView):
             result = compliance.job_compliance(job_number, as_of)
         except compliance.UnknownJob:
             raise NotFound(f"No job {job_number}.") from None
+        except coverage.NotOpen as exc:
+            return _not_open(exc)
         return Response(JobComplianceResponse({"as_of": as_of, "job": result}).data)
 
 
@@ -377,6 +387,8 @@ class JobVerdictView(APIView):
             result = verdict.job_verdict(job_number, as_of)
         except verdict.UnknownJob:
             raise NotFound(f"No job {job_number}.") from None
+        except coverage.NotOpen as exc:
+            return _not_open(exc)
         return Response(JobVerdictResponse({"as_of": as_of, "job": result}).data)
 
 
