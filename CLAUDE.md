@@ -13,9 +13,10 @@ Run from the project root in PowerShell, with the project's own interpreter.
 | Test | `.venv\Scripts\python.exe -m pytest` |
 | Lint | `.venv\Scripts\python.exe -m ruff check .` |
 | Generate schema | `.venv\Scripts\python.exe manage.py spectacular --validate --fail-on-warn --file openapi.yaml` |
+| Generate import contract | `.venv\Scripts\python.exe manage.py import_contract` |
 | Update lock file | Edit `requirements.in`, install it, then `.venv\Scripts\python.exe -m pip freeze > requirements.txt` |
 
-Definition of done for any step: the test and lint commands pass, and the schema generates.
+Definition of done for any step: the test and lint commands pass, and the schema and import contract generate.
 
 ## 1. Decisions: Graham decides the few that matter, the agent decides the rest
 The spec is the source of truth and the code is its implementation (section 10). Graham's attention goes to what the system must do and to the few constraints that are costly to change. The agent decides everything else and records it (section 2).
@@ -133,6 +134,7 @@ Basis: Piskala (2026), "Spec-Driven Development: From Code to Contract in the Ag
 ## Conventions
 - `config/` holds Django settings and URLs. Tests live in `tests/`.
 - `openapi.yaml` is generated. Regenerate it with every API change; never edit it by hand.
+- `import_contract.json` and `docs/import_format.md` are generated. Regenerate them with every change to an import file's columns or rules; never edit them by hand.
 - All data is synthetic, and is labeled that way wherever it appears.
 - Use the glossary terms in code, comments, and screen text.
 - Screens follow `docs/design_direction.md` (palette, type, density, components). The front end is in `frontend/`; its TypeScript API types are generated from `openapi.yaml` (`npm.cmd run gen:api`), never edited by hand. Python tests live in `tests/`; front-end tests live beside their code and in `frontend/e2e/`.

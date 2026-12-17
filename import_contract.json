@@ -1,0 +1,490 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Job Release Gate: ERP import files",
+  "description": "One file per entry, as CSV (header row first) or JSON (a list of objects), loaded in x-load-order. An empty CSV cell or a JSON null counts as a missing value. Other columns are ignored. A row whose x-key matches a stored record updates it; any other row creates one. A row that breaks a rule is rejected with its row number and reason, and the other rows still load. All data is synthetic.",
+  "x-load-order": [
+    "families",
+    "components",
+    "jobs",
+    "revisions",
+    "bom_lines",
+    "routing_steps",
+    "stock",
+    "po_lines",
+    "receipts",
+    "alternates"
+  ],
+  "$defs": {
+    "families": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "standard": {
+          "enum": [
+            "UL 508A",
+            "UL 891",
+            "UL 67"
+          ]
+        },
+        "envelope_max_current_a": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "envelope_max_voltage_v": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "envelope_max_sccr_a": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "standard"
+      ],
+      "x-key": [
+        "code"
+      ]
+    },
+    "components": {
+      "type": "object",
+      "properties": {
+        "part_number": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "catalog_number": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "ul_status": {
+          "enum": [
+            "listed",
+            "recognized",
+            "classified",
+            "none"
+          ]
+        },
+        "voltage_rating_v": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "current_rating_a": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sccr_a": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sccr_basis": {
+          "enum": [
+            "marked",
+            "defaulted",
+            "unknown"
+          ]
+        },
+        "interrupting_rating_a": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "combination_rated": {
+          "type": "boolean",
+          "default": false
+        },
+        "lead_time_days": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "part_number",
+        "manufacturer",
+        "catalog_number",
+        "category",
+        "ul_status",
+        "sccr_basis",
+        "lead_time_days"
+      ],
+      "x-key": [
+        "part_number"
+      ],
+      "x-rules": [
+        {
+          "columns": [
+            "sccr_a",
+            "sccr_basis"
+          ],
+          "rule": "sccr_a is empty when sccr_basis is unknown, and given otherwise."
+        }
+      ]
+    },
+    "jobs": {
+      "type": "object",
+      "properties": {
+        "job_number": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "customer": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "family": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "families",
+            "column": "code"
+          }
+        },
+        "required_voltage_v": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "required_sccr_a": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "promised_ship_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "drawing_revision": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "status": {
+          "enum": [
+            "open",
+            "released",
+            "complete",
+            "cancelled"
+          ]
+        }
+      },
+      "required": [
+        "job_number",
+        "customer",
+        "family",
+        "required_voltage_v",
+        "required_sccr_a",
+        "promised_ship_date",
+        "priority",
+        "revision",
+        "drawing_revision",
+        "status"
+      ],
+      "x-key": [
+        "job_number"
+      ]
+    },
+    "revisions": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "jobs",
+            "column": "job_number"
+          }
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "eco_number": {
+          "type": "string",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "job",
+        "revision",
+        "eco_number"
+      ],
+      "x-key": [
+        "job",
+        "revision"
+      ]
+    },
+    "bom_lines": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "jobs",
+            "column": "job_number"
+          }
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "line_number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "part": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "components",
+            "column": "part_number"
+          }
+        },
+        "quantity": {
+          "type": "number",
+          "x-decimal-places": 3
+        },
+        "circuit_role": {
+          "enum": [
+            "power",
+            "control"
+          ]
+        }
+      },
+      "required": [
+        "job",
+        "revision",
+        "line_number",
+        "part",
+        "quantity",
+        "circuit_role"
+      ],
+      "x-key": [
+        "job",
+        "revision",
+        "line_number"
+      ]
+    },
+    "routing_steps": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "jobs",
+            "column": "job_number"
+          }
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "work_center": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "hours": {
+          "type": "number",
+          "x-decimal-places": 2
+        }
+      },
+      "required": [
+        "job",
+        "revision",
+        "sequence",
+        "work_center",
+        "hours"
+      ],
+      "x-key": [
+        "job",
+        "revision",
+        "sequence"
+      ]
+    },
+    "stock": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "components",
+            "column": "part_number"
+          }
+        },
+        "quantity_on_hand": {
+          "type": "number",
+          "x-decimal-places": 3
+        }
+      },
+      "required": [
+        "part",
+        "quantity_on_hand"
+      ],
+      "x-key": [
+        "part"
+      ]
+    },
+    "po_lines": {
+      "type": "object",
+      "properties": {
+        "po_number": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "line_number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "part": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "components",
+            "column": "part_number"
+          }
+        },
+        "quantity_open": {
+          "type": "number",
+          "x-decimal-places": 3
+        },
+        "requested_date": {
+          "type": "string",
+          "format": "date",
+          "description": "The date the buyer asked the supplier for."
+        },
+        "promised_date": {
+          "type": "string",
+          "format": "date",
+          "description": "The date the supplier confirmed; blank until then."
+        }
+      },
+      "required": [
+        "po_number",
+        "line_number",
+        "part",
+        "quantity_open",
+        "requested_date"
+      ],
+      "x-key": [
+        "po_number",
+        "line_number"
+      ]
+    },
+    "receipts": {
+      "type": "object",
+      "properties": {
+        "receipt_number": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "po_number": {
+          "type": "string"
+        },
+        "po_line_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "quantity": {
+          "type": "number",
+          "x-decimal-places": 3
+        },
+        "received_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "verification": {
+          "enum": [
+            "verified",
+            "pending",
+            "failed"
+          ]
+        }
+      },
+      "required": [
+        "receipt_number",
+        "po_number",
+        "po_line_number",
+        "quantity",
+        "received_date",
+        "verification"
+      ],
+      "x-key": [
+        "receipt_number"
+      ],
+      "x-rules": [
+        {
+          "columns": [
+            "po_number",
+            "po_line_number"
+          ],
+          "rule": "po_number and po_line_number name a row already in po_lines."
+        }
+      ]
+    },
+    "alternates": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "components",
+            "column": "part_number"
+          }
+        },
+        "substitute": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "components",
+            "column": "part_number"
+          }
+        },
+        "family": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "families",
+            "column": "code"
+          }
+        },
+        "approved_by": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "rationale": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "part",
+        "substitute",
+        "family",
+        "approved_by",
+        "rationale"
+      ],
+      "x-key": [
+        "part",
+        "substitute",
+        "family"
+      ]
+    }
+  }
+}
