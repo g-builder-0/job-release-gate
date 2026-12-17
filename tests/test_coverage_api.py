@@ -66,6 +66,7 @@ def test_shortages_endpoint(signed_in):
             "part": "P-950",
             "total_short": "2.000",
             "lead_time_days": 12,
+            "estimated_arrival": "2027-01-16",  # Slice 16: 2027-01-04 + 12 days
             "most_urgent_priority": 1,
             "jobs": [{"job_number": "J-95", "short_quantity": "2.000"}],
         }

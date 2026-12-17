@@ -673,6 +673,11 @@ export interface components {
             /** Format: decimal */
             total_short: string;
             lead_time_days: number;
+            /**
+             * Format: date
+             * @description Estimate only, not a promise: the as-of date plus the lead time in calendar days, if the part were ordered then. Never used for a job's dates (D-146).
+             */
+            estimated_arrival: string;
             most_urgent_priority: number;
             jobs: components["schemas"]["ShortJob"][];
         };

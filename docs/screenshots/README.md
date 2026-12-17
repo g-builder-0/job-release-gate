@@ -7,7 +7,7 @@ Pictures of the running screens, taken by `npm.cmd run screenshots` in `frontend
 | `sign-in-*.png` | The sign-in screen. |
 | `release-board-*.png` | The production supervisor's release board: a count per verdict that filters the list, and every job's verdict, ready jobs first, with all its reasons. |
 | `release-board-full-screen-*.png` | The same board in full-screen mode for a shop-floor display. |
-| `shortages-*.png` | The buyer's shortages: PB-1 blocks J-84, with the purchase-order line and receipt already counted. |
+| `shortages-*.png` | The buyer's shortages: PB-1 blocks J-84, with the purchase-order line and receipt already counted, and each part's estimated arrival marked as an estimate, not a promise. |
 | `job-1366.png`, `job-1920.png` | Job J-80 as a buyer sees it: blocked by R-03, with the next step, the part that causes the problem labeled, and the passing rules behind a count. |
 | `job-propose-*.png` | The same job with the form to propose a substitute for OL-5 open. |
 | `substitution-reviews-*.png` | The engineer's queue of substitution requests. |

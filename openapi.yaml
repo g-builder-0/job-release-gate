@@ -1505,6 +1505,12 @@ components:
           pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
         lead_time_days:
           type: integer
+        estimated_arrival:
+          type: string
+          format: date
+          description: 'Estimate only, not a promise: the as-of date plus the lead
+            time in calendar days, if the part were ordered then. Never used for a
+            job''s dates (D-146).'
         most_urgent_priority:
           type: integer
         jobs:
@@ -1512,6 +1518,7 @@ components:
           items:
             $ref: '#/components/schemas/ShortJob'
       required:
+      - estimated_arrival
       - jobs
       - lead_time_days
       - most_urgent_priority

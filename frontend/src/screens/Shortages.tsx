@@ -28,6 +28,19 @@ export function countedText(entry: Counted): string {
     : `${entry.reference}: ${entry.quantity}, received, waiting for verification`;
 }
 
+/** For buyers only: when the part could arrive if ordered now. Marked so nobody reads it as a
+ * promise to a customer or supplier; no job takes a date from it (Slice 16, D-146). */
+function Estimate({ shortage, asOf }: { shortage: Shortage; asOf: string }) {
+  return (
+    <div className="estimate">
+      <span>{shortage.estimated_arrival}</span> <span className="estimate-tag">Estimate, not a promise</span>
+      <div className="estimate-working">
+        if ordered on {asOf}, {shortage.lead_time_days}-day lead time
+      </div>
+    </div>
+  );
+}
+
 export function Shortages() {
   const { asOf } = useAsOf();
   const query = { as_of: asOf };
@@ -55,7 +68,7 @@ export function Shortages() {
                 { header: "Short", cell: (s) => quantity(s.total_short), numeric: true },
                 { header: "Jobs blocked", cell: (s) => s.jobs.length, numeric: true },
                 { header: "Jobs", cell: (s) => <JobLinks jobs={s.jobs.map((j) => j.job_number)} /> },
-                { header: "Lead time (days)", cell: (s) => s.lead_time_days, numeric: true },
+                { header: "Estimated arrival", cell: (s) => <Estimate shortage={s} asOf={asOf} /> },
                 {
                   header: "Already counted",
                   cell: (s) => {

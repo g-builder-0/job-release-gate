@@ -253,3 +253,26 @@ def test_shop_hours_setting_changes_production_days(settings):
 
 def test_shop_hours_default_is_eight(settings):
     assert settings.SHOP_HOURS_PER_DAY == 8
+
+
+# Slice 16, Examples B and C: the lead-time estimate (D-146, D-147).
+def test_example_b_shortage_list_gives_lead_time_estimates():
+    example_e()
+
+    result = shortages(AS_OF)
+
+    assert [(s.part, s.estimated_arrival) for s in result] == [
+        ("P-400", day(14)),
+        ("P-500", day(3, month=2)),
+    ]
+
+
+def test_example_c_estimates_give_jobs_no_dates():
+    example_e()
+    shortages(AS_OF)
+
+    results = {r.job_number: r for r in evaluate(AS_OF)}
+
+    for number in ("J-42", "J-43"):
+        result = results[number]
+        assert (result.status, result.start_date, result.ship_date) == ("short", None, None)
