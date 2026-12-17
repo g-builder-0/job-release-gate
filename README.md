@@ -280,6 +280,8 @@ Graham directed the work, and a coding agent (Claude Code) wrote the code, the t
 - Tested combinations (current-limiting devices and series-rated pairs) are only flagged for an engineer; their rating is not worked out, and there is nowhere to record the engineer's answer.
 - An approved substitution is not sent back to the ERP, so someone must enter it there or tell the floor.
 - It runs only on development servers. Nothing is set up for deployment.
+- Every supplier and carrier signs delivery updates with the same shared secret. Anyone who has it can send an update under any sender's name, and stopping one sender means changing the secret for all of them.
+- "Latest wins" compares the senders' own clocks (`sent_at`). Two senders whose clocks differ by a few minutes can have their updates about the same purchase-order line applied in the wrong order if they send them within those minutes. Updates from one sender are always in order.
 
 ## Project documents
 
