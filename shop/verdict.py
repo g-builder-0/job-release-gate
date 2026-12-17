@@ -134,4 +134,4 @@ def job_verdict(job_number, as_of, substitutions=None, rules=None):
     for result in evaluate(as_of, substitutions, rules):
         if result.job_number == job_number:
             return result
-    raise UnknownJob(job_number)
+    raise coverage.missing(job_number)

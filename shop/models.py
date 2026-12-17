@@ -62,7 +62,16 @@ class Component(models.Model):
 
 
 class Job(models.Model):
+    class Status(models.TextChoices):
+        # D-136: open jobs wait for release; released ones are on the floor and claim parts
+        # first; complete and cancelled ones are left out.
+        OPEN = "open"
+        RELEASED = "released"
+        COMPLETE = "complete"
+        CANCELLED = "cancelled"
+
     job_number = models.CharField(max_length=40, unique=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
     customer = models.CharField(max_length=100)
     family = models.ForeignKey(AssemblyFamily, on_delete=models.PROTECT)
     required_voltage_v = models.PositiveIntegerField()

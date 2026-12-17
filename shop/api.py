@@ -129,6 +129,8 @@ class JobCoverageView(APIView):
             result = coverage.job_coverage(job_number, as_of)
         except coverage.UnknownJob:
             raise NotFound(f"No job {job_number}.") from None
+        except coverage.NotOpen as exc:
+            raise NotFound(str(exc)) from None
         return Response(JobCoverageResponse({"as_of": as_of, "job": result}).data)
 
 
@@ -228,6 +230,8 @@ class JobComplianceView(APIView):
             result = compliance.job_compliance(job_number, as_of)
         except compliance.UnknownJob:
             raise NotFound(f"No job {job_number}.") from None
+        except coverage.NotOpen as exc:
+            raise NotFound(str(exc)) from None
         return Response(JobComplianceResponse({"as_of": as_of, "job": result}).data)
 
 
@@ -377,6 +381,8 @@ class JobVerdictView(APIView):
             result = verdict.job_verdict(job_number, as_of)
         except verdict.UnknownJob:
             raise NotFound(f"No job {job_number}.") from None
+        except coverage.NotOpen as exc:
+            raise NotFound(str(exc)) from None
         return Response(JobVerdictResponse({"as_of": as_of, "job": result}).data)
 
 

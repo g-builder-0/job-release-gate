@@ -85,6 +85,21 @@ def test_ordinary_jobs_are_ready(seeded):
     assert {v.verdict for v in ordinary.values()} == {"ready"}
 
 
+def test_jobs_that_are_not_open_get_no_verdict(seeded):
+    """Slice 14 Example E (D-141)."""
+    statuses = dict(Job.objects.exclude(status="open").values_list("job_number", "status"))
+    assert statuses == {"J-122": "released", "J-123": "complete", "J-124": "cancelled"}
+    assert len(verdicts()) == 44
+    assert not set(statuses) & set(verdicts())
+
+
+def test_complete_and_cancelled_jobs_would_take_parts_if_counted(seeded):
+    """J-123 and J-124 matter: counted as open, they would leave open jobs short."""
+    Job.objects.filter(job_number__in=["J-123", "J-124"]).update(status="open")
+    assert any(job.status == coverage.Status.SHORT and job.job_number.startswith("J-2")
+               for job in coverage.evaluate(AS_OF))
+
+
 def test_default_rating_that_meets_the_requirement_is_flagged_but_ready(seeded):
     result = compliance.job_compliance("J-201", AS_OF)
     assert result.status == "pass"
@@ -135,7 +150,7 @@ def test_loading_twice_changes_nothing(seeded):
     call_command("seed_shop", str(SEED / "synthetic_shop"), stdout=out)
     for line in out.getvalue().splitlines():
         assert "0 created, 0 updated" in line and "0 rejected" in line
-    assert Job.objects.count() == 44
+    assert Job.objects.count() == 47
 
 
 def test_situations_17_and_19_are_rejected_by_the_import(seeded):

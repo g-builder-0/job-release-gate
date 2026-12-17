@@ -70,6 +70,9 @@ Job numbers are 100 plus the situation number. Jobs J-201 to J-225 are ordinary 
 | none | 19: receipt for a purchase-order line that does not exist | Row rejected by the import |
 | J-120 | Switchboard family with no envelope values | Needs review, R-05 |
 | J-121 | 21: purchase order with no date confirmed by the supplier (added by Slice 13, D-130) | Needs review |
+| J-122 | 22: released job (added by Slice 14, D-141) | No verdict |
+| J-123 | 23: complete job that would take MC-10 if counted (Slice 14) | No verdict |
+| J-124 | 24: cancelled job that would take MC-10 if counted (Slice 14) | No verdict |
 | J-201 | Ordinary, with a defaulted terminal block that meets the requirement | Ready, flagged by R-02 |
 
 Differences from the list Graham approved, each because of how the app already works (D-081):

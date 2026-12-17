@@ -26,7 +26,7 @@ ROWS = {
             "job_number": "J-1", "customer": "Synthetic Customer", "family": "CP",
             "required_voltage_v": "480", "required_sccr_a": "10000",
             "promised_ship_date": "2027-02-01", "priority": "1", "revision": "A",
-            "drawing_revision": "A",
+            "drawing_revision": "A", "status": "open",
         },
     ],
     "revisions": [

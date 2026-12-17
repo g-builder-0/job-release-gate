@@ -58,6 +58,11 @@ def request_substitution(user, job_number, line_number, substitute, reason):
     job = Job.objects.filter(job_number=job_number).first()
     if job is None:
         errors["job_number"] = [f"No job {job_number}."]
+    elif job.status != Job.Status.OPEN:  # D-139
+        errors["job_number"] = [
+            f"{job_number} is {job.status}. Substitutes can be proposed only for open jobs."
+        ]
+        job = None
     part = Component.objects.filter(part_number=substitute).first()
     if part is None:
         errors["substitute"] = [f"No part {substitute}."]

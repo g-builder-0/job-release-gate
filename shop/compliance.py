@@ -418,7 +418,8 @@ def _overall(results):
 
 def _jobs():
     return (
-        Job.objects.select_related("family")
+        Job.objects.filter(status=Job.Status.OPEN)  # only open jobs get a verdict (D-136)
+        .select_related("family")
         .order_by("priority", "promised_ship_date", "job_number")
         .prefetch_related(
             Prefetch(
@@ -469,4 +470,4 @@ def job_compliance(job_number, as_of, rules=None, substitutions=None):
     for result in evaluate(as_of, rules, substitutions):
         if result.job_number == job_number:
             return result
-    raise UnknownJob(job_number)
+    raise coverage.missing(job_number)

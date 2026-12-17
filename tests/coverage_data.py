@@ -47,10 +47,11 @@ def part(part_number, stock=None, lead_time_days=10):
     return component
 
 
-def job(job_number, priority, promised, lines=(), hours=(8,), revision="A"):
+def job(job_number, priority, promised, lines=(), hours=(8,), revision="A", status="open"):
     """lines: (part, quantity) pairs, numbered from 1. hours: one routing step per value."""
     record = Job.objects.create(
         job_number=job_number,
+        status=status,
         customer="Synthetic Customer",
         family=family(),
         required_voltage_v=1,
