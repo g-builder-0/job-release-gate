@@ -113,7 +113,7 @@ test("rows 5 to 7: a missing rating, a tested combination, an empty envelope", (
 test("rows 8 and 9: a receipt waiting for verification, and an overdue purchase order", () => {
   const receipt = line(1, "CB-1", {
     status: "needs_review", covered_date: null,
-    sources: [{ kind: "pending_receipt", reference: "REC-1", quantity: "1.000", date: null }],
+    sources: [{ kind: "pending_receipt", reference: "REC-1", quantity: "1.000", date: null, requested_date: null }],
   });
   expect(nextStep(facts({ lines: [receipt] }, "warehouse"))).toEqual({
     text: "The warehouse verifies receipt REC-1 and records it in the ERP.",
@@ -121,7 +121,7 @@ test("rows 8 and 9: a receipt waiting for verification, and an overdue purchase 
   });
   const overdue = line(1, "CB-1", {
     status: "needs_review", covered_date: null,
-    sources: [{ kind: "purchase_order", reference: "PO-1 line 1", quantity: "1.000", date: "2026-12-18" }],
+    sources: [{ kind: "purchase_order", reference: "PO-1 line 1", quantity: "1.000", date: "2026-12-18", requested_date: "2026-12-18" }],
   });
   expect(nextStep(facts({ lines: [overdue] }, "buyer"))).toEqual({
     text: "A buyer confirms a new date with the supplier for PO-1 line 1, which is overdue.",
@@ -129,12 +129,22 @@ test("rows 8 and 9: a receipt waiting for verification, and an overdue purchase 
 });
 
 test("row 9: only the overdue order is named when another is on time", () => {
-  const order = (reference: string, date: string) => ({ kind: "purchase_order" as const, reference, quantity: "1.000", date });
+  const order = (reference: string, date: string) => ({ kind: "purchase_order" as const, reference, quantity: "1.000", date, requested_date: date });
   const mixed = line(1, "CB-1", {
     status: "needs_review", covered_date: null,
     sources: [order("PO-2 line 1", "2027-01-04"), order("PO-1 line 1", "2026-12-18")],
   });
   expect(nextStep(facts({ lines: [mixed] }, "buyer"))?.text).toMatch(/for PO-1 line 1, which is overdue\.$/);
+});
+
+test("row 9b: a purchase order with no date confirmed by the supplier (Slice 13, D-135)", () => {
+  const unconfirmed = line(1, "PS-21", {
+    status: "needs_review", covered_date: null,
+    sources: [{ kind: "purchase_order", reference: "PO-121 line 1", quantity: "1.000", date: null, requested_date: "2027-01-20" }],
+  });
+  expect(nextStep(facts({ lines: [unconfirmed] }, "buyer"))).toEqual({
+    text: "A buyer asks the supplier to confirm a date for PO-121 line 1, requested for 2027-01-20.",
+  });
 });
 
 test("row 10: an unreviewed rule", () => {

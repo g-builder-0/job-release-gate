@@ -47,7 +47,7 @@ ROWS = {
     ],
     "po_lines": [
         {"po_number": "PO-1", "line_number": "1", "part": "P-200", "quantity_open": "2",
-         "promise_date": "2027-01-15"},
+         "requested_date": "2027-01-15", "promised_date": "2027-01-15"},
     ],
     "receipts": [
         {"receipt_number": "R-1", "po_number": "PO-1", "po_line_number": "1", "quantity": "1",

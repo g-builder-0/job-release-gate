@@ -5,7 +5,7 @@ import { DataTable } from "../components/DataTable";
 import { JobLinks } from "../components/JobLinks";
 import { Page } from "../components/Page";
 import { Loaded } from "../components/States";
-import { quantity } from "../format";
+import { quantity, supplyDate } from "../format";
 import { useLoad } from "../useLoad";
 import { countedSupply, type Counted } from "./supply";
 
@@ -19,9 +19,12 @@ export function rankShortages(shortages: Shortage[]): Shortage[] {
   );
 }
 
-function countedText(entry: Counted): string {
+export function countedText(entry: Counted): string {
+  const promised = entry.requested_date && !entry.date
+    ? supplyDate(null, entry.requested_date)
+    : `promised ${entry.date ?? "not known"}`;
   return entry.kind === "purchase_order"
-    ? `${entry.reference}: ${entry.quantity}, promised ${entry.date ?? "not known"}`
+    ? `${entry.reference}: ${entry.quantity}, ${promised}`
     : `${entry.reference}: ${entry.quantity}, received, waiting for verification`;
 }
 

@@ -246,7 +246,8 @@ def test_example_o_partial_envelope_on_other_family_is_checked():
 def _pending_only(component):
     line = PurchaseOrderLine.objects.create(
         po_number="PO-1", line_number=1, part=component, quantity_open=Decimal(0),
-        promise_date=AS_OF,
+        requested_date=AS_OF,
+        promised_date=AS_OF,
     )
     receipt("RC-1", line, 1, "pending")
 

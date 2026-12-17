@@ -34,7 +34,13 @@ class SourceSerializer(serializers.Serializer):
     reference = serializers.CharField(allow_null=True, help_text="PO line or receipt number.")
     quantity = serializers.DecimalField(max_digits=12, decimal_places=3)
     date = serializers.DateField(
-        allow_null=True, help_text="When it is available, or null if unknown."
+        allow_null=True,
+        help_text="When it is available, or null if unknown. A purchase-order line with no date "
+        "confirmed by the supplier has null here (D-129).",
+    )
+    requested_date = serializers.DateField(
+        allow_null=True,
+        help_text="For a purchase-order line, the date the buyer asked for; otherwise null.",
     )
 
 

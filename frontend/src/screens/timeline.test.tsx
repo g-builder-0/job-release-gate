@@ -18,7 +18,7 @@ function waiting(job: string, reference: string, date: string, extra: Partial<Jo
     start_date: date,
     lines: [{
       line_number: 1, part: "P-400", quantity: "2.000", status: "covered", covered_date: date, short_quantity: "0.000",
-      sources: [{ kind: "purchase_order", reference, quantity: "2.000", date }], reasons: [],
+      sources: [{ kind: "purchase_order", reference, quantity: "2.000", date, requested_date: date }], reasons: [],
     }],
     ...extra,
   });

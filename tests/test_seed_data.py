@@ -39,6 +39,7 @@ SITUATIONS = {
     "J-116": ("blocked", "Short 1 of CB-16."),
     "J-118": ("blocked", "R-07: No routing at revision A."),
     "J-120": ("needs_review", "R-05: Family SBX is a UL 891 switchboard with no maximum"),
+    "J-121": ("needs_review", "PO-121 line 1, which has no date confirmed by the supplier"),
 }
 
 
@@ -134,7 +135,7 @@ def test_loading_twice_changes_nothing(seeded):
     call_command("seed_shop", str(SEED / "synthetic_shop"), stdout=out)
     for line in out.getvalue().splitlines():
         assert "0 created, 0 updated" in line and "0 rejected" in line
-    assert Job.objects.count() == 43
+    assert Job.objects.count() == 44
 
 
 def test_situations_17_and_19_are_rejected_by_the_import(seeded):
@@ -167,7 +168,9 @@ def test_tipping_points_match_trying_every_day(seeded):
     tried = {}
     limits = {}
     for line in PurchaseOrderLine.objects.filter(quantity_open__gt=0):
-        start = max(line.promise_date, AS_OF)
+        if line.promised_date is None:
+            continue  # unconfirmed: nothing to be late against (D-133)
+        start = max(line.promised_date, AS_OF)
         reference = coverage.reference(line)
         limits[reference] = start + datetime.timedelta(days=30)
         already = late({line.pk: start})

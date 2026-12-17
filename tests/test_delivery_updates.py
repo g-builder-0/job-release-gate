@@ -85,7 +85,7 @@ def test_a_new_date_applies_and_records_what_changed():
     assert ship_changes(answer) == {"J-41": ("2027-01-12", "2027-01-14")}
     assert ships()["J-41"] == (day(13), day(14), "on_time")
     assert ships()["J-42"] == (day(18), day(19), "on_time")
-    assert PurchaseOrderLine.objects.get(po_number="PO-41").promise_date == day(11)
+    assert PurchaseOrderLine.objects.get(po_number="PO-41").promised_date == day(11)
 
 
 # Case 2: Example B

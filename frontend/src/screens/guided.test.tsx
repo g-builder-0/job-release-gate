@@ -168,7 +168,7 @@ test("case 10: a refusal from the server still shows", async () => {
 
 // The sidebar, in the whole app.
 const pending = (part: string) => line(1, part, {
-  status: "needs_review", covered_date: null, sources: [{ kind: "pending_receipt", reference: "REC-1", quantity: "1.000", date: null }],
+  status: "needs_review", covered_date: null, sources: [{ kind: "pending_receipt", reference: "REC-1", quantity: "1.000", date: null, requested_date: null }],
 });
 const short = (part: string) => line(2, part, { status: "short", short_quantity: "1.000", covered_date: null });
 const held = (job_number: string, ...results: unknown[]) => ({ job_number, status: "fail", required_sccr_a: 1, computed_sccr_a: 1, results, part_problems: [] });

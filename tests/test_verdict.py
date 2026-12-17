@@ -88,7 +88,8 @@ def test_supply_needs_review_alone_gives_needs_review():
     # Slice 3 Example P on a control line: compliance passes, supply needs review.
     relay = part("CR-3", sccr_a=1_000, stock=None)
     line = PurchaseOrderLine.objects.create(
-        po_number="PO-1", line_number=1, part=relay, quantity_open=0, promise_date=AS_OF
+        po_number="PO-1", line_number=1, part=relay, quantity_open=0,
+        requested_date=AS_OF, promised_date=AS_OF,
     )
     receipt("RC-1", line, 1, "pending")
     job("J-81", lines=[*tennant_parts("OL-10"), (relay, "control")])

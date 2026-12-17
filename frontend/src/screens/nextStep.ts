@@ -93,6 +93,12 @@ export function nextStep({ verdict, compliance, coverage, requests, asOf, user }
   const overdue = uncertain.find((source) => source.kind === "purchase_order" && source.date !== null && source.date < asOf);
   if (overdue)
     return { text: `A buyer confirms a new date with the supplier for ${overdue.reference}, which is overdue.` };
+  // 9b. No date confirmed by the supplier (Slice 13, D-135).
+  const unconfirmed = uncertain.find((source) => source.kind === "purchase_order" && source.date === null);
+  if (unconfirmed)
+    return {
+      text: `A buyer asks the supplier to confirm a date for ${unconfirmed.reference}, requested for ${unconfirmed.requested_date}.`,
+    };
 
   // 10. A rule nobody has reviewed.
   const unreviewed = compliance.results.find((r) => r.status === "needs_review" && !r.reviewed);

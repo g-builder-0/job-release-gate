@@ -166,7 +166,8 @@ ENTITIES = {
         m.PurchaseOrderLine,
         _serializer(
             m.PurchaseOrderLine,
-            ["po_number", "line_number", "part", "quantity_open", "promise_date"],
+            ["po_number", "line_number", "part", "quantity_open", "requested_date",
+             "promised_date"],
             refs=_PART,
         ),
         ("po_number", "line_number"),

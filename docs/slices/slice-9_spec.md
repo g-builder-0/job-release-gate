@@ -68,6 +68,7 @@ The first row that applies. A step nobody can take in this tool is stated withou
 | 7 | R-05 needs review | Enter the family's envelope values |
 | 8 | A receipt waits for verification | The warehouse verifies it |
 | 9 | A purchase order is overdue | A buyer confirms a new date |
+| 9b | A purchase order has no date confirmed by the supplier (added by Slice 13, D-135) | A buyer asks the supplier to confirm a date |
 | 10 | A rule is unreviewed | A rule approver reviews it |
 | 11 | At risk | Names the last part to arrive, or says the production time sets the date |
 | 12 | Ready | Start production, telling the floor about any substitute |

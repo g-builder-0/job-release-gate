@@ -55,6 +55,7 @@ class Source:
     reference: str | None
     quantity: Decimal
     date: datetime.date | None
+    requested_date: datetime.date | None = None  # purchase-order lines only (D-132)
 
 
 @dataclass
@@ -141,12 +142,14 @@ class _Supply:
         for line in po_lines:  # dates here are never saved (D-104, D-109)
             update = updates.get(line.pk)
             line.arrived = bool(update and update.event == DeliveryUpdate.Event.ARRIVED)
-            if update:
-                line.promise_date = update.date
+            line.date = update.date if update else line.promised_date  # None: unconfirmed
             if line.pk in deliveries:
-                line.promise_date = deliveries[line.pk]
+                line.date = deliveries[line.pk]
                 line.arrived = False
-        for line in sorted(po_lines, key=lambda p: (p.promise_date, p.po_number, p.line_number)):
+        # Confirmed lines first, by date; then unconfirmed ones, by requested date (D-131).
+        for line in sorted(po_lines, key=lambda p: (
+            p.date is None, p.date or p.requested_date, p.po_number, p.line_number
+        )):
             self.po_lines[line.part_id].append([line, line.quantity_open])
         self.pending = defaultdict(list)
         pending = Receipt.objects.filter(verification=Receipt.Verification.PENDING)
@@ -179,17 +182,24 @@ class _Supply:
                 continue
             entry[1] -= taken
             needed -= taken
-            coverage.sources.append(
-                Source(SourceKind.PURCHASE_ORDER, reference(po_line), taken, po_line.promise_date)
-            )
-            if po_line.arrived:  # at the dock, not yet verified by receiving (D-124)
+            coverage.sources.append(Source(
+                SourceKind.PURCHASE_ORDER, reference(po_line), taken, po_line.date,
+                po_line.requested_date,
+            ))
+            if po_line.date is None:  # no date confirmed by the supplier (D-129)
+                coverage.reasons.append(
+                    f"Needs {_plain(taken)} from {reference(po_line)}, which has no date "
+                    "confirmed by the supplier (requested "
+                    f"{po_line.requested_date.isoformat()})."
+                )
+            elif po_line.arrived:  # at the dock, not yet verified by receiving (D-124)
                 coverage.reasons.append(
                     f"Needs {_plain(taken)} from {reference(po_line)}, which arrived on "
-                    f"{po_line.promise_date.isoformat()} and is waiting for receiving."
+                    f"{po_line.date.isoformat()} and is waiting for receiving."
                 )
-            elif po_line.promise_date < as_of:
+            elif po_line.date < as_of:
                 coverage.reasons.append(
-                    f"{reference(po_line)} was promised for {po_line.promise_date.isoformat()}, "
+                    f"{reference(po_line)} was promised for {po_line.date.isoformat()}, "
                     "which has passed. Confirm a new date with the supplier."
                 )
 
@@ -271,7 +281,7 @@ def _cover(job, supply, as_of, substitutions):
 def evaluate(as_of, substitutions=None, deliveries=None):
     """Every job's coverage, in allocation order (D-025). Approved substitutes take the place of
     the original parts, or those of the given overlay (D-053). A supplier's latest delivery update
-    replaces the ERP promise date (D-109), and deliveries gives some purchase-order lines, by id,
+    replaces the ERP promised date (D-109), and deliveries gives some purchase-order lines, by id,
     another date on top (D-104)."""
     substitutions = deviations.approved() if substitutions is None else substitutions
     supply = _Supply(deliveries or {})
