@@ -14,7 +14,11 @@ from tests.workflow_data import request_substitute, signed_in
 
 pytestmark = pytest.mark.django_db
 
-NOT_OPEN = "J-2 is released, so it has no release verdict. Only open jobs are checked."
+NOT_OPEN = {
+    "released": "J-2 is already on the floor, so there's nothing to check before release.",
+    "complete": "J-2 is complete, so there's nothing to check before release.",
+    "cancelled": "J-2 was cancelled, so there's nothing to check before release.",
+}
 
 
 def test_example_a_released_job_claims_first():
@@ -39,13 +43,14 @@ def test_example_b_complete_and_cancelled_claim_nothing():
 
 
 @pytest.mark.parametrize("what", ["coverage", "compliance", "verdict"])
-def test_example_c_a_job_that_is_not_open_says_so(client, what):
+@pytest.mark.parametrize("status", ["released", "complete", "cancelled"])
+def test_example_c_a_job_that_is_not_open_says_so(client, what, status):
     widget = part("P-1", stock=1)
-    job("J-2", 5, day(29), [(widget, 1)], status="released")
+    job("J-2", 5, day(29), [(widget, 1)], status=status)
     client.force_login(User.objects.create_user("planner"))
     response = client.get(f"/api/jobs/J-2/{what}/?as_of=2027-01-04")
     assert response.status_code == 404
-    assert response.json()["detail"] == NOT_OPEN
+    assert response.json() == {"detail": NOT_OPEN[status], "job_status": status}
 
 
 def test_example_c_an_unknown_job_is_still_unknown(client):

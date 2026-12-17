@@ -16,6 +16,19 @@ import { useLoad } from "../useLoad";
 import { useWaiting } from "../waiting";
 import { nextStep } from "./nextStep";
 
+const STATUS_LABEL: Record<string, string> = { released: "Released", complete: "Complete", cancelled: "Cancelled" };
+
+/** A job that is not open: a plain fact, not a failure, so no error box and no Retry (D-142). */
+function NotOpenNotice({ status, message }: { status: string; message: string }) {
+  return (
+    <div className="notice" role="status">
+      <span className="badge tone-neutral">{STATUS_LABEL[status] ?? status}</span>
+      <p>{message}</p>
+      <Link to="/board">Back to the release board</Link>
+    </div>
+  );
+}
+
 export function sourceText(line: Line): string {
   return line.sources
     .map((s) => {
@@ -172,6 +185,9 @@ export function JobScreen() {
 
   return (
     <Page title={`Job ${jobNumber}`} question="Can this job be released, and if not, why not?">
+      {load.state === "error" && load.error.jobStatus ? (
+        <NotOpenNotice status={load.error.jobStatus} message={load.error.message} />
+      ) : (
       <Loaded load={load} what={`job ${jobNumber}`}>
         {([{ job: verdict }, { job: compliance }, { job: coverage }, { substitutions }]) => {
           const requests = substitutions.filter((s) => s.job_number === jobNumber);
@@ -344,6 +360,7 @@ export function JobScreen() {
           );
         }}
       </Loaded>
+      )}
     </Page>
   );
 }

@@ -1,6 +1,6 @@
 # Slice 14 plan: job status
 
-Spec: [slice-14_spec.md](slice-14_spec.md). Decisions: D-136 to D-141.
+Spec: [slice-14_spec.md](slice-14_spec.md). Decisions: D-136 to D-143.
 
 ## Steps
 
@@ -13,6 +13,7 @@ Spec: [slice-14_spec.md](slice-14_spec.md). Decisions: D-136 to D-141.
 7. Seed data: a `status` column on every job, and J-122 to J-124 with their revisions, bills of materials and routings (D-141).
 8. Generated files: `openapi.yaml` and the front end's types, if the schema changes.
 9. Docs: README, limitations, Slice 1 plan's situation list, decision log.
+10. Added after review: the job screen's plain notice for a job that is not open, and Retry only where asking again could help (D-142, D-143). The API's not-open answer carries `job_status` beside `detail`.
 
 ## Files
 

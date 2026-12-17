@@ -102,11 +102,18 @@ class UnknownJob(LookupError):
 
 
 class NotOpen(LookupError):
-    """The job is stored but is not open, so it has no release verdict (D-136, D-137)."""
+    """The job is stored but is not open, so there is nothing to check (D-136, D-142)."""
+
+    WHAT = {
+        Job.Status.RELEASED: "is already on the floor",
+        Job.Status.COMPLETE: "is complete",
+        Job.Status.CANCELLED: "was cancelled",
+    }
 
     def __init__(self, job_number, status):
+        self.status = status
         super().__init__(
-            f"{job_number} is {status}, so it has no release verdict. Only open jobs are checked."
+            f"{job_number} {self.WHAT[status]}, so there's nothing to check before release."
         )
 
 

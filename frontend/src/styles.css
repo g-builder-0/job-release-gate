@@ -208,6 +208,13 @@ ul.plain { list-style: none; margin: 0; padding: 0; }
   background: #e8f0fa; border: 1px solid #b9cfe9; border-radius: var(--radius);
 }
 .next-step h2 { margin: 0; font-size: 14px; }
+
+/* A job that is not open: a plain fact, not an error (D-142) */
+.notice {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 20px; margin: 8px 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.notice p { margin: 0; flex: 1 1 320px; font-size: 16px; }
 .next-step p { margin: 0; flex: 1 1 320px; font-size: 16px; }
 a.button { text-decoration: none; }
 
