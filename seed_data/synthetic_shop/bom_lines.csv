@@ -86,6 +86,10 @@ J-118,A,4,TB-10,2,power
 J-120,A,1,MB-25,1,power
 J-120,A,2,BB-25,1,power
 J-120,A,3,CB-25,2,power
+J-121,A,1,CB-25,1,power
+J-121,A,2,TB-10,2,power
+J-121,A,3,PS-21,1,control
+J-121,A,4,CR-1,1,control
 J-201,A,1,CB-25,1,power
 J-201,A,2,MC-10,1,power
 J-201,A,3,OL-10,1,power

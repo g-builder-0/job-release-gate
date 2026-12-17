@@ -67,7 +67,9 @@ def risks(as_of):
         update = updates.get(line.pk)
         if update and update.event == DeliveryUpdate.Event.ARRIVED:
             continue  # the parts are here, so they cannot be late (D-114)
-        promised = update.date if update else line.promise_date  # supplier's latest (D-118)
+        promised = update.date if update else line.promised_date  # supplier's latest (D-118)
+        if promised is None:
+            continue  # not confirmed: no date to be late against (D-133)
         earliest = max(promised, as_of)
         already = _late(as_of, substitutions, {line.pk: earliest})
         late = _late(as_of, substitutions, {line.pk: as_of + LAST_DAY})

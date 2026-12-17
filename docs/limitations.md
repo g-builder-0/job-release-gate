@@ -30,7 +30,8 @@ Four things to know first:
 - A supplier's or carrier's latest date counts at once (D-109). A wrong message changes verdicts until a newer one corrects it; there is no buyer check first.
 - Delivery updates use one shared secret for every sender, so the tool cannot tell senders apart by key, and the `sender` field is taken on trust. A captured message can be sent again, but its `message_id` makes the repeat change nothing.
 - An update is about a whole purchase-order line; a partial shipment cannot be described. An "arrived" line is not stock: the job needs review until the receipt comes with an import and receiving verifies it (D-124).
-- After a supplier's update, the supplier's date stays in use while the line is open, even if a later import brings a different ERP promise date.
+- After a supplier's update, the supplier's date stays in use while the line is open, even if a later import brings a different ERP promised date.
+- A supplier's confirmation reaches the tool only through the ERP import's promised date or a delivery update; it cannot be recorded in the tool. A line with no confirmed date is left off the delivery timeline, because it has no date to be late against (D-133).
 - "Today" for a delivery update is the server's date in UTC. The screen refreshes each minute; updates are not pushed to it.
 - The timeline's sentences are about dates only. A job that is blocked or needs review is still named when a late delivery would make it miss its promised date.
 - Coverage is worked out on each request and not stored, and every request evaluates all jobs.

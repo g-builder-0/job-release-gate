@@ -80,13 +80,17 @@ def job(job_number, priority, promised, lines=(), hours=(8,), revision="A"):
     return record
 
 
-def po_line(po_number, component, quantity_open, promise_date, line_number=1):
+def po_line(po_number, component, quantity_open, promised_date, line_number=1,
+            requested_date=None):
+    """promised_date None makes an unconfirmed line. The requested date defaults to the promised
+    one."""
     return PurchaseOrderLine.objects.create(
         po_number=po_number,
         line_number=line_number,
         part=component,
         quantity_open=Decimal(quantity_open),
-        promise_date=promise_date,
+        requested_date=requested_date or promised_date,
+        promised_date=promised_date,
     )
 
 

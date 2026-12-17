@@ -10,6 +10,15 @@ export function date(value: string | null | undefined): string {
   return value ?? "not known";
 }
 
+/**
+ * A purchase-order line's date: the supplier's date, or, when the supplier has not confirmed one,
+ * the date the buyer requested (Slice 13, D-129).
+ */
+export function supplyDate(value: string | null | undefined, requested: string | null | undefined): string {
+  if (value) return value;
+  return requested ? `not confirmed, requested ${requested}` : "not known";
+}
+
 /** A date and time from the API in the reader's local time, to the minute. */
 export function moment(value: string | null | undefined): string {
   if (!value) return "";

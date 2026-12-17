@@ -4,7 +4,7 @@ import { DataTable } from "../components/DataTable";
 import { JobLinks } from "../components/JobLinks";
 import { Page } from "../components/Page";
 import { Loaded } from "../components/States";
-import { date } from "../format";
+import { supplyDate } from "../format";
 import { useLoad } from "../useLoad";
 import { countedSupply } from "./supply";
 
@@ -48,7 +48,7 @@ export function Receiving() {
                   { header: "Purchase-order line", cell: (c) => c.reference },
                   { header: "Part", cell: (c) => c.part },
                   { header: "Quantity counted", cell: (c) => c.quantity, numeric: true },
-                  { header: "Promised", cell: (c) => date(c.date) },
+                  { header: "Promised", cell: (c) => supplyDate(c.date, c.requested_date) },
                   { header: "Jobs waiting", cell: (c) => <JobLinks jobs={c.jobs} /> },
                 ]}
               />

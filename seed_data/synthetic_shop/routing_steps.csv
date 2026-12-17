@@ -50,6 +50,9 @@ J-116,A,30,Test,4
 J-120,A,10,Bus assembly,12
 J-120,A,20,Wiring,16
 J-120,A,30,Test,8
+J-121,A,10,Panel layout,4
+J-121,A,20,Wiring,12
+J-121,A,30,Test,4
 J-201,A,10,Panel layout,4
 J-201,A,20,Wiring,12
 J-201,A,30,Test,4

@@ -2,7 +2,7 @@
 synthetic, and no real supplier is connected.
 
 A signed message about one purchase-order line says it has shipped, has a new date, or has
-arrived. The supplier's latest date takes the place of the ERP promise date in coverage (D-109);
+arrived. The supplier's latest date takes the place of the ERP promised date in coverage (D-109);
 the purchase-order line itself is never changed. The rules are numbered in
 docs/slices/slice-11_spec.md.
 """

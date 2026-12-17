@@ -15,7 +15,7 @@ Pictures of the running screens, taken by `npm.cmd run screenshots` in `frontend
 | `data-problems-*.png` | The data technician's list: J-85's drawing revision does not match. |
 | `receiving-*.png` | The warehouse's pending receipts and open purchase-order lines, with the jobs waiting for each. |
 | `backlog-*.png` | The planner's counts by verdict, late ship dates and the shortages behind blocked jobs. |
-| `delivery-timeline-*.png` | The planner's delivery timeline on the shop's seed data: how late each delivery can be, beside the calendar. |
+| `delivery-timeline-*.png` | The planner's delivery timeline on the shop's seed data: how late each delivery can be, beside the calendar. J-121 waits for a delivery with no confirmed date, so it has no ship date and its delivery is not on the calendar. |
 | `delivery-timeline-late-*.png` | The same screen after choosing "PO-303 line 1 is 14 or more days late": J-218 and J-224 ship late. |
 | `delivery-updates-*.png` | The buyer's delivery updates on the seed data, after three synthetic messages, in one table: a new date for PO-303 line 1 that moved J-218 from ready to at risk, an older message for the same line that was ignored, and a message about PO-310, which does not exist, that failed, is marked in red, and can be tried again. |
 | `rules-*.png` | The rules with their sources, proposers and review status; R-09 shows unreviewed because the demo uses a copy of the rules with R-09 set back to unreviewed (D-078). |

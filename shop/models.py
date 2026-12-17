@@ -145,7 +145,10 @@ class PurchaseOrderLine(models.Model):
     line_number = models.PositiveIntegerField()
     part = models.ForeignKey(Component, on_delete=models.PROTECT)
     quantity_open = models.DecimalField(**QTY)
-    promise_date = models.DateField()
+    requested_date = models.DateField(help_text="The date the buyer asked the supplier for.")
+    promised_date = models.DateField(
+        null=True, blank=True, help_text="The date the supplier confirmed; blank until then."
+    )
 
     class Meta:
         constraints = [
@@ -271,7 +274,7 @@ class AuditEvent(models.Model):
 class DeliveryUpdate(models.Model):
     """A signed message from a supplier or carrier about one purchase-order line (Slice 11).
 
-    Not an ERP record: the supplier's latest date takes the place of the ERP promise date in
+    Not an ERP record: the supplier's latest date takes the place of the ERP promised date in
     coverage (D-109), but the purchase-order line itself is never changed.
     """
 

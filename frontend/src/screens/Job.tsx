@@ -8,7 +8,7 @@ import { Page } from "../components/Page";
 import { PartProblems, rowClass } from "../components/PartProblems";
 import { ErrorBox, Loaded } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
-import { amps, date, quantity } from "../format";
+import { amps, date, quantity, supplyDate } from "../format";
 import { REQUESTERS } from "../routes";
 import { useHasRole, useSession } from "../session";
 import { heldFirst, isHeld, TONES, toneOf } from "../status";
@@ -16,11 +16,12 @@ import { useLoad } from "../useLoad";
 import { useWaiting } from "../waiting";
 import { nextStep } from "./nextStep";
 
-function sourceText(line: Line): string {
+export function sourceText(line: Line): string {
   return line.sources
     .map((s) => {
       const what = s.kind === "stock" ? "stock" : s.reference ?? s.kind;
-      return `${quantity(s.quantity)} from ${what}${s.date ? ` (${s.date})` : ""}`;
+      const when = s.date || s.requested_date ? ` (${supplyDate(s.date, s.requested_date)})` : "";
+      return `${quantity(s.quantity)} from ${what}${when}`;
     })
     .join("; ");
 }

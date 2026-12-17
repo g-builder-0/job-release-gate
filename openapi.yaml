@@ -1564,12 +1564,20 @@ components:
           type: string
           format: date
           nullable: true
-          description: When it is available, or null if unknown.
+          description: When it is available, or null if unknown. A purchase-order
+            line with no date confirmed by the supplier has null here (D-129).
+        requested_date:
+          type: string
+          format: date
+          nullable: true
+          description: For a purchase-order line, the date the buyer asked for; otherwise
+            null.
       required:
       - date
       - kind
       - quantity
       - reference
+      - requested_date
     SourceKindEnum:
       enum:
       - stock

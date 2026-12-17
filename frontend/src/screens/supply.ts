@@ -7,6 +7,7 @@ export type Counted = {
   part: string;
   quantity: number;
   date: string | null;
+  requested_date: string | null;
   jobs: string[];
 };
 
@@ -21,7 +22,7 @@ export function countedSupply(jobs: JobCoverage[]): Counted[] {
         const key = `${source.kind}:${reference}`;
         const entry =
           found.get(key) ??
-          { reference, kind: source.kind, part: line.part, quantity: 0, date: source.date, jobs: [] };
+          { reference, kind: source.kind, part: line.part, quantity: 0, date: source.date, requested_date: source.requested_date, jobs: [] };
         entry.quantity += Number(source.quantity);
         if (!entry.jobs.includes(job.job_number)) entry.jobs.push(job.job_number);
         found.set(key, entry);

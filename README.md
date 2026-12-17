@@ -107,7 +107,7 @@ Each user lands on the screen for their role and can open every screen. With sev
 
 ## Supply coverage
 
-For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promise date, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt or an overdue purchase order, or has no bill of materials or routing), or `short`. Dates count working days, Monday to Friday, at `SHOP_HOURS_PER_DAY` (8) hours a day. The rules and worked examples are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
+For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promised date, then lines with no date confirmed by the supplier, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt, an overdue purchase order or one with no confirmed date, or has no bill of materials or routing), or `short`. Dates count working days, Monday to Friday, at `SHOP_HOURS_PER_DAY` (8) hours a day. The rules and worked examples are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
 
 - `GET /api/coverage/?as_of=...`: every job, in allocation order, line by line with the source of each part.
 - `GET /api/jobs/<job_number>/coverage/?as_of=...`: one job.
@@ -124,7 +124,7 @@ The delivery timeline says how late each delivery can be, in sentences such as "
 
 ## Live delivery updates
 
-Suppliers and carriers send signed messages to `POST /api/delivery-updates/incoming/`: a purchase-order line has shipped, has a new date, or has arrived. The supplier's latest date takes the place of the ERP promise date at once, so verdicts change without waiting for the next import (D-109); the ERP record is not changed. "Arrived" means the parts are at the dock, not ready for production: the job needs review until receiving verifies them (D-124). A repeated message changes nothing, a message older than one already applied is ignored, and a message that cannot be used is kept as failed, with the reason, for a buyer to try again. The Delivery updates screen shows, with a green check mark, that updates are being received, then each message once, with the jobs it changed; failed ones are marked in red with Try again. No real supplier is connected; the messages are synthetic. The rules are in [the Slice 11 spec](docs/slices/slice-11_spec.md).
+Suppliers and carriers send signed messages to `POST /api/delivery-updates/incoming/`: a purchase-order line has shipped, has a new date, or has arrived. The supplier's latest date takes the place of the ERP promised date at once, so verdicts change without waiting for the next import (D-109); the ERP record is not changed. "Arrived" means the parts are at the dock, not ready for production: the job needs review until receiving verifies them (D-124). A repeated message changes nothing, a message older than one already applied is ignored, and a message that cannot be used is kept as failed, with the reason, for a buyer to try again. The Delivery updates screen shows, with a green check mark, that updates are being received, then each message once, with the jobs it changed; failed ones are marked in red with Try again. No real supplier is connected; the messages are synthetic. The rules are in [the Slice 11 spec](docs/slices/slice-11_spec.md).
 
 ![The Delivery updates screen: the connection status, a failed message with Try again, and a new date for PO-303 line 1 that moved J-218 from ready to at risk](docs/screenshots/delivery-updates-1366.png)
 
@@ -180,7 +180,7 @@ Each job's release verdict is `blocked` (a rule fails or a part is short), `need
 
 The tool reads ERP data through one import adapter (`shop/importers.py`). Each file holds one entity, as CSV with a header row or JSON as a list of objects. Importing the same file again changes nothing. A bad row is rejected with its row number and reason, and the other rows still load. Row numbers match a spreadsheet: in CSV the header is row 1; in JSON the first object is row 1.
 
-Entities, in the order they must be loaded: `families`, `components`, `jobs`, `revisions`, `bom_lines`, `routing_steps`, `stock`, `po_lines`, `receipts`, `alternates`. The column names are the field names in `shop/importers.py`.
+Entities, in the order they must be loaded: `families`, `components`, `jobs`, `revisions`, `bom_lines`, `routing_steps`, `stock`, `po_lines`, `receipts`, `alternates`. The column names are the field names in `shop/importers.py`. A purchase-order line has a `requested_date`, the date the buyer asked for, and a `promised_date`, left blank until the supplier confirms one. A line with no confirmed date shows as "not confirmed, requested {date}" and puts the job in review until the supplier confirms (D-129); a delivery update counts as confirmation. The rules are in [the Slice 13 spec](docs/slices/slice-13_spec.md).
 
 ```powershell
 .venv\Scripts\python.exe manage.py import_erp components path\to\components.csv
@@ -196,7 +196,7 @@ Both commands print a count per entity and exit with an error if any row was rej
 
 ### The fictional shop's seed data
 
-`seed_data/synthetic_shop/` holds a synthetic shop of 43 jobs, built around the evaluation date 2027-01-04. Jobs J-101 to J-118 and J-120 each show one situation (there is no J-117 or J-119; those two are the bad rows below), and J-201 to J-225 are ordinary jobs that are ready. The situations and their verdicts are listed in [the Slice 1 plan](docs/slices/slice-1_plan.md). [Run it](#run-it) loads it. `seed_data/synthetic_bad_rows/` holds two rows the import must reject, so loading it after the shop ends with an error on purpose.
+`seed_data/synthetic_shop/` holds a synthetic shop of 44 jobs, built around the evaluation date 2027-01-04. Jobs J-101 to J-118, J-120 and J-121 each show one situation (there is no J-117 or J-119; those two are the bad rows below), and J-201 to J-225 are ordinary jobs that are ready. The situations and their verdicts are listed in [the Slice 1 plan](docs/slices/slice-1_plan.md). [Run it](#run-it) loads it. `seed_data/synthetic_bad_rows/` holds two rows the import must reject, so loading it after the shop ends with an error on purpose.
 
 Every customer, part and job is invented. The values taken from standards were supplied by Graham: the family envelopes (UL 508A 1.1; UL 891 1.1.1 and 1.1.4) and two default ratings (UL 508A Table SB4.1). The other part ratings reuse the Slice 3 worked example's values.
 

@@ -696,9 +696,14 @@ export interface components {
             quantity: string;
             /**
              * Format: date
-             * @description When it is available, or null if unknown.
+             * @description When it is available, or null if unknown. A purchase-order line with no date confirmed by the supplier has null here (D-129).
              */
             date: string | null;
+            /**
+             * Format: date
+             * @description For a purchase-order line, the date the buyer asked for; otherwise null.
+             */
+            requested_date: string | null;
         };
         /**
          * @description * `stock` - stock
