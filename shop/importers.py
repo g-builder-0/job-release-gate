@@ -97,6 +97,8 @@ class Entity:
     model: type
     serializer: type
     key: tuple[str, ...]
+    # Checks beyond each column's own: (columns, plain rule), for the contract (D-144).
+    rules: tuple[tuple[tuple[str, ...], str], ...] = ()
 
 
 _JOB = {"job": (m.Job, "job_number")}
@@ -125,6 +127,8 @@ ENTITIES = {
             validate=_validate_component,
         ),
         ("part_number",),
+        ((("sccr_a", "sccr_basis"),
+          "sccr_a is empty when sccr_basis is unknown, and given otherwise."),),
     ),
     "jobs": Entity(
         m.Job,
@@ -187,6 +191,8 @@ ENTITIES = {
             validate=_validate_receipt,
         ),
         ("receipt_number",),
+        ((("po_number", "po_line_number"),
+          "po_number and po_line_number name a row already in po_lines."),),
     ),
     "alternates": Entity(
         m.ApprovedAlternate,
