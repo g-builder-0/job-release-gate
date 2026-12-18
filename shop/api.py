@@ -95,6 +95,10 @@ class ShortageSerializer(serializers.Serializer):
     part = serializers.CharField()
     total_short = serializers.DecimalField(max_digits=12, decimal_places=3)
     lead_time_days = serializers.IntegerField()
+    estimated_arrival = serializers.DateField(
+        help_text="Estimate only, not a promise: the as-of date plus the lead time in calendar "
+        "days, if the part were ordered then. Never used for a job's dates (D-146)."
+    )
     most_urgent_priority = serializers.IntegerField()
     jobs = ShortJobSerializer(many=True)
 

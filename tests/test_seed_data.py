@@ -195,3 +195,11 @@ def test_tipping_points_match_trying_every_day(seeded):
                 tried.setdefault((reference, job), date)
     assert len(tried) > 10
     assert {key: d for key, d in found.items() if d <= limits[key[0]]} == tried
+
+
+def test_example_a_cr_14_estimate(seeded):
+    """Slice 16, Example A: an estimate for the buyer, never a date for J-114 (D-146)."""
+    cr14 = next(s for s in coverage.shortages(AS_OF) if s.part == "CR-14")
+    assert cr14.estimated_arrival == datetime.date(2027, 3, 5)
+    j114 = coverage.job_coverage("J-114", AS_OF)
+    assert (j114.status, j114.start_date, j114.ship_date) == ("short", None, None)

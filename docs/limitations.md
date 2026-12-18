@@ -26,7 +26,7 @@ Four things to know first:
 - Released jobs claim parts ahead of open ones from the ERP's stock and purchase orders. Parts already issued to a released job are assumed to be out of the ERP's stock, but the tool does not track issues, so it cannot tell when a released job's parts are only partly issued (D-136).
 - A released job's own shortages are not listed anywhere (D-138).
 - The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
-- A part with no supply gets no date. Its lead time is shown but not used to forecast one.
+- A part with no supply gives its job no date. The shortage list shows an estimated arrival from the part's lead time, in calendar days from the as-of date, marked as an estimate and not a promise (D-146, D-147); no job takes a date from it.
 - The delivery timeline moves one delivery at a time, so it does not say what happens when two are late together. It starts from each supplier's latest promised date but does not say how likely a delay is.
 - A supplier's or carrier's latest date counts at once (D-109). A wrong message changes verdicts until a newer one corrects it; there is no buyer check first.
 - Delivery updates use one shared secret for every sender, so the tool cannot tell senders apart by key, and the `sender` field is taken on trust. Stopping one sender means changing the secret for all of them. A captured message can be sent again, but its `message_id` makes the repeat change nothing.

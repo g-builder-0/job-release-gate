@@ -93,6 +93,9 @@ class Shortage:
     part: str
     total_short: Decimal
     lead_time_days: int
+    # For buyers only: the as-of date plus the lead time in calendar days. An estimate, not a
+    # promise; nothing gives a job a date from it (D-146, D-147).
+    estimated_arrival: datetime.date
     most_urgent_priority: int
     jobs: list[ShortJob]
 
@@ -348,6 +351,7 @@ def shortages(as_of):
             part=part,
             total_short=sum(per_job.values(), ZERO),
             lead_time_days=lead_times[part],
+            estimated_arrival=as_of + datetime.timedelta(days=lead_times[part]),
             most_urgent_priority=min(priorities[part]),
             jobs=[ShortJob(*item) for item in per_job.items()],
         )

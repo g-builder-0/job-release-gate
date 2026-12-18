@@ -2,6 +2,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
+import { shortage } from "../test/data";
 import { json, never, renderAt, serve, type Handler } from "../test/server";
 import { Backlog } from "./Backlog";
 import { Board } from "./Board";
@@ -138,4 +139,20 @@ test("a server that cannot be reached says so in plain words", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "Could not reach the server. Check that it is running, then retry.",
   );
+});
+
+// Slice 16 case 4, Example A: an estimate for the buyer, marked so it is not read as a promise (D-146).
+test("Shortages screen shows each estimate, marked", async () => {
+  sessionStorage.setItem("jrg-as-of", "2027-01-04");
+  const cr14 = { ...shortage("CR-14", ["J-114"]), lead_time_days: 60, estimated_arrival: "2027-03-05" };
+  serve({
+    "GET /api/shortages/": () => json({ as_of: "2027-01-04", shortages: [cr14] }),
+    "GET /api/coverage/": () => json({ as_of: "2027-01-04", jobs: [] }),
+  });
+  renderAt("/shortages", [{ path: "/shortages", element: <Shortages /> }]);
+  const row = (await screen.findByRole("cell", { name: "CR-14" })).closest("tr")!;
+  expect(row).toHaveTextContent("2027-03-05");
+  expect(row).toHaveTextContent("Estimate, not a promise");
+  expect(row).toHaveTextContent("if ordered on 2027-01-04, 60-day lead time");
+  expect(screen.getByRole("columnheader", { name: "Estimated arrival" })).toBeInTheDocument();
 });
