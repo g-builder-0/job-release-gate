@@ -4,7 +4,7 @@ Status: Done
 
 ## Goal
 
-A short part with nothing on order has no date, so a buyer cannot see how late it could be before ordering it. The shortage list now shows an estimate for each short part: when it could arrive if ordered on the as-of date, from the part's lead time. Ship dates are commitments to customers and suppliers, so the estimate is clearly marked as an estimate and never gives a job a date or changes its verdict (D-146). All data is synthetic.
+When a job needs a part that is not in stock and has not been ordered, the tool could not say when that part might arrive, so a buyer had no way to judge how urgent it was. The Shortages screen now shows a rough arrival date for each missing part: if it were ordered today, about when it would arrive, based on how long the supplier usually takes to deliver it (the part's lead time). Ship dates are commitments to customers and suppliers, so the estimate is clearly marked as an estimate and never gives a job a date or changes its verdict (D-146). All data is synthetic.
 
 ## In scope
 
