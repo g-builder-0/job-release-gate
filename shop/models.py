@@ -110,6 +110,8 @@ class BomLine(models.Model):
     line_number = models.PositiveIntegerField()
     part = models.ForeignKey(Component, on_delete=models.PROTECT)
     quantity = models.DecimalField(**QTY)
+    # Already issued to the job, so no longer in on-hand stock (D-150).
+    quantity_issued = models.DecimalField(**QTY, default=0)
     circuit_role = models.CharField(max_length=10, choices=CircuitRole.choices)
 
     class Meta:

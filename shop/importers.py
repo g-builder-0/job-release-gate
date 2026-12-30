@@ -151,8 +151,15 @@ ENTITIES = {
         m.BomLine,
         _serializer(
             m.BomLine,
-            ["job", "revision", "line_number", "part", "quantity", "circuit_role"],
+            ["job", "revision", "line_number", "part", "quantity", "quantity_issued",
+             "circuit_role"],
             refs={**_JOB, **_PART},
+            # A default here, not only on the model, so a later file without it resets it (D-151).
+            extra={"quantity_issued": serializers.DecimalField(
+                **m.QTY, min_value=0, default=0,
+                help_text="Total already issued to the job for this line, less returns. These "
+                "parts are no longer in quantity_on_hand.",
+            )},
         ),
         ("job", "revision", "line_number"),
     ),

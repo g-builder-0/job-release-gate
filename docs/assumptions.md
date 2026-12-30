@@ -14,6 +14,9 @@ What this project takes to be true about the shop it serves, and how sure that i
 | The lowest-rated part sets the panel's rating | Decided, with a published example | D-036; Tennant, Machine Design, 2006. The standard also allows current-limiting methods that raise it, which the tool sends to an engineer (D-038) |
 | The same weakest-link method suits a UL 891 switchboard | Unknown | Nobody has checked UL 891 beyond its scope. Ask an engineer who builds switchboards |
 | Parts should go to the highest-priority job first | Decided | D-025. Ask a planner how conflicts are settled in practice |
+| The ERP's stock quantity is the physical on-hand quantity, before any reservations for jobs | Decided | D-148. Check what the ERP's stock export subtracts or adds |
+| Issuing a part to a job lowers the ERP's on-hand quantity, and the ERP can report the quantity issued to each job | Decided | D-150. Issue a part in the ERP and compare the stock export before and after |
+| No single production step takes dramatically longer than the others | Decided | D-149. Compare the hours per step on finished jobs |
 | An ERP's open purchase-order quantity goes down when a part is received | Decided | D-024. Check the ERP's own documentation |
 | Parts are not usable until a receipt is verified | Decided | D-028. Ask the warehouse |
 | An electrical engineer signs off a substitute | Decided | D-059. One person may not do both steps (D-094). Ask who signs off today |

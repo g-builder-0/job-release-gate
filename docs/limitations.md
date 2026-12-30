@@ -23,7 +23,8 @@ Four things to know first:
 
 ## Supply and dates
 
-- Released jobs claim parts ahead of open ones from the ERP's stock and purchase orders. Parts already issued to a released job are assumed to be out of the ERP's stock, but the tool does not track issues, so it cannot tell when a released job's parts are only partly issued (D-136).
+- Released jobs claim parts ahead of open ones from the ERP's stock and purchase orders, less what the ERP reports as already issued to them (`quantity_issued`, D-150). If the ERP does not send that column, a released job claims its whole bill of materials again, and an open job can be blocked for parts that are on the shelf.
+- Parts issued to a job that is still open are not counted for it, so it can show a shortage of parts it already has (D-151).
 - A released job's own shortages are not listed anywhere (D-138).
 - The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
 - A part with no supply gives its job no date. The shortage list shows an estimated arrival from the part's lead time, in calendar days from the as-of date, marked as an estimate and not a promise (D-146, D-147); no job takes a date from it.

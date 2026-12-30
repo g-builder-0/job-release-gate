@@ -261,6 +261,13 @@
           "type": "number",
           "x-decimal-places": 3
         },
+        "quantity_issued": {
+          "type": "number",
+          "x-decimal-places": 3,
+          "minimum": 0,
+          "description": "Total already issued to the job for this line, less returns. These parts are no longer in quantity_on_hand.",
+          "default": 0
+        },
         "circuit_role": {
           "enum": [
             "power",
