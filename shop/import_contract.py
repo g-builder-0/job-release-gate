@@ -35,6 +35,8 @@ def _column(field):
             spec["minimum"] = field.min_value
     elif isinstance(field, serializers.DecimalField):
         spec = {"type": "number", "x-decimal-places": field.decimal_places}
+        if field.min_value is not None:
+            spec["minimum"] = field.min_value
     elif isinstance(field, serializers.DateField):
         spec = {"type": "string", "format": "date"}
     elif isinstance(field, serializers.CharField):

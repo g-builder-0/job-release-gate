@@ -190,6 +190,8 @@ class _Supply:
             quantity=bom_line.quantity,
         )
         needed = bom_line.quantity
+        if bom_line.job.status == Job.Status.RELEASED:  # it already has these (D-150)
+            needed -= bom_line.quantity_issued  # zero or less claims nothing
         part_id = bom_line.part_id
 
         taken = min(needed, self.stock.get(part_id, ZERO))
@@ -252,7 +254,8 @@ class _Supply:
         elif coverage.reasons:
             coverage.status = LineStatus.NEEDS_REVIEW
         else:
-            coverage.covered_date = max(source.date for source in coverage.sources)
+            # No sources: a released job that has been issued everything.
+            coverage.covered_date = max((s.date for s in coverage.sources), default=as_of)
         return coverage
 
 

@@ -78,6 +78,7 @@ Identified by `job` and `revision` and `line_number`.
 | `line_number` | yes | whole number, 0 or more |  |
 | `part` | yes | `part_number` of a row in `components` |  |
 | `quantity` | yes | decimal, up to 3 places |  |
+| `quantity_issued` | no | decimal, 0 or more, up to 3 places | Total already issued to the job for this line, less returns. These parts are no longer in quantity_on_hand. Missing means `0`. |
 | `circuit_role` | yes | `power`, `control` |  |
 
 ## routing_steps

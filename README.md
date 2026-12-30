@@ -196,7 +196,7 @@ Both commands print a count per entity and exit with an error if any row was rej
 
 ### The fictional shop's seed data
 
-`seed_data/synthetic_shop/` holds a synthetic shop of 47 jobs, built around the evaluation date 2027-01-04. Jobs J-101 to J-118, J-120 and J-121 each show one situation (there is no J-117 or J-119; those two are the bad rows below), J-201 to J-225 are ordinary jobs that are ready, and J-122 (released), J-123 (complete) and J-124 (cancelled) show jobs that get no verdict. The situations and their verdicts are listed in [the Slice 1 plan](docs/slices/slice-1_plan.md). [Run it](#run-it) loads it. `seed_data/synthetic_bad_rows/` holds two rows the import must reject, so loading it after the shop ends with an error on purpose.
+`seed_data/synthetic_shop/` holds a synthetic shop of 47 jobs, built around the evaluation date 2027-01-04. Jobs J-101 to J-118, J-120 and J-121 each show one situation (there is no J-117 or J-119; those two are the bad rows below), J-201 to J-225 are ordinary jobs that are ready, and J-122 (released), J-123 (complete) and J-124 (cancelled) show jobs that get no verdict. The seed files leave out the optional `quantity_issued` column, so J-122 claims its whole bill of materials. The situations and their verdicts are listed in [the Slice 1 plan](docs/slices/slice-1_plan.md). [Run it](#run-it) loads it. `seed_data/synthetic_bad_rows/` holds two rows the import must reject, so loading it after the shop ends with an error on purpose.
 
 Every customer, part and job is invented. The values taken from standards were supplied by Graham: the family envelopes (UL 508A 1.1; UL 891 1.1.1 and 1.1.4) and two default ratings (UL 508A Table SB4.1). The other part ratings reuse the Slice 3 worked example's values.
 
