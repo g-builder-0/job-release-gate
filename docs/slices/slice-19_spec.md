@@ -16,7 +16,7 @@ A released job that is missing a part can stop work that has already started, bu
 
 - A verdict, a job page or dates for a released job (D-136, D-142).
 - The Receiving screen and the delivery timeline, which still list only what open jobs are waiting for.
-- Seed data: no job in it has a quantity issued.
+- Seed data. J-125 was added afterward to show this (D-157).
 
 ## Rules
 

@@ -88,7 +88,9 @@ def test_ordinary_jobs_are_ready(seeded):
 def test_jobs_that_are_not_open_get_no_verdict(seeded):
     """Slice 14 Example E (D-141)."""
     statuses = dict(Job.objects.exclude(status="open").values_list("job_number", "status"))
-    assert statuses == {"J-122": "released", "J-123": "complete", "J-124": "cancelled"}
+    assert statuses == {
+        "J-122": "released", "J-123": "complete", "J-124": "cancelled", "J-125": "released",
+    }
     assert len(verdicts()) == 44
     assert not set(statuses) & set(verdicts())
 
@@ -150,7 +152,7 @@ def test_loading_twice_changes_nothing(seeded):
     call_command("seed_shop", str(SEED / "synthetic_shop"), stdout=out)
     for line in out.getvalue().splitlines():
         assert "0 created, 0 updated" in line and "0 rejected" in line
-    assert Job.objects.count() == 47
+    assert Job.objects.count() == 48
 
 
 def test_situations_17_and_19_are_rejected_by_the_import(seeded):
@@ -195,6 +197,15 @@ def test_tipping_points_match_trying_every_day(seeded):
                 tried.setdefault((reference, job), date)
     assert len(tried) > 10
     assert {key: d for key, d in found.items() if d <= limits[key[0]]} == tried
+
+
+def test_j_125_is_short_on_the_floor(seeded):
+    """D-157: J-125 is released, needs 4 CR-14 and has been issued 1, so it is short 4 - 1 = 3.
+    J-114 is short 2, so CR-14 is short 3 + 2 = 5, and it comes first."""
+    first, *others = coverage.shortages(AS_OF)
+    assert (first.part, first.total_short, first.counted) == ("CR-14", 5, [])
+    assert first.jobs == [("J-125", 3, "released"), ("J-114", 2, "open")]
+    assert "J-125" not in {job.job_number for s in others for job in s.jobs}
 
 
 def test_example_a_cr_14_estimate(seeded):
