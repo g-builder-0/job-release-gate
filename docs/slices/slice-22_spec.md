@@ -15,12 +15,11 @@ The tool dates every job as if it had the shop to itself, so a job can be shown 
 5. The ERP keeps the capacity numbers and sends them in a new import file (D-162). Files about work centers and hours carry no personal details (D-163).
 6. A job that needs a work center with no capacity recorded, or with no people, gets no earliest ship date and needs review (D-164).
 7. The work left on a released job's step is its routing hours minus the hours worked, and nothing once the ERP says the step is finished (D-165).
-8. A step that has used all its routing hours and is not finished is assumed to need one more working day, counted again from each new day until it is finished. Its job is flagged as running over. A person with the authority can set a longer time, with a reason, which counts down as days pass (D-166, D-167).
+8. A step that has used all its routing hours and is not finished is assumed to need one more working day, counted again from each new day until it is finished. Its job is flagged as running over. Only the production supervisor can set a longer time, with a reason, and it counts down as days pass (D-166 to D-168).
 
 ## Flagged decisions still open
 
-1. Which role can set a longer time for a step that has run over.
-2. The order in which waiting jobs get a work center's hours.
-3. Holidays and other days off.
-4. How far the hours must drift, and over how long, before the tool warns.
-5. Worked examples with exact dates.
+1. The order in which waiting jobs get a work center's hours.
+2. Holidays and other days off.
+3. How far the hours must drift, and over how long, before the tool warns.
+4. Worked examples with exact dates.
