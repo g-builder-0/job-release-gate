@@ -17,9 +17,10 @@ The tool dates every job as if it had the shop to itself, so a job can be shown 
 7. The work left on a released job's step is its routing hours minus the hours worked, and nothing once the ERP says the step is finished (D-165).
 8. A step that has used all its routing hours and is not finished is assumed to need one more working day, counted again from each new day until it is finished. Its job is flagged as running over. Only the production supervisor can set a longer time, with a reason, and it counts down as days pass (D-166 to D-168).
 9. Jobs get a work center's time in the order they get parts. Each takes the earliest time that fits, so a less urgent job can fill a gap but never delays a more urgent one. A step that has started is not interrupted (D-169, D-170).
+10. The ERP sends every change to a work center's people and hours, with its dates. A closed day is a day with no people. With no change recorded, Monday to Friday are working days and weekends are not (D-171).
 
 ## Flagged decisions still open
 
-1. Holidays and other days off.
-2. How far the hours must drift, and over how long, before the tool warns.
+1. How far the hours must drift, and over how long, before the tool warns.
+2. The exact columns of the two new import files.
 3. Worked examples with exact dates.
