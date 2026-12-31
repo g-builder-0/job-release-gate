@@ -1,4 +1,4 @@
-job,revision,line_number,part,quantity,circuit_role
+job,revision,line_number,part,quantity_required,circuit_role
 J-101,A,1,CB-25,1,power
 J-101,A,2,MC-10,1,power
 J-101,A,3,OL-10,1,power

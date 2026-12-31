@@ -258,9 +258,10 @@
             "column": "part_number"
           }
         },
-        "quantity": {
+        "quantity_required": {
           "type": "number",
-          "x-decimal-places": 3
+          "x-decimal-places": 3,
+          "description": "How many of the part the whole job calls for. It does not go down as parts are issued."
         },
         "quantity_issued": {
           "type": "number",
@@ -281,7 +282,7 @@
         "revision",
         "line_number",
         "part",
-        "quantity",
+        "quantity_required",
         "circuit_role"
       ],
       "x-key": [
@@ -413,9 +414,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "quantity": {
+        "quantity_received": {
           "type": "number",
-          "x-decimal-places": 3
+          "x-decimal-places": 3,
+          "description": "How many arrived on this receipt."
         },
         "received_date": {
           "type": "string",
@@ -433,7 +435,7 @@
         "receipt_number",
         "po_number",
         "po_line_number",
-        "quantity",
+        "quantity_received",
         "received_date",
         "verification"
       ],

@@ -207,7 +207,7 @@ def test_other_revisions_are_ignored():
     p = part("P-120", stock=1)
     record = job("J-13", 1, day(20), [(p, 1)], hours=(8,), revision="B")
     BomLine.objects.create(
-        job=record, revision="A", line_number=1, part=p, quantity=5, circuit_role="power"
+        job=record, revision="A", line_number=1, part=p, quantity_required=5, circuit_role="power"
     )
     RoutingStep.objects.create(
         job=record, revision="A", sequence=10, work_center="Old", hours=Decimal(80)
@@ -215,7 +215,7 @@ def test_other_revisions_are_ignored():
 
     result = job_coverage("J-13", AS_OF)
 
-    assert [line.quantity for line in result.lines] == [Decimal(1)]
+    assert [line.quantity_required for line in result.lines] == [Decimal(1)]
     assert result.production_days == 1
     assert result.status == "on_time"
 

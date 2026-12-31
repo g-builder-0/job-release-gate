@@ -10,7 +10,7 @@ import { Rules } from "./Rules";
 beforeEach(() => sessionStorage.setItem("jrg-as-of", "2027-01-04"));
 
 const line = {
-  line_number: 1, part: "OL-5", quantity: "1.000", status: "covered" as const, covered_date: "2027-01-04",
+  line_number: 1, part: "OL-5", quantity_required: "1.000", status: "covered" as const, covered_date: "2027-01-04",
   short_quantity: "0.000", sources: [], reasons: [],
 };
 
@@ -36,6 +36,13 @@ test("an engineer cannot propose a substitute", async () => {
   job(["engineer"]);
   expect(await screen.findByText("OL-5")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Propose substitute/ })).toBeNull();
+});
+
+// Slice 20 case 4: a plain "Quantity" could be read as stock on hand (D-156).
+test("the job screen says a line's quantity is what the job requires", async () => {
+  job(["buyer"]);
+  expect(await screen.findByRole("columnheader", { name: "Required" })).toBeInTheDocument();
+  expect(screen.getByText("OL-5").closest("tr")).toHaveTextContent("1");
 });
 
 const request = {

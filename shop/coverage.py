@@ -62,7 +62,7 @@ class Source:
 class LineCoverage:
     line_number: int
     part: str
-    quantity: Decimal
+    quantity_required: Decimal
     sources: list[Source] = field(default_factory=list)
     short_quantity: Decimal = ZERO
     status: str = LineStatus.COVERED
@@ -183,15 +183,15 @@ class _Supply:
         for receipt in pending.select_related("po_line").order_by(
             "received_date", "receipt_number"
         ):
-            self.pending[receipt.po_line.part_id].append([receipt, receipt.quantity])
+            self.pending[receipt.po_line.part_id].append([receipt, receipt.quantity_received])
 
     def claim(self, bom_line, as_of):
         coverage = LineCoverage(
             line_number=bom_line.line_number,
             part=bom_line.part.part_number,
-            quantity=bom_line.quantity,
+            quantity_required=bom_line.quantity_required,
         )
-        needed = bom_line.quantity
+        needed = bom_line.quantity_required
         if bom_line.job.status == Job.Status.RELEASED:  # it already has these (D-150)
             needed -= bom_line.quantity_issued  # zero or less claims nothing
         part_id = bom_line.part_id

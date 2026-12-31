@@ -80,7 +80,7 @@ test("data problems: R-02 and R-07 results that are not pass, and missing record
 
 test("counted supply: purchase-order lines and receipts with the jobs claiming them", () => {
   const line = (part: string, sources: { kind: "stock" | "purchase_order" | "pending_receipt"; reference: string | null; quantity: string; date: string | null; requested_date: string | null }[]) => ({
-    line_number: 1, part, quantity: "1.000", status: "covered" as const, covered_date: null, short_quantity: "0", sources, reasons: [],
+    line_number: 1, part, quantity_required: "1.000", status: "covered" as const, covered_date: null, short_quantity: "0", sources, reasons: [],
   });
   const counted = countedSupply([
     coverage("J-1", { lines: [line("P-1", [{ kind: "stock", reference: null, quantity: "1", date: "2027-01-04", requested_date: null }, { kind: "purchase_order", reference: "PO-1 line 1", quantity: "2.000", date: "2027-01-15", requested_date: "2027-01-15" }])] }),

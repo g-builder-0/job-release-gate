@@ -105,7 +105,7 @@ def test_deviation_at_another_revision_is_not_in_force():
     record = job("J-81", lines=tennant_parts("OL-10"), revision="B")
     old_line = BomLine.objects.create(
         job=record, revision="A", line_number=3, part=part("OL-5", sccr_a=5_000),
-        quantity=Decimal(1), circuit_role="power",
+        quantity_required=Decimal(1), circuit_role="power",
     )
     engineer = User.objects.create_user("engineer-1")
     SubstitutionRequest.objects.create(

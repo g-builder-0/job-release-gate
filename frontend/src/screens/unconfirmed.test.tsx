@@ -11,7 +11,7 @@ import { countedText } from "./Shortages";
 const UNCONFIRMED = "not confirmed, requested 2027-01-20";
 
 const line: Line = {
-  line_number: 3, part: "PS-21", quantity: "1.000", status: "needs_review", covered_date: null, short_quantity: "0.000",
+  line_number: 3, part: "PS-21", quantity_required: "1.000", status: "needs_review", covered_date: null, short_quantity: "0.000",
   sources: [{ kind: "purchase_order", reference: "PO-121 line 1", quantity: "1.000", date: null, requested_date: "2027-01-20" }],
   reasons: ["Needs 1 from PO-121 line 1, which has no date confirmed by the supplier (requested 2027-01-20)."],
 };

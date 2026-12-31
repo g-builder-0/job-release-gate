@@ -33,7 +33,7 @@ def build():
     job("J-82", [cb, mc, ol10], fam, priority=3, promised=day(4))
     job("J-83", [cb_c, mc, ol10], fam, priority=4)
     j84 = job("J-84", [cb, mc, ol10, (pb, "control")], fam, priority=5)
-    BomLine.objects.filter(job=j84, part=pb).update(quantity=Decimal(4))
+    BomLine.objects.filter(job=j84, part=pb).update(quantity_required=Decimal(4))
     line = po_line("PO-40", pb, 2, day(15))
     receipt("REC-1", line, 1, "pending")
     job("J-85", [cb, mc, ol10], fam, priority=6, drawing_revision="B")

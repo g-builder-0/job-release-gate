@@ -7,7 +7,7 @@ type Result = JobCompliance["results"][number];
 type Problem = JobCompliance["part_problems"][number];
 
 const line = (line_number: number, part: string, extra: Partial<Line> = {}): Line => ({
-  line_number, part, quantity: "1.000", status: "covered", covered_date: "2027-01-04", short_quantity: "0.000",
+  line_number, part, quantity_required: "1.000", status: "covered", covered_date: "2027-01-04", short_quantity: "0.000",
   sources: [], reasons: [], ...extra,
 });
 const rule = (rule_id: string, status: Result["status"], reviewed = true): Result => ({

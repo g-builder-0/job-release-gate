@@ -33,9 +33,11 @@ ROWS = {
         {"job": "J-1", "revision": "A", "eco_number": "ECO-1"},
     ],
     "bom_lines": [
-        {"job": "J-1", "revision": "A", "line_number": "1", "part": "P-100", "quantity": "1",
+        {"job": "J-1", "revision": "A", "line_number": "1", "part": "P-100",
+         "quantity_required": "1",
          "circuit_role": "power"},
-        {"job": "J-1", "revision": "A", "line_number": "2", "part": "P-200", "quantity": "2",
+        {"job": "J-1", "revision": "A", "line_number": "2", "part": "P-200",
+         "quantity_required": "2",
          "circuit_role": "power"},
     ],
     "routing_steps": [
@@ -50,7 +52,8 @@ ROWS = {
          "requested_date": "2027-01-15", "promised_date": "2027-01-15"},
     ],
     "receipts": [
-        {"receipt_number": "R-1", "po_number": "PO-1", "po_line_number": "1", "quantity": "1",
+        {"receipt_number": "R-1", "po_number": "PO-1", "po_line_number": "1",
+         "quantity_received": "1",
          "received_date": "2027-01-10", "verification": "pending"},
     ],
     "alternates": [

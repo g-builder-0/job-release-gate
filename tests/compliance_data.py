@@ -111,7 +111,7 @@ def job(job_number="J-80", lines=(), fam=None, revision="A", drawing_revision=No
         component, role = line if isinstance(line, tuple) else (line, "power")
         BomLine.objects.create(
             job=record, revision=revision, line_number=number, part=component,
-            quantity=Decimal(1), circuit_role=role,
+            quantity_required=Decimal(1), circuit_role=role,
         )
     if routing:
         RoutingStep.objects.create(
