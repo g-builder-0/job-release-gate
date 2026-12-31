@@ -39,20 +39,26 @@ export function sourceText(line: Line): string {
     .join("; ");
 }
 
+type Draft = { substitute: string; reason: string };
+const EMPTY: Draft = { substitute: "", reason: "" };
+
 function ProposeForm({
   jobNumber,
   line,
+  draft,
+  onDraft,
   onDone,
   onCancel,
 }: {
   jobNumber: string;
   line: Line;
+  draft: Draft;
+  onDraft: (draft: Draft) => void;
   onDone: (result: SubstitutionDetail) => void;
   onCancel: () => void;
 }) {
   const { asOf } = useAsOf();
-  const [substitute, setSubstitute] = useState("");
-  const [reason, setReason] = useState("");
+  const { substitute, reason } = draft;
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -84,12 +90,17 @@ function ProposeForm({
       <input
         id="substitute"
         value={substitute}
-        onChange={(event) => setSubstitute(event.target.value)}
+        onChange={(event) => onDraft({ ...draft, substitute: event.target.value })}
         required
         autoFocus
       />
       <label htmlFor="propose-reason">Reason</label>
-      <textarea id="propose-reason" value={reason} onChange={(event) => setReason(event.target.value)} rows={2} />
+      <textarea
+        id="propose-reason"
+        value={reason}
+        onChange={(event) => onDraft({ ...draft, reason: event.target.value })}
+        rows={2}
+      />
       {error && <ErrorBox error={error} />}
       <div className="actions">
         <button type="submit" className="button primary" disabled={busy}>
@@ -169,6 +180,8 @@ export function JobScreen() {
   const { refresh } = useWaiting();
   const canPropose = useHasRole(...REQUESTERS);
   const [proposing, setProposing] = useState<Line | null>(null);
+  // Kept here because the form is removed while a new day's data loads (D-188).
+  const [draft, setDraft] = useState(EMPTY);
   const [proposed, setProposed] = useState<SubstitutionDetail | null>(null);
   const path = { job_number: jobNumber };
   const query = { as_of: asOf };
@@ -194,6 +207,7 @@ export function JobScreen() {
           const step = nextStep({ verdict, compliance, coverage, requests, asOf, user });
           const propose = (line: Line) => {
             setProposed(null);
+            setDraft(EMPTY);
             setProposing(line);
           };
           return (
@@ -301,6 +315,8 @@ export function JobScreen() {
                 <ProposeForm
                   jobNumber={jobNumber}
                   line={proposing}
+                  draft={draft}
+                  onDraft={setDraft}
                   onCancel={() => setProposing(null)}
                   onDone={(result) => {
                     setProposing(null);

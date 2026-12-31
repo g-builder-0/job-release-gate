@@ -253,7 +253,7 @@ function Timeline({ asOf, jobs, verdicts, risks }: {
 }
 
 export function DeliveryTimeline() {
-  const { asOf } = useAsOf();
+  const { asOf, asOfText } = useAsOf();
   const query = { as_of: asOf };
   const load = useLoad(
     () =>
@@ -265,7 +265,7 @@ export function DeliveryTimeline() {
     [asOf],
   );
   return (
-    <Page title="Delivery timeline" question={`How late can a delivery be before a job misses its promised date? As of ${asOf}.`}>
+    <Page title="Delivery timeline" question={`How late can a delivery be before a job misses its promised date? As of ${asOfText}.`}>
       <Loaded load={load} what="the timeline">
         {([{ jobs }, { jobs: verdicts }, { risks }]) => (
           <Timeline key={asOf} asOf={asOf} jobs={jobs} verdicts={verdicts} risks={risks} />

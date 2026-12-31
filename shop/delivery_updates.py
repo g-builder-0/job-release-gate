@@ -76,7 +76,10 @@ def _check_signature(body, signature):
             f"Delivery updates are not set up. Set the {SECRET_VARIABLE} environment variable "
             "and restart the server."
         )
-    if not signature or not hmac.compare_digest(signature, sign(body, key)):
+    # Compared as bytes: compare_digest raises on text with non-ASCII characters, and a debug
+    # error page would then print the secret (D-189).
+    given = (signature or "").encode("utf-8", "replace")
+    if not hmac.compare_digest(given, sign(body, key).encode()):
         raise BadSignature(
             "The X-Signature header is missing or wrong. Sign the exact body with HMAC-SHA256 "
             "and the shared secret, and send it as sha256=<hex digest>."

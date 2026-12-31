@@ -81,6 +81,7 @@ td, th, dd, .count, input[type="date"] { font-variant-numeric: tabular-nums; }
 }
 .toolbar label { color: var(--text-2); margin-right: 8px; }
 .job-box input { width: 120px; }
+.as-of-today { margin-left: 8px; color: var(--text-2); font-weight: 600; }
 .user { margin-left: auto; display: grid; text-align: right; line-height: 1.3; }
 .user-roles { color: var(--text-2); font-size: 13px; }
 
@@ -93,6 +94,13 @@ textarea { width: 100%; max-width: 640px; display: block; }
 
 main { padding: 24px 28px 32px; }
 .footer { padding: 8px 28px 16px; color: var(--text-2); font-size: 13px; }
+
+/* The date shown is not today (D-187). It stays in the full-screen board. */
+.not-today {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 8px 14px; font-weight: 600;
+  background: var(--deviation-bg); color: var(--deviation); border-radius: var(--radius);
+}
+body.board-full .not-today { font-size: 20px; }
 
 /* Pages */
 .page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 16px; }

@@ -16,7 +16,7 @@ export function late(jobs: JobVerdict[]): JobVerdict[] {
 }
 
 export function Backlog() {
-  const { asOf } = useAsOf();
+  const { asOf, asOfText } = useAsOf();
   const navigate = useNavigate();
   const query = { as_of: asOf };
   const load = useLoad(
@@ -28,7 +28,7 @@ export function Backlog() {
     [asOf],
   );
   return (
-    <Page title="Backlog" question={`How healthy is the backlog? As of ${asOf}.`}>
+    <Page title="Backlog" question={`How healthy is the backlog? As of ${asOfText}.`}>
       <Loaded load={load} what="the backlog">
         {([{ jobs }, { shortages }]) => {
           const blocked = new Set(jobs.filter((j) => j.verdict === "blocked").map((j) => j.job_number));
