@@ -1,7 +1,7 @@
 // How much is waiting on each screen, for the sidebar (D-102), with failed delivery updates (D-116). All data is synthetic.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, call } from "./api/client";
-import type { JobCompliance, JobCoverage, Rule, Substitution } from "./api/types";
+import type { JobCompliance, JobCoverage, Rule, Shortage, Substitution } from "./api/types";
 import { useAsOf } from "./asOf";
 import type { SCREENS } from "./routes";
 import { dataProblems } from "./screens/DataProblems";
@@ -15,13 +15,13 @@ export type Counts = Partial<Record<(typeof SCREENS)[number]["path"], number>>;
 export function countWaiting(
   compliance: JobCompliance[],
   coverage: JobCoverage[],
+  shortages: Shortage[],
   substitutions: Substitution[],
   rules: Rule[],
   failedUpdates = 0,
 ): Counts {
-  const short = coverage.flatMap((job) => job.lines.filter((line) => line.status === "short").map((line) => line.part));
   return {
-    "/shortages": new Set(short).size,
+    "/shortages": shortages.length,
     "/updates": failedUpdates,
     "/reviews": substitutions.filter((s) => s.status === "requested").length,
     "/data": new Set(dataProblems(compliance, coverage).map((p) => p.job)).size, // jobs, not rows
@@ -49,14 +49,15 @@ export function WaitingProvider({ children }: { children: ReactNode }) {
     Promise.all([
       call(api.GET("/api/compliance/", { params })),
       call(api.GET("/api/coverage/", { params })),
+      call(api.GET("/api/shortages/", { params })),
       call(api.GET("/api/substitutions/")),
       call(api.GET("/api/rules/")),
       call(api.GET("/api/delivery-updates/")),
     ])
       .then(
-        ([{ jobs: compliance }, { jobs: coverage }, { substitutions }, { rules }, updates]) =>
+        ([{ jobs: compliance }, { jobs: coverage }, { shortages }, { substitutions }, { rules }, updates]) =>
           current &&
-          setCounts(countWaiting(compliance, coverage, substitutions, rules, updates.status.failed)),
+          setCounts(countWaiting(compliance, coverage, shortages, substitutions, rules, updates.status.failed)),
       )
       // The screens report errors; a stale count would mislead, so there is none. Catching here
       // also covers an answer that cannot be counted, which would otherwise go unhandled.

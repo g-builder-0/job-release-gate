@@ -38,7 +38,7 @@ Give each role a screen built around the question that person asks every day, on
 2. **Home** (D-067): after sign-in a user lands on the home screen of their first role in the order data technician, buyer, engineer, production supervisor, warehouse, planner, rule approver; with no role, the release board. Every signed-in user can open every screen, because reads are open to all (D-051). A control that changes something appears only for a role allowed to use it, and the server still checks.
 3. **Statuses on screen** (D-069): every verdict, coverage status, rule result and request status shows its words and a symbol as well as its color: blocked ✕, needs review ?, at risk !, ready with deviations ≈, ready ✓. The words come from the API's values.
 4. **Release board order** (D-073): ready, then ready with deviations, at risk, needs review, blocked; within each, by priority. Each row shows the job, verdict, promised and earliest ship dates and every reason. The board refreshes every 60 seconds.
-5. **Shortage ranking:** by number of jobs blocked, most first, then by total short quantity, then part number.
+5. **Shortage ranking:** by number of jobs blocked, most first, then by total short quantity, then part number. Slice 19 puts parts that a released job is short of first.
 6. **Errors:** a failed request shows the server's message in plain words and a way to retry; a refused approval (409) shows each reason.
 7. **Generated contract** (D-064): the TypeScript types come from `openapi.yaml` with `openapi-typescript`. A test fails if the committed types are out of date.
 

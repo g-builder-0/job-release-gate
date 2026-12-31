@@ -6,7 +6,7 @@ import datetime
 import pytest
 
 from accounts.models import User
-from tests.coverage_data import example_c, job, part
+from tests.coverage_data import example_c, job, part, po_line
 
 pytestmark = pytest.mark.django_db
 
@@ -55,7 +55,11 @@ def test_all_jobs_endpoint(signed_in):
 
 
 def test_shortages_endpoint(signed_in):
+    # Slice 19: J-94 is released and claims the 1 in stock and the 1 on order, so it is short
+    # 3 - 2 = 1; J-95 is short all 3; the part is short 1 + 3 = 4.
     p = part("P-950", stock=1, lead_time_days=12)
+    po_line("PO-95", p, 1, datetime.date(2027, 1, 8))
+    job("J-94", 1, datetime.date(2027, 1, 20), [(p, 3)], status="released")
     job("J-95", 1, datetime.date(2027, 1, 20), [(p, 3)])
 
     response = signed_in.get("/api/shortages/?as_of=2027-01-04")
@@ -64,11 +68,18 @@ def test_shortages_endpoint(signed_in):
     assert response.json()["shortages"] == [
         {
             "part": "P-950",
-            "total_short": "2.000",
+            "total_short": "4.000",
             "lead_time_days": 12,
             "estimated_arrival": "2027-01-16",  # Slice 16: 2027-01-04 + 12 days
             "most_urgent_priority": 1,
-            "jobs": [{"job_number": "J-95", "short_quantity": "2.000"}],
+            "jobs": [
+                {"job_number": "J-94", "short_quantity": "1.000", "status": "released"},
+                {"job_number": "J-95", "short_quantity": "3.000", "status": "open"},
+            ],
+            "counted": [
+                {"kind": "purchase_order", "reference": "PO-95 line 1", "quantity": "1.000",
+                 "date": "2027-01-08", "requested_date": "2027-01-08"},
+            ],
         }
     ]
 

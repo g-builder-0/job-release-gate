@@ -28,7 +28,8 @@ Four things to know first:
 - Parts issued to a job that is still open are not counted for it, so it can show a shortage of parts it already has (D-151).
 - The tool trusts the ERP's job status (D-153). If work starts before the job is marked released in the ERP, the tool still sees the job as open, and a higher-priority job can claim its parts. The same is true between a release in the ERP and the next import.
 - The tool gives a verdict but cannot release a job or stop a release. A person releases the job in the ERP, and nothing there shows whether they read the verdict. The import brings in the new status, not who released the job or when.
-- A released job's own shortages are not listed anywhere (D-138).
+- A released job's shortages are listed only on the Shortages and Backlog screens (D-154). If the ERP does not send `quantity_issued`, the list can show parts the job already has.
+- The Receiving screen and the delivery timeline still leave out what released jobs are waiting for.
 - The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
 - A part with no supply gives its job no date. The shortage list shows an estimated arrival from the part's lead time, in calendar days from the as-of date, marked as an estimate and not a promise (D-146, D-147); no job takes a date from it.
 - The delivery timeline moves one delivery at a time, so it does not say what happens when two are late together. It starts from each supplier's latest promised date but does not say how likely a delay is.
@@ -63,7 +64,7 @@ Four things to know first:
 ## Screens
 
 - The warehouse screen is read-only: receipt verification is still recorded in the ERP and imported. Labels are not modeled, so the data technician's screen does not list them.
-- The receiving and shortage screens list only the purchase-order lines and receipts that some job is counting on, as worked out by coverage. Open lines no job needs do not appear.
+- The shortage screen lists only the purchase-order lines and receipts claimed for a short part, and the receiving screen lists only those that an open job is counting on, as worked out by coverage. Open lines no job needs do not appear.
 - The data problems screen treats R-02 and R-07, and a missing bill of materials or routing, as data problems; that list is set in the front end.
 - The screens are designed for a wide monitor and a full-screen display; they are not laid out for phones. Below about 1366 pixels wide, some tables may need scrolling sideways.
 

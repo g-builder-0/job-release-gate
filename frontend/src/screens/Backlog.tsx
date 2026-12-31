@@ -3,8 +3,8 @@ import { api, call } from "../api/client";
 import type { JobVerdict } from "../api/types";
 import { useAsOf } from "../asOf";
 import { DataTable } from "../components/DataTable";
-import { JobLinks } from "../components/JobLinks";
 import { Page } from "../components/Page";
+import { ShortJobs } from "../components/ShortJobs";
 import { Loaded } from "../components/States";
 import { StatusBadge } from "../components/StatusBadge";
 import { Count, verdictCounts } from "../components/VerdictFilter";
@@ -72,7 +72,7 @@ export function Backlog() {
                 columns={[
                   { header: "Part", cell: (s) => s.part },
                   { header: "Short", cell: (s) => quantity(s.total_short), numeric: true },
-                  { header: "Jobs", cell: (s) => <JobLinks jobs={s.jobs.map((j) => j.job_number)} /> },
+                  { header: "Jobs waiting", cell: (s) => <ShortJobs jobs={s.jobs} /> },
                 ]}
               />
             </>

@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import type { JobCompliance, JobVerdict, Line, Role } from "../api/types";
+import type { JobCompliance, JobVerdict, Line, Role, Shortage } from "../api/types";
 import { App } from "../App";
 import { coverage, shortage, verdict } from "../test/data";
 import { json, renderAt, serve, type Handler } from "../test/server";
@@ -173,11 +173,14 @@ const pending = (part: string) => line(1, part, {
 const short = (part: string) => line(2, part, { status: "short", short_quantity: "1.000", covered_date: null });
 const held = (job_number: string, ...results: unknown[]) => ({ job_number, status: "fail", required_sccr_a: 1, computed_sccr_a: 1, results, part_problems: [] });
 
+const FLOOR_ONLY: Shortage = {
+  ...shortage("CB-3", []), jobs: [{ job_number: "J-0", short_quantity: "1.000", status: "released" }],
+};
 function appRoutes(extra: Record<string, Handler> = {}): Record<string, Handler> {
   return {
     "GET /api/verdicts/": () => json({ as_of: AS_OF, jobs: [verdict("J-1", "ready")] }),
-    "GET /api/shortages/": () => json({ as_of: AS_OF, shortages: [shortage("CB-1", ["J-1"])] }),
-    // CB-1 is short on two jobs, and J-2 has two data problems: each is counted once.
+    "GET /api/shortages/": () => json({ as_of: AS_OF, shortages: [shortage("CB-1", ["J-1", "J-2"]), shortage("CB-2", ["J-3"]), FLOOR_ONLY] }),
+    // CB-3 is short only for a released job, which coverage leaves out (Slice 19). J-2 has two data problems: each is counted once.
     "GET /api/coverage/": () => json({ as_of: AS_OF, jobs: [
       coverage("J-1", { lines: [pending("PB-1"), short("CB-1")] }),
       coverage("J-2", { lines: [short("CB-1")], reasons: ["No routing at revision A."] }),
@@ -191,7 +194,7 @@ function appRoutes(extra: Record<string, Handler> = {}): Record<string, Handler>
   };
 }
 const app = (path = "/board") => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
-const COUNTED = ["Release board", "Shortages 2 waiting", "Delivery updates 1 waiting", "Substitution reviews 1 waiting", "Data problems 1 waiting", "Receiving 1 waiting", "Backlog", "Delivery timeline", "Rules"];
+const COUNTED = ["Release board", "Shortages 3 waiting", "Delivery updates 1 waiting", "Substitution reviews 1 waiting", "Data problems 1 waiting", "Receiving 1 waiting", "Backlog", "Delivery timeline", "Rules"];
 const named = () => within(screen.getByRole("navigation", { name: "Screens" })).getAllByRole("link")
   .map((link) => link.textContent);
 
@@ -208,7 +211,7 @@ test("case 11 (Slice 11): failed delivery updates are counted and marked for a b
   app();
   await waitFor(() => expect(named()).toEqual(COUNTED));
   const marked = [...document.querySelectorAll(".nav-count.mine")].map((count) => count.closest("a")?.textContent);
-  expect(marked).toEqual(["Shortages 2 waiting", "Delivery updates 1 waiting"]);
+  expect(marked).toEqual(["Shortages 3 waiting", "Delivery updates 1 waiting"]);
 });
 
 test("case 11: a changed date asks again and drops the old counts", async () => {
@@ -220,7 +223,7 @@ test("case 11: a changed date asks again and drops the old counts", async () => 
     },
   }), ["engineer"]);
   app();
-  await screen.findByRole("link", { name: "Shortages 2 waiting" });
+  await screen.findByRole("link", { name: "Shortages 3 waiting" });
   fireEvent.change(screen.getByLabelText("As of"), { target: { value: "2027-02-01" } });
   await waitFor(() => expect(dates).toEqual([AS_OF, "2027-02-01"]));
   expect(screen.queryByRole("link", { name: /waiting$/ })).toBeNull();
@@ -240,7 +243,7 @@ test("case 12: counts refresh every minute and disappear if they cannot be loade
     "GET /api/compliance/": () => (++calls === 1 ? json({ as_of: AS_OF, jobs: [] }) : json({ detail: "Database is locked." }, 500)),
   }), ["engineer"]);
   app();
-  await screen.findByRole("link", { name: "Shortages 2 waiting" });
+  await screen.findByRole("link", { name: "Shortages 3 waiting" });
   await act(() => vi.advanceTimersByTimeAsync(60_000));
   await waitFor(() => expect(calls).toBe(2));
   await waitFor(() => expect(named()[1]).toBe("Shortages"));

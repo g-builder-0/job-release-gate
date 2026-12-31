@@ -38,7 +38,7 @@ type Case = {
 
 const CASES: Case[] = [
   { name: "Release board", element: <Board />, route: "/board", path: "/board", api: ["GET /api/verdicts/"], loading: "Loading the release board…", empty: "No jobs yet." },
-  { name: "Shortages", element: <Shortages />, route: "/shortages", path: "/shortages", api: ["GET /api/shortages/", "GET /api/coverage/"], loading: "Loading shortages…", empty: "No shortages:" },
+  { name: "Shortages", element: <Shortages />, route: "/shortages", path: "/shortages", api: ["GET /api/shortages/"], loading: "Loading shortages…", empty: "No shortages:" },
   { name: "Substitution reviews", element: <Reviews />, route: "/reviews", path: "/reviews", api: ["GET /api/substitutions/"], loading: "Loading substitution requests…", empty: "No substitution requests yet." },
   { name: "Data problems", element: <DataProblems />, route: "/data", path: "/data", api: ["GET /api/compliance/", "GET /api/coverage/"], loading: "Loading data problems…", empty: "No data problems:" },
   { name: "Receiving", element: <Receiving />, route: "/receiving", path: "/receiving", api: ["GET /api/coverage/"], loading: "Loading receiving…", empty: "No pending receipts that a job is waiting for." },

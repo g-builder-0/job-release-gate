@@ -111,7 +111,7 @@ For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim pa
 
 - `GET /api/coverage/?as_of=...`: every job, in allocation order, line by line with the source of each part.
 - `GET /api/jobs/<job_number>/coverage/?as_of=...`: one job.
-- `GET /api/shortages/?as_of=...`: the buyer's shortage list, one entry per part, most urgent first. Each entry has an `estimated_arrival`: the as-of date plus the part's lead time. It is an estimate for buyers, not a promise, and never gives a job a date (Slice 16).
+- `GET /api/shortages/?as_of=...`: the buyer's shortage list, one entry per part that a released or open job is short of, with parts short for a released job first. Each job on an entry has a `status`, and `counted` lists the purchase-order lines and pending receipts already claimed for the part (Slice 19). Each entry has an `estimated_arrival`: the as-of date plus the part's lead time. It is an estimate for buyers, not a promise, and never gives a job a date (Slice 16).
 
 ## Late deliveries
 

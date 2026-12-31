@@ -31,6 +31,13 @@ test("shortages: most jobs blocked, then largest shortfall, then part number", (
   expect(ranked.map((s) => s.part)).toEqual(["P-2", "P-5", "P-1", "P-3", "P-4"]);
 });
 
+test("shortages: parts a released job is short of come first (Slice 19, Example D)", () => {
+  const floor = shortage("P-1", ["J-1"], "1.000");
+  floor.jobs[0]!.status = "released";
+  const ranked = rankShortages([shortage("P-2", ["J-8", "J-9"], "9.000"), floor]);
+  expect(ranked.map((s) => s.part)).toEqual(["P-1", "P-2"]);
+});
+
 test("review queue: waiting requests first, newest first", () => {
   const request = (id: number, status: "requested" | "approved" | "rejected") => ({
     id, status, job_number: "J-1", line_number: 1, original_part: "A", substitute: "B", reason: "",
