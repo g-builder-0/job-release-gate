@@ -222,6 +222,39 @@ def test_unsigned_or_wrongly_signed_messages_are_refused(secret, signature, stat
     assert not DeliveryUpdate.objects.exists()
 
 
+@pytest.mark.parametrize("debug", [True, False])
+def test_a_badly_formed_signature_is_refused_without_showing_the_secret(settings, debug):
+    """Slice 23 case 8: with debug pages on, a crash here would print the secret."""
+    settings.DEBUG = debug
+    client = Client(raise_request_exception=False)
+    response = client.post(URL, b"{}", content_type="application/json",
+                           HTTP_X_SIGNATURE="sha256=\xe9", HTTP_ACCEPT="text/html")
+    assert response.status_code == 401
+    assert "X-Signature header is missing or wrong" in response.content.decode()
+    assert SECRET.encode() not in response.content
+    assert not DeliveryUpdate.objects.exists()
+
+
+@pytest.mark.parametrize("broken", ["MessageSerializer", "now", "_process", "_audit"])
+def test_a_crash_after_the_signature_check_does_not_show_the_secret(settings, monkeypatch, broken):
+    """Slice 23 case 9: an unexpected error on a signed message, with debug pages on."""
+    settings.DEBUG = True
+
+    def crash(*args, **kwargs):
+        raise RuntimeError("synthetic crash")
+
+    monkeypatch.setattr(delivery_updates, broken, crash)
+    body = json.dumps(message()).encode()
+    # A development server also lists its environment variables on the page.
+    client = Client(raise_request_exception=False, JRG_DELIVERY_UPDATE_SECRET=SECRET)
+    response = client.post(URL, body, content_type="application/json", HTTP_ACCEPT="text/html",
+                           HTTP_X_SIGNATURE=delivery_updates.sign(body, SECRET))
+    assert response.status_code == 500
+    assert b"synthetic crash" in response.content
+    assert b"JRG_DELIVERY_UPDATE_SECRET" in response.content
+    assert SECRET.encode() not in response.content
+
+
 def test_without_a_secret_every_message_is_refused(settings):
     settings.DELIVERY_UPDATE_SECRET = ""
     example_v()

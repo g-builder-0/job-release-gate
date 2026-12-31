@@ -101,7 +101,7 @@ The screens are a React and TypeScript app in `frontend/` (D-063). Its API types
 | Rules | Rule approver | Which compliance rules are reviewed? Approve an unreviewed rule. |
 | Job | Everyone | Can this job be released, and if not, why not? Names the next step, labels the part that causes the problem, and lets you propose a substitute for a line. |
 
-Each user lands on the screen for their role and can open every screen. With several roles, the first of these decides: data technician, buyer, engineer, production supervisor, warehouse, planner, rule approver. Buttons that change something appear only for the roles allowed to use them; the server checks again. The "As of" date above each screen sets the evaluation date for every screen. A number beside a screen's name in the sidebar is how much is waiting there.
+Each user lands on the screen for their role and can open every screen. With several roles, the first of these decides: data technician, buyer, engineer, production supervisor, warehouse, planner, rule approver. Buttons that change something appear only for the roles allowed to use them; the server checks again. The "As of" date above each screen sets the evaluation date for every screen. It follows today, also overnight, unless you pick another date; then every screen says it is not showing today and offers "Back to today". A number beside a screen's name in the sidebar is how much is waiting there.
 
 [The role guides](docs/role_guides.md) walk through each one.
 

@@ -45,11 +45,11 @@ function Estimate({ shortage, asOf }: { shortage: Shortage; asOf: string }) {
 }
 
 export function Shortages() {
-  const { asOf } = useAsOf();
+  const { asOf, asOfText } = useAsOf();
   const query = { as_of: asOf };
   const load = useLoad(() => call(api.GET("/api/shortages/", { params: { query } })), [asOf]);
   return (
-    <Page title="Shortages" question={`Which shortages are doing the most damage? As of ${asOf}.`}>
+    <Page title="Shortages" question={`Which shortages are doing the most damage? As of ${asOfText}.`}>
       <Loaded load={load} what="shortages">
         {({ shortages }) => (
           <DataTable

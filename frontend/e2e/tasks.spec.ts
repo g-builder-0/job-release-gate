@@ -209,6 +209,17 @@ test("a signed-out visitor is sent to sign in, and a wrong password is refused p
   await expectAccessible(page);
 });
 
+test("the full-screen board says when it is not showing today (Slice 23 case 7)", async ({ page }) => {
+  await signIn(page, "production-supervisor-1", "Release board");
+  await page.getByRole("button", { name: "Show full screen" }).click();
+  await expect(page.locator("body")).toHaveClass(/board-full/);
+  const notice = page.getByRole("note", { name: "Date" });
+  await expect(notice).toContainText(`Showing ${AS_OF}, not today.`);
+  await expectAccessible(page);
+  await notice.getByRole("button", { name: "Back to today" }).click();
+  await expect(notice).toHaveCount(0);
+});
+
 test("no screen scrolls sideways at 1366 pixels wide (Slice 7 case 9)", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await signIn(page, "rule-approver-1", "Rules");

@@ -55,11 +55,26 @@ function JobBox() {
 }
 
 function AsOfField() {
-  const { asOf, setAsOf } = useAsOf();
+  const { asOf, isToday, setAsOf } = useAsOf();
   return (
     <div className="as-of">
       <label htmlFor="as-of">As of</label>
       <input id="as-of" type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} />
+      {isToday && <span className="as-of-today">Today</span>}
+    </div>
+  );
+}
+
+/** Says that the screens show another day, so nobody reads it as today (D-187). */
+function NotTodayNotice() {
+  const { asOf, isToday, backToToday } = useAsOf();
+  if (isToday) return null;
+  return (
+    <div className="not-today" role="note" aria-label="Date">
+      <span>Showing {asOf}, not today.</span>
+      <button type="button" className="button secondary small" onClick={backToToday}>
+        Back to today
+      </button>
     </div>
   );
 }
@@ -112,7 +127,10 @@ function Frame({ children }: { children: ReactNode }) {
             Sign out
           </button>
         </div>
-        <main id="main">{children}</main>
+        <main id="main">
+          <NotTodayNotice />
+          {children}
+        </main>
         <footer className="footer">All data is synthetic.</footer>
       </div>
     </div>

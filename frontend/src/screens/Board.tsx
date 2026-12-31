@@ -23,7 +23,7 @@ export function boardOrder(jobs: JobVerdict[]): JobVerdict[] {
 }
 
 export function Board() {
-  const { asOf } = useAsOf();
+  const { asOf, asOfText } = useAsOf();
   const navigate = useNavigate();
   const [full, setFull] = useState(false);
   const [updated, setUpdated] = useState<string>("");
@@ -71,7 +71,7 @@ export function Board() {
   return (
     <Page
       title="Release board"
-      question={`Which jobs can start production? As of ${asOf}.`}
+      question={`Which jobs can start production? As of ${asOfText}.`}
       actions={
         <>
           {updated && <span className="updated">Updated {updated}; refreshes every minute.</span>}
