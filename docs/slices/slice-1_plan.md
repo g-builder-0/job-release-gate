@@ -73,6 +73,7 @@ Job numbers are 100 plus the situation number. Jobs J-201 to J-225 are ordinary 
 | J-122 | 22: released job (added by Slice 14, D-141) | No verdict |
 | J-123 | 23: complete job that would take MC-10 if counted (Slice 14) | No verdict |
 | J-124 | 24: cancelled job that would take MC-10 if counted (Slice 14) | No verdict |
+| J-125 | 25: released job still missing 3 of 4 CR-14 (added after Slice 19, D-157) | No verdict; first on the shortage list |
 | J-201 | Ordinary, with a defaulted terminal block that meets the requirement | Ready, flagged by R-02 |
 
 Differences from the list Graham approved, each because of how the app already works (D-081):
