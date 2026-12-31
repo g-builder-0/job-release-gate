@@ -100,7 +100,7 @@ Identified by `part`.
 | Column | Required | Values | Notes |
 |--------|----------|--------|-------|
 | `part` | yes | `part_number` of a row in `components` |  |
-| `quantity_on_hand` | yes | decimal, up to 3 places |  |
+| `quantity_on_hand` | yes | decimal, up to 3 places | One total per part, counting only parts a job could use right now. Leave out parts that are rejected, quarantined, scrapped, already issued to a job, or received but not yet verified. Keep parts reserved for a job in the total: this tool decides which job gets them. The import cannot check this. |
 
 ## po_lines
 

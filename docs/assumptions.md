@@ -15,6 +15,7 @@ What this project takes to be true about the shop it serves, and how sure that i
 | The same weakest-link method suits a UL 891 switchboard | Unknown | Nobody has checked UL 891 beyond its scope. Ask an engineer who builds switchboards |
 | Parts should go to the highest-priority job first | Decided | D-025. Ask a planner how conflicts are settled in practice |
 | The ERP's stock quantity is the physical on-hand quantity, before any reservations for jobs | Decided | D-148. Check what the ERP's stock export subtracts or adds |
+| **Key contract with the ERP:** the ERP sends one stock total per part and has already removed every part that no job could use right now (rejected, quarantined, scrapped, already issued, or received but not yet verified). The tool trusts the total and cannot check it | Decided | D-152. For a part with some units in quarantine, compare the stock export with a count of the usable units on the shelf |
 | Issuing a part to a job lowers the ERP's on-hand quantity, and the ERP can report the quantity issued to each job | Decided | D-150. Issue a part in the ERP and compare the stock export before and after |
 | No single production step takes dramatically longer than the others | Decided | D-149. Compare the hours per step on finished jobs |
 | An ERP's open purchase-order quantity goes down when a part is received | Decided | D-024. Check the ERP's own documentation |

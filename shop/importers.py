@@ -172,7 +172,19 @@ ENTITIES = {
     ),
     "stock": Entity(
         m.Stock,
-        _serializer(m.Stock, ["part", "quantity_on_hand"], refs=_PART),
+        _serializer(
+            m.Stock,
+            ["part", "quantity_on_hand"],
+            refs=_PART,
+            # The tool trusts this total and cannot check it, so the contract says it (D-152).
+            extra={"quantity_on_hand": serializers.DecimalField(
+                **m.QTY,
+                help_text="One total per part, counting only parts a job could use right now. "
+                "Leave out parts that are rejected, quarantined, scrapped, already issued to a "
+                "job, or received but not yet verified. Keep parts reserved for a job in the "
+                "total: this tool decides which job gets them. The import cannot check this.",
+            )},
+        ),
         ("part",),
     ),
     "po_lines": Entity(

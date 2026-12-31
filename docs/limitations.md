@@ -23,6 +23,7 @@ Four things to know first:
 
 ## Supply and dates
 
+- The tool trusts the ERP to send only parts a job could use right now (D-152). If the stock file counts rejected, quarantined or scrapped parts, the tool cannot notice, and it can show a job as ready without enough usable parts.
 - Released jobs claim parts ahead of open ones from the ERP's stock and purchase orders, less what the ERP reports as already issued to them (`quantity_issued`, D-150). If the ERP does not send that column, a released job claims its whole bill of materials again, and an open job can be blocked for parts that are on the shelf.
 - Parts issued to a job that is still open are not counted for it, so it can show a shortage of parts it already has (D-151).
 - A released job's own shortages are not listed anywhere (D-138).
