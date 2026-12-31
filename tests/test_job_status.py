@@ -7,9 +7,8 @@ from django.db.migrations.executor import MigrationExecutor
 
 from accounts.models import User
 from shop import coverage, verdict
-from shop.importers import import_file
 from tests.coverage_data import AS_OF, day, job, part
-from tests.shop_files import ROWS, load_prerequisites, write_csv
+from tests.shop_files import changed, refusal
 from tests.workflow_data import request_substitute, signed_in
 
 pytestmark = pytest.mark.django_db
@@ -60,22 +59,9 @@ def test_example_c_an_unknown_job_is_still_unknown(client):
 
 
 @pytest.mark.parametrize("status", ["done", ""], ids=["unknown status", "no status"])
-def test_example_d_bad_status_is_rejected(tmp_path, status):
-    load_prerequisites(tmp_path, import_file, upto="jobs")
-    row = {**ROWS["jobs"][0], "status": status}
-    report = import_file("jobs", write_csv(tmp_path / "jobs.csv", [row]))
-    assert len(report.rejected) == 1
-    assert "status" in report.rejected[0].reason
-
-
-def test_example_d_every_status_is_accepted(tmp_path):
-    load_prerequisites(tmp_path, import_file, upto="jobs")
-    rows = [
-        {**ROWS["jobs"][0], "job_number": f"J-{n}", "status": status}
-        for n, status in enumerate(["open", "released", "complete", "cancelled"])
-    ]
-    report = import_file("jobs", write_csv(tmp_path / "jobs.csv", rows))
-    assert (report.created, report.rejected) == (4, [])
+def test_example_d_bad_status_is_refused(tmp_path, status):
+    problems = refusal(tmp_path, jobs=changed("jobs", status=status))
+    assert problems[0].startswith("jobs.csv row 2: status: ")
 
 
 def test_substitute_only_for_open_jobs():

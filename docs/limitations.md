@@ -48,6 +48,7 @@ Four things to know first:
 - Approval of a substitute is refused if the job fails any rule, including one the substitute has nothing to do with. That other problem must be fixed first. The request screen says so beforehand but cannot tell which kind it is.
 - Nobody can approve their own request (D-094), but the check compares user accounts: it cannot tell when one person uses two. Approvals made before this check was added still stand.
 - A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
+- Opening or deciding a substitution request on a job that is no longer open, such as one released in the meantime, fails with a server error. A decision made that way is still saved.
 - An approved substitution is not sent back to the ERP. Pick lists, travelers and inventory in the ERP still show the original part, so someone must enter the deviation there or tell the floor.
 - Release verdicts are worked out on each request and not stored, so a past verdict cannot be looked up later; the audit trail records the changes behind it.
 - Times on screen are in the browser's local time, with the zone named, such as "2027-01-04 06:00 CST" (D-128). Recorded dates, such as in-app rule review dates, are in UTC, so something done in the evening in the United States can show the next day's date.
@@ -58,8 +59,10 @@ Four things to know first:
 
 - The seed data holds only ERP records. Substitutions are requested and approved in the app, so J-116 starts blocked and becomes ready with deviations once its alternate is approved.
 - The seed data leaves each part's voltage and current ratings empty; no rule reads them.
-- A row that refers to a record rejected earlier in the same load is rejected too, so one bad job can reject its revisions, bill of materials lines, and routing steps.
-- Importing never deletes: a record missing from a later file stays in the database.
+- One wrong row refuses the whole set, so a single mistake in the ERP keeps every job on the last good data until it is fixed. The screens show when that data was imported, but nothing warns that it is old.
+- A job missing from the files is no longer used, even if it was dropped by mistake (D-190). Its parts are then free for other jobs, and another job could look ready because of it. The import names every dropped job, but only whoever runs the import sees that message.
+- The import cannot tell a file that was cut short from a complete one, unless a row in another file names a missing record.
+- While an import is being saved, someone saving a change at the same moment may have to wait a few seconds or try again.
 
 ## Screens
 

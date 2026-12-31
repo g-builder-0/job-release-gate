@@ -167,6 +167,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/last-import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description When the last successful import of the ERP's files was (Slice 24). */
+        get: operations["last_import_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rules/": {
         parameters: {
             query?: never;
@@ -525,6 +542,13 @@ export interface components {
             /** Format: date */
             as_of: string;
             job: components["schemas"]["JobVerdict"];
+        };
+        LastImportResponse: {
+            /**
+             * Format: date-time
+             * @description Null if nothing has been imported.
+             */
+            imported_at: string | null;
         };
         Line: {
             line_number: number;
@@ -1084,6 +1108,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobVerdictResponse"];
+                };
+            };
+        };
+    };
+    last_import_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LastImportResponse"];
                 };
             };
         };

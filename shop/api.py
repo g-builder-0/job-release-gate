@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from shop import compliance, coverage, delivery_updates, deviations, verdict, whatif, workflow
-from shop.models import AuditEvent, DeliveryUpdate, Job, SubstitutionRequest
+from shop.models import AuditEvent, DeliveryUpdate, ErpImport, Job, SubstitutionRequest
 
 
 class AsOfSerializer(serializers.Serializer):
@@ -416,10 +416,7 @@ class AllVerdictsView(APIView):
 class SubstitutionsView(APIView):
     @extend_schema(operation_id="substitutions_list", responses=SubstitutionListResponse)
     def get(self, request):
-        records = SubstitutionRequest.objects.select_related(
-            "bom_line__job", "bom_line__part", "substitute", "requested_by", "decided_by"
-        ).order_by("pk")
-        return Response(SubstitutionListResponse({"substitutions": records}).data)
+        return Response(SubstitutionListResponse({"substitutions": workflow.requests()}).data)
 
     @extend_schema(
         parameters=[AS_OF_PARAMETER],
@@ -671,6 +668,22 @@ class RetryDeliveryUpdateView(APIView):
         except delivery_updates.Conflict as exc:
             return Response({"detail": str(exc)}, status=http.HTTP_409_CONFLICT)
         return Response(DeliveryUpdateSerializer(record).data)
+
+
+class LastImportResponse(serializers.Serializer):
+    imported_at = serializers.DateTimeField(
+        allow_null=True, help_text="Null if nothing has been imported."
+    )
+
+
+class LastImportView(APIView):
+    @extend_schema(
+        description="When the last successful import of the ERP's files was (Slice 24).",
+        responses=LastImportResponse,
+    )
+    def get(self, request):
+        last = ErpImport.objects.order_by("-pk").first()
+        return Response(LastImportResponse({"imported_at": last and last.imported_at}).data)
 
 
 class AuditView(APIView):

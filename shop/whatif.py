@@ -7,6 +7,8 @@ Nothing is saved: the ERP owns purchase orders, and a new date arrives with the 
 import dataclasses
 import datetime
 
+from django.db import transaction
+
 from shop import coverage, deviations, verdict
 from shop.models import DeliveryUpdate, PurchaseOrderLine
 
@@ -105,6 +107,7 @@ def _by_line(moves, as_of):
     return moved
 
 
+@transaction.atomic  # one import's records throughout (D-181)
 def compare(moves, as_of):
     """Every job's coverage with the moves, and the jobs whose ship date or verdict changes."""
     moved = _by_line(moves, as_of)

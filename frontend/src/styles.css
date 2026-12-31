@@ -82,6 +82,9 @@ td, th, dd, .count, input[type="date"] { font-variant-numeric: tabular-nums; }
 .toolbar label { color: var(--text-2); margin-right: 8px; }
 .job-box input { width: 120px; }
 .as-of-today { margin-left: 8px; color: var(--text-2); font-weight: 600; }
+.last-import { color: var(--text-2); font-size: 13px; }
+.footer .last-import { display: none; }
+body.board-full .footer .last-import { display: inline; margin-left: 24px; font-size: 18px; }
 .user { margin-left: auto; display: grid; text-align: right; line-height: 1.3; }
 .user-roles { color: var(--text-2); font-size: 13px; }
 

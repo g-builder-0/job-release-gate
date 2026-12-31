@@ -2,6 +2,8 @@
 
 **Status:** Done. The seed data was added on 2026-12-11 (D-079 to D-083); see the plan's seed data section
 
+> Changed by [Slice 24](slice-24_spec.md): files are imported only as a complete set, and one wrong row refuses it. Cases 5, 7 and 8 below now read as Slice 24 rules 1, 2 and 5, and `import_erp` is gone.
+
 ## Goal
 
 Store the ERP-shaped records the release check reads: components, assembly families, jobs, design revisions, bill of materials lines, routing steps, stock, open purchase-order lines, receipts, and approved alternates. Load them through one import adapter that reads CSV and JSON files, is idempotent, and rejects malformed rows with a report that names the row and the reason. A seed command loads a folder of such files in dependency order. All data is synthetic.

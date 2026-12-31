@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AsOfProvider, useAsOf } from "./asOf";
 import { Brand } from "./components/Brand";
+import { useLastImport } from "./components/LastImport";
 import { Backlog } from "./screens/Backlog";
 import { Board } from "./screens/Board";
 import { DataProblems } from "./screens/DataProblems";
@@ -83,6 +84,7 @@ function Frame({ children }: { children: ReactNode }) {
   const { user, signOut } = useSession();
   const navigate = useNavigate();
   const { counts } = useWaiting();
+  const lastImport = useLastImport();
   return (
     <div className="frame">
       <a className="skip-link" href="#main">
@@ -115,6 +117,7 @@ function Frame({ children }: { children: ReactNode }) {
         <div className="toolbar">
           <JobBox />
           <AsOfField />
+          <span className="last-import">{lastImport}</span>
           <div className="user">
             <strong>{user?.username}</strong>
             <span className="user-roles">{words((user?.roles ?? []).join(", "))}</span>
@@ -131,7 +134,11 @@ function Frame({ children }: { children: ReactNode }) {
           <NotTodayNotice />
           {children}
         </main>
-        <footer className="footer">All data is synthetic.</footer>
+        <footer className="footer">
+          All data is synthetic.
+          {/* The full-screen board hides the top bar, so its time shows here instead. */}
+          <span className="last-import">{lastImport}</span>
+        </footer>
       </div>
     </div>
   );

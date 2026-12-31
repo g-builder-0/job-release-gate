@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 
+from django.db import transaction
 from django.db.models import Prefetch
 
 from shop import coverage, deviations
@@ -456,6 +457,7 @@ def _check(job, job_coverage, rules, substitutions):
     )
 
 
+@transaction.atomic  # one import's records throughout (D-181)
 def evaluate(as_of, rules=None, substitutions=None):
     """Every job's compliance, in allocation order, for the evaluation date (D-045). Approved
     substitutes take the place of the original parts, or those of the given overlay (D-053)."""

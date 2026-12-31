@@ -12,7 +12,7 @@ from django.contrib.auth.models import Group
 
 from accounts.models import User
 from accounts.roles import Role
-from shop.models import BomLine
+from shop.models import BomLine, ErpImport
 from tests.compliance_data import family, job, part, tennant_parts
 from tests.coverage_data import day, po_line, receipt
 from tests.workflow_data import alternate
@@ -21,6 +21,7 @@ AS_OF = "2027-01-04"
 
 
 def build():
+    ErpImport.objects.create()  # so the screens show an import time
     fam = family("CP")
     cb, mc, ol5 = tennant_parts("OL-5")
     ol10 = part("OL-10", sccr_a=10_000)

@@ -1,7 +1,9 @@
 """The shop's seed data gives each situation the verdict in docs/slices/slice-1_plan.md (D-079 to
 D-083). All data is synthetic."""
 
+import csv
 import datetime
+import shutil
 from io import StringIO
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from django.core.management.base import CommandError
 from accounts.models import User
 from shop import compliance, coverage, verdict, whatif, workflow
 from shop.models import AssemblyFamily, Component, Job, PurchaseOrderLine
+from tests.shop_files import write_csv
 
 pytestmark = pytest.mark.django_db
 
@@ -151,14 +154,23 @@ def test_loading_twice_changes_nothing(seeded):
     out = StringIO()
     call_command("seed_shop", str(SEED / "synthetic_shop"), stdout=out)
     for line in out.getvalue().splitlines():
-        assert "0 created, 0 updated" in line and "0 rejected" in line
+        assert ": 0 new, 0 changed, " in line and "no longer" not in line
     assert Job.objects.count() == 48
 
 
-def test_situations_17_and_19_are_rejected_by_the_import(seeded):
+def test_situations_17_and_19_are_refused_by_the_import(seeded, tmp_path):
+    """Each file of bad rows, added to the end of the shop's own file."""
+    folder = shutil.copytree(SEED / "synthetic_shop", tmp_path / "shop")
+    for bad in (SEED / "synthetic_bad_rows").glob("*.csv"):
+        with open(folder / bad.name, newline="", encoding="utf-8") as f:
+            shop_rows = list(csv.DictReader(f))
+        with open(bad, newline="", encoding="utf-8") as f:
+            write_csv(folder / bad.name, shop_rows + list(csv.DictReader(f)))
+    before = verdicts()
     out = StringIO()
-    with pytest.raises(CommandError, match="2 rows rejected"):
-        call_command("seed_shop", str(SEED / "synthetic_bad_rows"), stdout=out)
+    with pytest.raises(CommandError, match="Nothing was imported"):
+        call_command("seed_shop", str(folder), stdout=out)
+    assert verdicts() == before
     assert "part_number=XX-999 does not exist" in out.getvalue()
     assert "No purchase-order line PO-999 line 1." in out.getvalue()
 
