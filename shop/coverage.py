@@ -8,7 +8,7 @@ The rules are numbered in docs/slices/slice-2_spec.md; decisions D-024 to D-035.
 import datetime
 import math
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import NamedTuple
 
@@ -86,6 +86,7 @@ class JobCoverage:
 class ShortJob(NamedTuple):
     job_number: str
     short_quantity: Decimal
+    status: str  # open or released (D-154)
 
 
 @dataclass
@@ -98,6 +99,7 @@ class Shortage:
     estimated_arrival: datetime.date
     most_urgent_priority: int
     jobs: list[ShortJob]
+    counted: list[Source]  # purchase-order lines and pending receipts any job has claimed (D-155)
 
 
 class UnknownJob(LookupError):
@@ -312,15 +314,20 @@ def _cover(job, supply, as_of, substitutions):
     )
 
 
+def _evaluate_all(as_of, substitutions=None, deliveries=None):
+    """(job, coverage) for every job that claims parts, released jobs first (D-136)."""
+    substitutions = deviations.approved() if substitutions is None else substitutions
+    supply = _Supply(deliveries or {})
+    return [(job, _cover(job, supply, as_of, substitutions)) for job in _jobs()]
+
+
 def evaluate(as_of, substitutions=None, deliveries=None):
     """Every open job's coverage, in allocation order (D-025); released jobs claim first
     (D-136). Approved substitutes take the place of the original parts, or those of the given
     overlay (D-053). A supplier's latest delivery update
     replaces the ERP promised date (D-109), and deliveries gives some purchase-order lines, by id,
     another date on top (D-104)."""
-    substitutions = deviations.approved() if substitutions is None else substitutions
-    supply = _Supply(deliveries or {})
-    covered = [(job, _cover(job, supply, as_of, substitutions)) for job in _jobs()]
+    covered = _evaluate_all(as_of, substitutions, deliveries)
     return [result for job, result in covered if job.status == Job.Status.OPEN]
 
 
@@ -332,32 +339,49 @@ def job_coverage(job_number, as_of):
     raise missing(job_number)
 
 
+def _counted(lines):
+    """What the lines claim from purchase orders and pending receipts, one entry for each."""
+    found = {}
+    for source in (s for line in lines for s in line.sources if s.kind != SourceKind.STOCK):
+        key = (source.kind, source.reference)
+        so_far = found[key].quantity if key in found else ZERO
+        found[key] = replace(source, quantity=so_far + source.quantity)
+    return list(found.values())
+
+
 def shortages(as_of):
-    """One entry per part with uncovered quantity, most urgent first (D-033, D-034)."""
-    lead_times = {}
-    by_part = defaultdict(dict)
-    priorities = defaultdict(list)
-    for job in evaluate(as_of):
-        for line in job.lines:
-            if line.short_quantity > 0:
-                per_job = by_part[line.part]
-                per_job[job.job_number] = per_job.get(job.job_number, ZERO) + line.short_quantity
-                priorities[line.part].append(job.priority)
-    if by_part:
-        lead_times = dict(
-            Component.objects.filter(part_number__in=by_part).values_list(
-                "part_number", "lead_time_days"
-            )
+    """One entry per part that a released or open job is short of (D-154). Parts that a released
+    job is short of come first, then the most urgent priority (D-034, D-155)."""
+    lines_by_part = defaultdict(list)
+    by_part = defaultdict(list)
+    for job, result in _evaluate_all(as_of):
+        short = defaultdict(lambda: ZERO)
+        for line in result.lines:
+            lines_by_part[line.part].append(line)
+            short[line.part] += line.short_quantity
+        for part, quantity in short.items():
+            if quantity > 0:
+                by_part[part].append((job, quantity))
+    lead_times = dict(
+        Component.objects.filter(part_number__in=by_part).values_list(
+            "part_number", "lead_time_days"
         )
-    result = [
+    )
+
+    def order(part):
+        jobs = [job for job, _ in by_part[part]]
+        on_the_floor = any(job.status == Job.Status.RELEASED for job in jobs)
+        return not on_the_floor, min(job.priority for job in jobs), part
+
+    return [
         Shortage(
             part=part,
-            total_short=sum(per_job.values(), ZERO),
+            total_short=sum((quantity for _, quantity in by_part[part]), ZERO),
             lead_time_days=lead_times[part],
             estimated_arrival=as_of + datetime.timedelta(days=lead_times[part]),
-            most_urgent_priority=min(priorities[part]),
-            jobs=[ShortJob(*item) for item in per_job.items()],
+            most_urgent_priority=min(job.priority for job, _ in by_part[part]),
+            jobs=[ShortJob(job.job_number, qty, job.status) for job, qty in by_part[part]],
+            counted=_counted(lines_by_part[part]),
         )
-        for part, per_job in by_part.items()
+        for part in sorted(by_part, key=order)
     ]
-    return sorted(result, key=lambda s: (s.most_urgent_priority, s.part))

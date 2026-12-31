@@ -149,8 +149,8 @@ def test_example_e_shortage_list():
         ("P-400", Decimal(2), 2, 10),
         ("P-500", Decimal(3), 2, 30),
     ]
-    assert result[0].jobs == [("J-42", Decimal(2))]
-    assert result[1].jobs == [("J-42", Decimal(2)), ("J-43", Decimal(1))]
+    assert result[0].jobs == [("J-42", Decimal(2), "open")]
+    assert result[1].jobs == [("J-42", Decimal(2), "open"), ("J-43", Decimal(1), "open")]
 
 
 def test_shortage_list_ranks_most_urgent_priority_first():

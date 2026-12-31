@@ -1491,9 +1491,26 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ShortJobStatusEnum'
+          description: |-
+            A released job is on the shop floor; it has no verdict or coverage of its own.
+
+            * `open` - open
+            * `released` - released
       required:
       - job_number
       - short_quantity
+      - status
+    ShortJobStatusEnum:
+      enum:
+      - open
+      - released
+      type: string
+      description: |-
+        * `open` - open
+        * `released` - released
     Shortage:
       type: object
       properties:
@@ -1517,7 +1534,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ShortJob'
+        counted:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+          description: Purchase-order lines and pending receipts that released and
+            open jobs have already claimed, with the quantity claimed. Never stock.
       required:
+      - counted
       - estimated_arrival
       - jobs
       - lead_time_days

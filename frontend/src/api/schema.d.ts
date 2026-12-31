@@ -667,7 +667,20 @@ export interface components {
             job_number: string;
             /** Format: decimal */
             short_quantity: string;
+            /**
+             * @description A released job is on the shop floor; it has no verdict or coverage of its own.
+             *
+             *     * `open` - open
+             *     * `released` - released
+             */
+            status: components["schemas"]["ShortJobStatusEnum"];
         };
+        /**
+         * @description * `open` - open
+         *     * `released` - released
+         * @enum {string}
+         */
+        ShortJobStatusEnum: "open" | "released";
         Shortage: {
             part: string;
             /** Format: decimal */
@@ -680,6 +693,8 @@ export interface components {
             estimated_arrival: string;
             most_urgent_priority: number;
             jobs: components["schemas"]["ShortJob"][];
+            /** @description Purchase-order lines and pending receipts that released and open jobs have already claimed, with the quantity claimed. Never stock. */
+            counted: components["schemas"]["Source"][];
         };
         ShortagesResponse: {
             /** Format: date */

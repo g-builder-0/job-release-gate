@@ -7,7 +7,6 @@ import { json, renderAt, serve } from "../test/server";
 import { sourceText } from "./Job";
 import { Receiving } from "./Receiving";
 import { countedText } from "./Shortages";
-import { countedSupply } from "./supply";
 
 const UNCONFIRMED = "not confirmed, requested 2027-01-20";
 
@@ -25,7 +24,7 @@ test("the job detail names the requested date of an unconfirmed line", () => {
 });
 
 test("Shortages names the requested date of an unconfirmed line", () => {
-  expect(countedText(countedSupply([J121])[0]!)).toBe(`PO-121 line 1: 1, ${UNCONFIRMED}`);
+  expect(countedText(line.sources[0]!)).toBe(`PO-121 line 1: 1, ${UNCONFIRMED}`);
 });
 
 test("Receiving shows an unconfirmed line as not confirmed", async () => {

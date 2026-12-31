@@ -39,6 +39,7 @@ export function shortage(part: string, jobs: string[], total_short = "1.000"): S
     lead_time_days: 10,
     estimated_arrival: "2027-01-14",
     most_urgent_priority: 1,
-    jobs: jobs.map((job_number) => ({ job_number, short_quantity: "1.000" })),
+    jobs: jobs.map((job_number) => ({ job_number, short_quantity: "1.000", status: "open" as const })),
+    counted: [],
   };
 }

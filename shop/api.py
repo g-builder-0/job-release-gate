@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from shop import compliance, coverage, delivery_updates, deviations, verdict, whatif, workflow
-from shop.models import AuditEvent, DeliveryUpdate, SubstitutionRequest
+from shop.models import AuditEvent, DeliveryUpdate, Job, SubstitutionRequest
 
 
 class AsOfSerializer(serializers.Serializer):
@@ -89,6 +89,10 @@ class JobCoverageSerializer(serializers.Serializer):
 class ShortJobSerializer(serializers.Serializer):
     job_number = serializers.CharField()
     short_quantity = serializers.DecimalField(max_digits=12, decimal_places=3)
+    status = serializers.ChoiceField(
+        choices=[Job.Status.OPEN.value, Job.Status.RELEASED.value],
+        help_text="A released job is on the shop floor; it has no verdict or coverage of its own.",
+    )
 
 
 class ShortageSerializer(serializers.Serializer):
@@ -101,6 +105,11 @@ class ShortageSerializer(serializers.Serializer):
     )
     most_urgent_priority = serializers.IntegerField()
     jobs = ShortJobSerializer(many=True)
+    counted = SourceSerializer(
+        many=True,
+        help_text="Purchase-order lines and pending receipts that released and open jobs have "
+        "already claimed, with the quantity claimed. Never stock.",
+    )
 
 
 class JobCoverageResponse(serializers.Serializer):
