@@ -196,6 +196,15 @@ Both commands print a count per entity and exit with an error if any row was rej
 
 **Key contract with the ERP:** the stock file's `quantity_on_hand` is one total per part, counting only parts a job could use right now. The ERP leaves out rejected, quarantined, scrapped, issued and unverified parts before it sends the file, but keeps parts it has reserved for a job, because this tool decides which job gets them (D-148, D-152). The tool trusts the total and cannot check it.
 
+**How a job is released:** this tool is separate from the ERP and only reads its exported files.
+
+1. The ERP exports the job as `open`, and it is imported here.
+2. This tool gives a verdict: ready or not, and why.
+3. A person reads the verdict, decides, and marks the job `released` in the ERP before work starts. This tool has no release button.
+4. The next import brings in the new status. The job then gets no verdict and claims its remaining parts ahead of every open job.
+
+The tool trusts the ERP's status as the true state of the shop floor and cannot check it (D-153).
+
 ### The fictional shop's seed data
 
 `seed_data/synthetic_shop/` holds a synthetic shop of 47 jobs, built around the evaluation date 2027-01-04. Jobs J-101 to J-118, J-120 and J-121 each show one situation (there is no J-117 or J-119; those two are the bad rows below), J-201 to J-225 are ordinary jobs that are ready, and J-122 (released), J-123 (complete) and J-124 (cancelled) show jobs that get no verdict. The seed files leave out the optional `quantity_issued` column, so J-122 claims its whole bill of materials. The situations and their verdicts are listed in [the Slice 1 plan](docs/slices/slice-1_plan.md). [Run it](#run-it) loads it. `seed_data/synthetic_bad_rows/` holds two rows the import must reject, so loading it after the shop ends with an error on purpose.

@@ -118,3 +118,10 @@ def test_a_second_stock_row_for_a_part_is_rejected(tmp_path):
     report = import_file("stock", write_csv(tmp_path / "stock-twice.csv", [row, row]))
     assert [r.row for r in report.rejected] == [3]
     assert "same as row 2" in report.rejected[0].reason
+
+
+def test_jobs_file_states_when_the_erp_marks_a_job_released(contract):
+    """D-153: the ERP's status is trusted, so the contract says when it must change."""
+    note = contract["$defs"]["jobs"]["properties"]["status"]["description"]
+    assert "released before work starts" in note
+    assert "cannot check" in note

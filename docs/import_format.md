@@ -55,7 +55,7 @@ Identified by `job_number`.
 | `priority` | yes | whole number, 0 or more |  |
 | `revision` | yes | text, up to 10 characters |  |
 | `drawing_revision` | yes | text, up to 10 characters |  |
-| `status` | yes | `open`, `released`, `complete`, `cancelled` |  |
+| `status` | yes | `open`, `released`, `complete`, `cancelled` | The job's true state on the shop floor. Mark a job released before work starts on it, and only after someone has read this tool's verdict: a released job gets no verdict. The import cannot check this. |
 
 ## revisions
 

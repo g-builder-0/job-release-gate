@@ -184,7 +184,8 @@
             "released",
             "complete",
             "cancelled"
-          ]
+          ],
+          "description": "The job's true state on the shop floor. Mark a job released before work starts on it, and only after someone has read this tool's verdict: a released job gets no verdict. The import cannot check this."
         }
       },
       "required": [

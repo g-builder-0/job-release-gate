@@ -26,6 +26,8 @@ Four things to know first:
 - The tool trusts the ERP to send only parts a job could use right now (D-152). If the stock file counts rejected, quarantined or scrapped parts, the tool cannot notice, and it can show a job as ready without enough usable parts.
 - Released jobs claim parts ahead of open ones from the ERP's stock and purchase orders, less what the ERP reports as already issued to them (`quantity_issued`, D-150). If the ERP does not send that column, a released job claims its whole bill of materials again, and an open job can be blocked for parts that are on the shelf.
 - Parts issued to a job that is still open are not counted for it, so it can show a shortage of parts it already has (D-151).
+- The tool trusts the ERP's job status (D-153). If work starts before the job is marked released in the ERP, the tool still sees the job as open, and a higher-priority job can claim its parts. The same is true between a release in the ERP and the next import.
+- The tool gives a verdict but cannot release a job or stop a release. A person releases the job in the ERP, and nothing there shows whether they read the verdict. The import brings in the new status, not who released the job or when.
 - A released job's own shortages are not listed anywhere (D-138).
 - The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
 - A part with no supply gives its job no date. The shortage list shows an estimated arrival from the part's lead time, in calendar days from the as-of date, marked as an estimate and not a promise (D-146, D-147); no job takes a date from it.
