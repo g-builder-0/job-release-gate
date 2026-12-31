@@ -14,10 +14,11 @@ The tool dates every job as if it had the shop to itself, so a job can be shown 
 4. A work center's capacity is its number of people and the hours each works per working day. One person works on a job at a time there (D-161).
 5. The ERP keeps the capacity numbers and sends them in a new import file (D-162). Files about work centers and hours carry no personal details (D-163).
 6. A job that needs a work center with no capacity recorded, or with no people, gets no earliest ship date and needs review (D-164).
+7. The work left on a released job's step is its routing hours minus the hours worked, and nothing once the ERP says the step is finished (D-165).
 
 ## Flagged decisions still open
 
-1. How much of a released job's work is still to be done.
+1. The work left on a step that has used all its routing hours and is not finished.
 2. The order in which waiting jobs get a work center's hours.
 3. Holidays and other days off.
 4. How far the hours must drift, and over how long, before the tool warns.
