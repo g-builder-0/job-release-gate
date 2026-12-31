@@ -34,7 +34,8 @@ Slice 22 will use each work center's limited hours to work out ship dates, so a 
 
 | Assumption | Status | Basis, or what would settle it |
 |------------|--------|--------------------------------|
-| A work center can do a known number of hours of work per working day | Unknown | No capacity is recorded yet; today the tool lets any number of jobs share a work center. Ask who can state it for each work center |
+| Each work center has a known number of people, each working a known number of hours per working day | Unknown | No capacity is recorded yet; today the tool lets any number of jobs share a work center. Ask who can state it for each work center |
+| Only one person at a work center works on a job at a time | Decided | D-161. Ask whether people share a job, above all on UL 891 switchboards, which are larger than panels |
 | The hours in a job's routing are close to the hours the work really takes | Inferred | Compare routing hours with the hours recorded on finished jobs |
 | Routing hours are hours of work for the whole job, not elapsed time | Inferred | D-026 divides them by the hours in a day. Ask who writes the routings |
 | A job's steps are done in order, and a step starts only when the one before it is finished | Inferred | D-026 adds the steps up. Ask whether steps overlap in practice |
