@@ -1194,7 +1194,7 @@ components:
           type: integer
         part:
           type: string
-        quantity:
+        quantity_required:
           type: string
           format: decimal
           pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
@@ -1220,7 +1220,7 @@ components:
       - covered_date
       - line_number
       - part
-      - quantity
+      - quantity_required
       - reasons
       - short_quantity
       - sources

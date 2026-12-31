@@ -77,7 +77,7 @@ Identified by `job` and `revision` and `line_number`.
 | `revision` | yes | text, up to 10 characters |  |
 | `line_number` | yes | whole number, 0 or more |  |
 | `part` | yes | `part_number` of a row in `components` |  |
-| `quantity` | yes | decimal, up to 3 places |  |
+| `quantity_required` | yes | decimal, up to 3 places | How many of the part the whole job calls for. It does not go down as parts are issued. |
 | `quantity_issued` | no | decimal, 0 or more, up to 3 places | Total already issued to the job for this line, less returns. These parts are no longer in quantity_on_hand. Missing means `0`. |
 | `circuit_role` | yes | `power`, `control` |  |
 
@@ -124,7 +124,7 @@ Identified by `receipt_number`.
 | `receipt_number` | yes | text, up to 40 characters |  |
 | `po_number` | yes | text |  |
 | `po_line_number` | yes | whole number, 1 or more |  |
-| `quantity` | yes | decimal, up to 3 places |  |
+| `quantity_received` | yes | decimal, up to 3 places | How many arrived on this receipt. |
 | `received_date` | yes | date, YYYY-MM-DD |  |
 | `verification` | yes | `verified`, `pending`, `failed` |  |
 

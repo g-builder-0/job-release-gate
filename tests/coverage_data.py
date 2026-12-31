@@ -67,7 +67,7 @@ def job(job_number, priority, promised, lines=(), hours=(8,), revision="A", stat
             revision=revision,
             line_number=number,
             part=component,
-            quantity=Decimal(quantity),
+            quantity_required=Decimal(quantity),
             circuit_role="power",
         )
     for sequence, value in enumerate(hours, start=1):
@@ -99,7 +99,7 @@ def receipt(receipt_number, line, quantity, verification):
     return Receipt.objects.create(
         receipt_number=receipt_number,
         po_line=line,
-        quantity=Decimal(quantity),
+        quantity_received=Decimal(quantity),
         received_date=AS_OF,
         verification=verification,
     )

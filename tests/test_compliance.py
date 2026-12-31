@@ -159,7 +159,7 @@ def test_other_revisions_do_not_count():
     record = job(lines=tennant_parts("OL-10"))
     low = part("OL-1", sccr_a=1_000)
     BomLine.objects.create(
-        job=record, revision="B", line_number=1, part=low, quantity=Decimal(1),
+        job=record, revision="B", line_number=1, part=low, quantity_required=Decimal(1),
         circuit_role="power",
     )
 

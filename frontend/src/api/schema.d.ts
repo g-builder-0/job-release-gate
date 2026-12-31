@@ -530,7 +530,7 @@ export interface components {
             line_number: number;
             part: string;
             /** Format: decimal */
-            quantity: string;
+            quantity_required: string;
             status: components["schemas"]["LineStatusEnum"];
             /** Format: date */
             covered_date: string | null;

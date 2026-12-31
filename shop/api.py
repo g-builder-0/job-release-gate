@@ -53,7 +53,7 @@ class SourceSerializer(serializers.Serializer):
 class LineSerializer(serializers.Serializer):
     line_number = serializers.IntegerField()
     part = serializers.CharField()
-    quantity = serializers.DecimalField(max_digits=12, decimal_places=3)
+    quantity_required = serializers.DecimalField(max_digits=12, decimal_places=3)
     status = serializers.ChoiceField(
         choices=[
             coverage.LineStatus.COVERED,

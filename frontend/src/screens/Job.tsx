@@ -274,7 +274,7 @@ export function JobScreen() {
                   { header: "Line", cell: (line) => line.line_number, numeric: true },
                   { header: "Part", cell: (line) => <span className="nowrap">{line.part}</span> },
                   { header: "Problem", cell: (line) => <PartProblems line={line} compliance={compliance} /> },
-                  { header: "Quantity", cell: (line) => quantity(line.quantity), numeric: true },
+                  { header: "Required", cell: (line) => quantity(line.quantity_required), numeric: true },
                   { header: "Supply", cell: (line) => <StatusBadge value={line.status} /> },
                   { header: "Covered by", cell: (line) => date(line.covered_date) },
                   { header: "From", cell: sourceText },

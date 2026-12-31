@@ -157,15 +157,23 @@ ENTITIES = {
         m.BomLine,
         _serializer(
             m.BomLine,
-            ["job", "revision", "line_number", "part", "quantity", "quantity_issued",
-             "circuit_role"],
+            ["job", "revision", "line_number", "part", "quantity_required",
+             "quantity_issued", "circuit_role"],
             refs={**_JOB, **_PART},
-            # A default here, not only on the model, so a later file without it resets it (D-151).
-            extra={"quantity_issued": serializers.DecimalField(
-                **m.QTY, min_value=0, default=0,
-                help_text="Total already issued to the job for this line, less returns. These "
-                "parts are no longer in quantity_on_hand.",
-            )},
+            extra={
+                "quantity_required": serializers.DecimalField(
+                    **m.QTY,
+                    help_text="How many of the part the whole job calls for. It does not go down "
+                    "as parts are issued.",
+                ),
+                # A default here, not only on the model, so a later file without it resets it
+                # (D-151).
+                "quantity_issued": serializers.DecimalField(
+                    **m.QTY, min_value=0, default=0,
+                    help_text="Total already issued to the job for this line, less returns. These "
+                    "parts are no longer in quantity_on_hand.",
+                ),
+            },
         ),
         ("job", "revision", "line_number"),
     ),
@@ -207,11 +215,14 @@ ENTITIES = {
         m.Receipt,
         _serializer(
             m.Receipt,
-            ["receipt_number", "po_number", "po_line_number", "quantity", "received_date",
-             "verification"],
+            ["receipt_number", "po_number", "po_line_number", "quantity_received",
+             "received_date", "verification"],
             extra={
                 "po_number": serializers.CharField(),
                 "po_line_number": serializers.IntegerField(min_value=1),
+                "quantity_received": serializers.DecimalField(
+                    **m.QTY, help_text="How many arrived on this receipt."
+                ),
             },
             validate=_validate_receipt,
         ),
