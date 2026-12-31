@@ -63,6 +63,7 @@ Four things to know first:
 
 ## Screens
 
+- "Today" comes from the clock of the computer showing the page. A display with the wrong date shows verdicts for the wrong day. The server cannot supply the date until it knows the shop's time zone.
 - The warehouse screen is read-only: receipt verification is still recorded in the ERP and imported. Labels are not modeled, so the data technician's screen does not list them.
 - The shortage screen lists only the purchase-order lines and receipts claimed for a short part, and the receiving screen lists only those that an open job is counting on, as worked out by coverage. Open lines no job needs do not appear.
 - The data problems screen treats R-02 and R-07, and a missing bill of materials or routing, as data problems; that list is set in the front end.
