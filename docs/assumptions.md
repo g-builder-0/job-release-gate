@@ -42,3 +42,4 @@ Slice 22 will use each work center's limited hours to work out ship dates, so a 
 | People do not move between work centers to clear a backlog | Unknown | Ask the production supervisor |
 | Rework, setup, waiting for inspection and absence are already allowed for in the hours | Unknown | Compare the time jobs really take with their routing hours |
 | The tool can know how much work is left on a released job | Unknown | The ERP import has no completed steps today, so a job that is nearly finished looks the same as one just started |
+| The shop records the hours worked each day by job, step and work center, and the ERP can export them | Unknown | The capacity check depends on it (D-160). Ask how time is recorded on the floor, and for a sample export |
