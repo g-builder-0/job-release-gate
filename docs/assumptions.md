@@ -27,3 +27,18 @@ What this project takes to be true about the shop it serves, and how sure that i
 | Checking readiness by hand is slow or error-prone enough to need a tool | Unknown | Ask how often a job starts and then stops for a missing part, a wrong revision or a rating problem |
 | The ERP can export files in the shape the import expects | Unknown | Ask for a sample export |
 | Eight production hours a day, Monday to Friday, with no holidays | Decided | D-026, D-027. Ask for the shop's calendar |
+
+## Production capacity
+
+Slice 22 will use each work center's limited hours to work out ship dates, so a wrong number here gives a wrong date and can give a wrong verdict (D-158). These are the assumptions behind those numbers. Capacity changes as people, shifts and machines change, so it must be checked periodically, not only once (D-159).
+
+| Assumption | Status | Basis, or what would settle it |
+|------------|--------|--------------------------------|
+| A work center can do a known number of hours of work per working day | Unknown | No capacity is recorded yet; today the tool lets any number of jobs share a work center. Ask who can state it for each work center |
+| The hours in a job's routing are close to the hours the work really takes | Inferred | Compare routing hours with the hours recorded on finished jobs |
+| Routing hours are hours of work for the whole job, not elapsed time | Inferred | D-026 divides them by the hours in a day. Ask who writes the routings |
+| A job's steps are done in order, and a step starts only when the one before it is finished | Inferred | D-026 adds the steps up. Ask whether steps overlap in practice |
+| Anyone or anything at a work center can do any job's step there | Unknown | Ask whether some jobs need a particular person or machine |
+| People do not move between work centers to clear a backlog | Unknown | Ask the production supervisor |
+| Rework, setup, waiting for inspection and absence are already allowed for in the hours | Unknown | Compare the time jobs really take with their routing hours |
+| The tool can know how much work is left on a released job | Unknown | The ERP import has no completed steps today, so a job that is nearly finished looks the same as one just started |
