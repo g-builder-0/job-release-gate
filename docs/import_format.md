@@ -55,7 +55,7 @@ Identified by `job_number`.
 | `priority` | yes | whole number, 0 or more |  |
 | `revision` | yes | text, up to 10 characters |  |
 | `drawing_revision` | yes | text, up to 10 characters |  |
-| `status` | yes | `open`, `released`, `complete`, `cancelled` |  |
+| `status` | yes | `open`, `released`, `complete`, `cancelled` | The job's true state on the shop floor. Mark a job released before work starts on it, and only after someone has read this tool's verdict: a released job gets no verdict. The import cannot check this. |
 
 ## revisions
 
@@ -100,7 +100,7 @@ Identified by `part`.
 | Column | Required | Values | Notes |
 |--------|----------|--------|-------|
 | `part` | yes | `part_number` of a row in `components` |  |
-| `quantity_on_hand` | yes | decimal, up to 3 places |  |
+| `quantity_on_hand` | yes | decimal, up to 3 places | One total per part, counting only parts a job could use right now. Leave out parts that are rejected, quarantined, scrapped, already issued to a job, or received but not yet verified. Keep parts reserved for a job in the total: this tool decides which job gets them. The import cannot check this. |
 
 ## po_lines
 

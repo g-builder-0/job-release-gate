@@ -138,7 +138,13 @@ ENTITIES = {
              "promised_ship_date", "priority", "revision", "drawing_revision", "status"],
             refs={"family": (m.AssemblyFamily, "code")},
             # Required in the file, though stored jobs default to open (D-136, D-140).
-            extra={"status": serializers.ChoiceField(choices=m.Job.Status.choices)},
+            # The tool trusts the status and cannot check it, so the contract says it (D-153).
+            extra={"status": serializers.ChoiceField(
+                choices=m.Job.Status.choices,
+                help_text="The job's true state on the shop floor. Mark a job released before "
+                "work starts on it, and only after someone has read this tool's verdict: a "
+                "released job gets no verdict. The import cannot check this.",
+            )},
         ),
         ("job_number",),
     ),
@@ -172,7 +178,19 @@ ENTITIES = {
     ),
     "stock": Entity(
         m.Stock,
-        _serializer(m.Stock, ["part", "quantity_on_hand"], refs=_PART),
+        _serializer(
+            m.Stock,
+            ["part", "quantity_on_hand"],
+            refs=_PART,
+            # The tool trusts this total and cannot check it, so the contract says it (D-152).
+            extra={"quantity_on_hand": serializers.DecimalField(
+                **m.QTY,
+                help_text="One total per part, counting only parts a job could use right now. "
+                "Leave out parts that are rejected, quarantined, scrapped, already issued to a "
+                "job, or received but not yet verified. Keep parts reserved for a job in the "
+                "total: this tool decides which job gets them. The import cannot check this.",
+            )},
+        ),
         ("part",),
     ),
     "po_lines": Entity(

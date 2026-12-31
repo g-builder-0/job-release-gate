@@ -100,3 +100,28 @@ def test_seed_headers_are_in_the_contract(contract):
         with open(SEED / f"{name}.csv", newline="", encoding="utf-8-sig") as f:
             header = next(csv.reader(f))
         assert set(header) <= set(contract["$defs"][name]["properties"]), name
+
+
+def test_stock_file_states_what_the_erp_must_count(contract):
+    """D-152: the ERP sends one total per part, of parts a job could use right now."""
+    note = contract["$defs"]["stock"]["properties"]["quantity_on_hand"]["description"]
+    leave_out, keep = note.split("Keep")
+    for excluded in ("rejected", "quarantined", "scrapped", "issued", "not yet verified"):
+        assert excluded in leave_out
+    assert "reserved" in keep
+
+
+def test_a_second_stock_row_for_a_part_is_rejected(tmp_path):
+    """D-152: one total per part, so rows are never added together."""
+    load_prerequisites(tmp_path, import_file, upto="stock")
+    row = ROWS["stock"][0]
+    report = import_file("stock", write_csv(tmp_path / "stock-twice.csv", [row, row]))
+    assert [r.row for r in report.rejected] == [3]
+    assert "same as row 2" in report.rejected[0].reason
+
+
+def test_jobs_file_states_when_the_erp_marks_a_job_released(contract):
+    """D-153: the ERP's status is trusted, so the contract says when it must change."""
+    note = contract["$defs"]["jobs"]["properties"]["status"]["description"]
+    assert "released before work starts" in note
+    assert "cannot check" in note

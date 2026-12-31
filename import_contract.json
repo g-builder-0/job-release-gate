@@ -184,7 +184,8 @@
             "released",
             "complete",
             "cancelled"
-          ]
+          ],
+          "description": "The job's true state on the shop floor. Mark a job released before work starts on it, and only after someone has read this tool's verdict: a released job gets no verdict. The import cannot check this."
         }
       },
       "required": [
@@ -341,7 +342,8 @@
         },
         "quantity_on_hand": {
           "type": "number",
-          "x-decimal-places": 3
+          "x-decimal-places": 3,
+          "description": "One total per part, counting only parts a job could use right now. Leave out parts that are rejected, quarantined, scrapped, already issued to a job, or received but not yet verified. Keep parts reserved for a job in the total: this tool decides which job gets them. The import cannot check this."
         }
       },
       "required": [
