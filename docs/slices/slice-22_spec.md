@@ -54,4 +54,5 @@ Not approved yet. All values are synthetic.
 | `hours_worked` | yes | All hours worked on that step that day |
 | `step_finished` | yes | `yes` if the step was finished that day, otherwise `no` |
 
+- The file keeps earlier days that are not in it, so the ERP can send only recent ones. This would be an exception to the complete-list rule (D-175), and Graham has not decided it.
 - A later row for the same step and day replaces the earlier one. To cancel a day, send 0 hours.
