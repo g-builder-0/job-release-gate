@@ -18,9 +18,40 @@ The tool dates every job as if it had the shop to itself, so a job can be shown 
 8. A step that has used all its routing hours and is not finished is assumed to need one more working day, counted again from each new day until it is finished. Its job is flagged as running over. Only the production supervisor can set a longer time, with a reason, and it counts down as days pass (D-166 to D-168).
 9. Jobs get a work center's time in the order they get parts. Each takes the earliest time that fits, so a less urgent job can fill a gap but never delays a more urgent one. A step that has started is not interrupted (D-169, D-170).
 10. The ERP sends every change to a work center's people and hours, with its dates. A closed day is a day with no people. With no change recorded, Monday to Friday are working days and weekends are not (D-171).
+11. The tool warns when a work center's hours over the last 4 weeks are off by 10% or more: planned against real hours on finished steps, and hours available against hours worked (D-172).
 
 ## Flagged decisions still open
 
-1. How far the hours must drift, and over how long, before the tool warns.
-2. The exact columns of the two new import files.
-3. Worked examples with exact dates.
+1. The exact columns of the two new import files, proposed below.
+2. Worked examples with exact dates.
+
+## Proposed import files
+
+Not approved yet. All values are synthetic.
+
+### Capacity: one row for each period at a work center
+
+| Column | Required | Meaning |
+|--------|----------|---------|
+| `work_center` | yes | The name used in the routings |
+| `first_day` | yes | The first day the row applies |
+| `last_day` | no | The last day it applies. Blank means until further notice |
+| `people` | yes | How many people work there each day. 0 means closed |
+| `hours_per_person` | yes | The hours each person works per day |
+
+- A row with a last day is an exception, and replaces the until-further-notice row on its dates. Two exceptions for one work center cannot overlap.
+- A row covers Monday to Friday. It covers a weekend day only if all of its dates are on a weekend.
+- Each file is the complete list and replaces the one before it, so a cancelled vacation is simply left out. If any row is wrong, the whole file is refused and the earlier list stays.
+
+### Hours worked: one row for each routing step and day
+
+| Column | Required | Meaning |
+|--------|----------|---------|
+| `job` | yes | The job number |
+| `revision` | yes | The routing revision |
+| `sequence` | yes | The step's number in the routing |
+| `work_date` | yes | The day the hours were worked |
+| `hours_worked` | yes | All hours worked on that step that day |
+| `step_finished` | yes | `yes` if the step was finished that day, otherwise `no` |
+
+- A later row for the same step and day replaces the earlier one. To cancel a day, send 0 hours.
