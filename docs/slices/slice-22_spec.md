@@ -36,8 +36,8 @@ Not approved yet. All values are synthetic.
 | `work_center` | yes | The name used in the routings |
 | `first_day` | yes | The first day the row applies |
 | `last_day` | no | The last day it applies. Blank means until further notice |
-| `people` | yes | How many people work there each day. 0 means closed |
-| `hours_per_person` | yes | The hours each person works per day |
+| `people` | yes | How many people work there each day. 0 means closed; a negative number is an error |
+| `hours_per_person` | yes | The hours each person works per day, more than 0 |
 
 - A row with a last day is an exception, and replaces the until-further-notice row on its dates. Two exceptions for one work center cannot overlap.
 - A row covers Monday to Friday. It covers a weekend day only if all of its dates are on a weekend.
@@ -51,7 +51,7 @@ Not approved yet. All values are synthetic.
 | `revision` | yes | The routing revision |
 | `sequence` | yes | The step's number in the routing |
 | `work_date` | yes | The day the hours were worked |
-| `hours_worked` | yes | All hours worked on that step that day |
+| `hours_worked` | yes | All hours worked on that step that day. 0 cancels the day; a negative number is an error |
 | `step_finished` | yes | `yes` if the step was finished that day, otherwise `no` |
 
 - The file keeps earlier days that are not in it, so the ERP can send only recent ones. This would be an exception to the complete-list rule (D-175), and Graham has not decided it.
