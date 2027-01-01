@@ -4,7 +4,19 @@ Status: Done
 
 ## Goal
 
-An approved substitution stayed in force even after the ERP put a different part on the line, so a job could show as ready with a part nobody had chosen for it. An approval now covers one exact swap. If the ERP puts a different part on the line, the approval stops applying, and an open job needs review until an engineer confirms the ERP's part or approves a new substitute. All data is synthetic.
+Two systems are involved:
+
+- **The ERP** holds each job's bill of materials. Parts on it are changed only in the ERP.
+- **The Release Gate tool** reads that list and decides whether the job is ready. An engineer can approve a substitute part in the tool, but the tool never changes the ERP.
+
+The problem was what happened when both changed the same part:
+
+1. The ERP lists CB-16 for a job.
+2. In the tool, an engineer approves CB-25 in its place. The ERP still lists CB-16.
+3. Later, someone changes the part in the ERP to CB-10.
+4. The tool ignored that change and kept checking the job with CB-25. It could say the job was ready while the ERP told the shop floor to install CB-10, a part the tool had not checked.
+
+Now an engineer's approval covers one exact swap, such as CB-25 in place of CB-16. If the part is changed in the ERP to anything else, the tool stops applying the approval and checks the job with the ERP's part. An open job then needs review until an engineer, in the tool, confirms the ERP's part or approves a new substitute. All data is synthetic.
 
 ## In scope
 
