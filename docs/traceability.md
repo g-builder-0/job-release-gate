@@ -37,7 +37,7 @@ Graham supplied these from the standards' own text (D-080). They are in `seed_da
 | Rule | Source | Tests |
 |------|--------|-------|
 | Parts go to jobs by priority, then promised date, then job number | D-025 (Graham) | `test_coverage.py::test_example_c_higher_priority_claims_first`, `test_coverage.py::test_example_d_equal_priority_earlier_ship_date_first` |
-| Dates count working days at 8 production hours a day | D-026, D-027 (Graham) | `test_coverage.py::test_example_g_weekend_coverage_starts_monday`, `test_coverage.py::test_shop_hours_default_is_eight` |
+| Dates count working days, at each work center's own hours | D-026, D-161, D-171 (Graham) | `test_coverage.py::test_example_g_weekend_coverage_starts_monday`, `test_schedule.py::test_example_4_a_closed_day_and_a_working_saturday` |
 | An unverified receipt is not usable stock | D-028 (Graham) | `test_coverage.py::test_example_e_pending_failed_and_short` |
 | An overdue purchase order needs review | D-032 (default) | `test_coverage.py::test_example_f_overdue_purchase_order_needs_review` |
 | A rule that is not reviewed can never pass a job | D-037 (Graham) | `test_compliance.py::test_example_j_unreviewed_rules_never_pass`, `test_compliance.py::test_unreviewed_rule_still_fails` |

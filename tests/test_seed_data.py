@@ -186,8 +186,10 @@ def test_a_late_busbar_delivery_puts_one_switchboard_at_risk(seeded):
 def test_tipping_points_match_trying_every_day(seeded):
     """Slice 10 case 9."""
 
+    records = coverage.Records(AS_OF)
+
     def late(moves=None):
-        jobs = coverage.evaluate(AS_OF, deliveries=moves)
+        jobs = coverage.evaluate(AS_OF, deliveries=moves, records=records)
         return {j.job_number for j in jobs if j.status == coverage.Status.AT_RISK}
 
     found = {(r.reference, r.job_number): r.first_late_date for r in whatif.risks(AS_OF)}

@@ -3,6 +3,7 @@ import type { Role, SessionUser } from "./api/types";
 
 export const SCREENS = [
   { path: "/board", label: "Release board", role: "production_supervisor" },
+  { path: "/work-centers", label: "Work centers", role: "production_supervisor" },
   { path: "/shortages", label: "Shortages", role: "buyer" },
   { path: "/updates", label: "Delivery updates", role: "buyer" },
   { path: "/reviews", label: "Substitution reviews", role: "engineer" },
@@ -32,4 +33,6 @@ export function homeFor(user: SessionUser): string {
 /** Roles that may propose a substitute (D-059) and decide one (Slice 4). */
 export const REQUESTERS: Role[] = ["buyer", "planner", "production_supervisor"];
 export const DECIDERS: Role[] = ["engineer"];
+/** The one role that may set how long a step that ran over still needs (D-168). */
+export const DAY_SETTERS: Role[] = ["production_supervisor"];
 export const RULE_APPROVERS: Role[] = ["rule_approver"];

@@ -330,6 +330,26 @@ export function JobScreen() {
                 />
               )}
 
+              {coverage.steps.length > 0 && (
+                <>
+                  <h2>Production</h2>
+                  <DataTable
+                    caption="When each step is done, allowing for more urgent jobs. Estimates, not instructions to the floor."
+                    rows={coverage.steps}
+                    rowKey={(s) => String(s.sequence)}
+                    empty={null}
+                    columns={[
+                      { header: "Step", cell: (s) => s.sequence, numeric: true },
+                      { header: "Work center", cell: (s) => s.work_center },
+                      { header: "Hours", cell: (s) => quantity(s.hours), numeric: true },
+                      { header: "First day", cell: (s) => <span className="nowrap">{s.first_day}</span> },
+                      { header: "Last day", cell: (s) => <span className="nowrap">{s.last_day}</span> },
+                      { header: "Waiting", cell: (s) => (s.waits ? "Waits for other jobs" : "") },
+                    ]}
+                  />
+                </>
+              )}
+
               <h2>Compliance</h2>
               <RuleResults key={jobNumber} results={compliance.results} />
 

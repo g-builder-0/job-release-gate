@@ -64,6 +64,14 @@ ROWS = {
         {"part": "P-200", "substitute": "P-100", "family": "CP",
          "approved_by": "Synthetic Engineer", "rationale": "Synthetic example"},
     ],
+    "capacity": [
+        {"work_center": "Wiring", "first_day": "2026-01-01", "last_day": "", "people": "3",
+         "hours_per_person": "8"},
+    ],
+    "hours_worked": [
+        {"job": "J-1", "revision": "A", "sequence": "10", "work_date": "2027-01-04",
+         "hours_worked": "2.5", "step_finished": "no"},
+    ],
 }
 
 
@@ -120,4 +128,4 @@ def changed(entity, index=0, **changes):
 
 
 # Every file that names the usual job, with no rows, for a set that has other jobs.
-NO_JOB_DETAILS = {"revisions": [], "bom_lines": [], "routing_steps": []}
+NO_JOB_DETAILS = {"revisions": [], "bom_lines": [], "routing_steps": [], "hours_worked": []}

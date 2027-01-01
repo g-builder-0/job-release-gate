@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Job Release Gate: ERP import files",
-  "description": "A complete set has one file per entry, as CSV (column headings first) or JSON (a list of objects), loaded in x-load-order. If a file is missing, a CSV file lacks a required column, or any row breaks a rule, nothing is imported and the last good data stays. Each file is the complete list of its records: one that is not in the set is no longer used, and every record that a row names must be in the same set. A file with no rows means there are none, except where x-needs-rows is true: there it refuses the import. An empty CSV cell or a JSON null counts as a missing value. Other columns are ignored. No two rows in a file may have the same x-key. All data is synthetic.",
+  "description": "A complete set has one file per entry, as CSV (column headings first) or JSON (a list of objects), loaded in x-load-order. If a file is missing, a CSV file lacks a required column, or any row breaks a rule, nothing is imported and the last good data stays. Each file is the complete list of its records: one that is not in the set is no longer used, and every record that a row names must be in the same set. Where x-keeps-earlier-rows is true, records that a file leaves out stay in use instead, so it can hold only recent ones. A file with no rows means there are none, except where x-needs-rows is true: there it refuses the import. An empty CSV cell or a JSON null counts as a missing value. Other columns are ignored. No two rows in a file may have the same x-key. All data is synthetic.",
   "x-load-order": [
     "families",
     "components",
@@ -12,7 +12,9 @@
     "stock",
     "po_lines",
     "receipts",
-    "alternates"
+    "alternates",
+    "capacity",
+    "hours_worked"
   ],
   "$defs": {
     "families": {
@@ -70,7 +72,8 @@
       "x-key": [
         "code"
       ],
-      "x-needs-rows": false
+      "x-needs-rows": false,
+      "x-keeps-earlier-rows": false
     },
     "components": {
       "type": "object",
@@ -152,6 +155,7 @@
         "part_number"
       ],
       "x-needs-rows": true,
+      "x-keeps-earlier-rows": false,
       "x-rules": [
         {
           "columns": [
@@ -229,7 +233,8 @@
       "x-key": [
         "job_number"
       ],
-      "x-needs-rows": true
+      "x-needs-rows": true,
+      "x-keeps-earlier-rows": false
     },
     "revisions": {
       "type": "object",
@@ -259,7 +264,8 @@
         "job",
         "revision"
       ],
-      "x-needs-rows": false
+      "x-needs-rows": false,
+      "x-keeps-earlier-rows": false
     },
     "bom_lines": {
       "type": "object",
@@ -319,7 +325,8 @@
         "revision",
         "line_number"
       ],
-      "x-needs-rows": false
+      "x-needs-rows": false,
+      "x-keeps-earlier-rows": false
     },
     "routing_steps": {
       "type": "object",
@@ -361,7 +368,8 @@
         "revision",
         "sequence"
       ],
-      "x-needs-rows": false
+      "x-needs-rows": false,
+      "x-keeps-earlier-rows": false
     },
     "stock": {
       "type": "object",
@@ -387,7 +395,8 @@
       "x-key": [
         "part"
       ],
-      "x-needs-rows": true
+      "x-needs-rows": true,
+      "x-keeps-earlier-rows": false
     },
     "po_lines": {
       "type": "object",
@@ -435,7 +444,8 @@
         "po_number",
         "line_number"
       ],
-      "x-needs-rows": false
+      "x-needs-rows": false,
+      "x-keeps-earlier-rows": false
     },
     "receipts": {
       "type": "object",
@@ -481,6 +491,7 @@
         "receipt_number"
       ],
       "x-needs-rows": false,
+      "x-keeps-earlier-rows": false,
       "x-rules": [
         {
           "columns": [
@@ -535,7 +546,128 @@
         "substitute",
         "family"
       ],
-      "x-needs-rows": false
+      "x-needs-rows": false,
+      "x-keeps-earlier-rows": false
+    },
+    "capacity": {
+      "type": "object",
+      "properties": {
+        "work_center": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "first_day": {
+          "type": "string",
+          "format": "date",
+          "description": "The first day the row applies. The row covers Monday to Friday; it covers a Saturday or Sunday only if all of its dates are on a weekend."
+        },
+        "last_day": {
+          "type": "string",
+          "format": "date",
+          "description": "The last day it applies. Missing means until further notice. A row with a last day replaces the until-further-notice row on its dates. Keep each row until 4 weeks after its last day: the capacity check looks back that far."
+        },
+        "people": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many people work there each day. 0 means closed. Send numbers only, never who is away or why."
+        },
+        "hours_per_person": {
+          "type": "number",
+          "x-decimal-places": 2,
+          "exclusiveMinimum": 0,
+          "description": "The hours each person works per day."
+        }
+      },
+      "required": [
+        "work_center",
+        "first_day",
+        "people",
+        "hours_per_person"
+      ],
+      "x-key": [
+        "work_center",
+        "first_day",
+        "last_day"
+      ],
+      "x-needs-rows": true,
+      "x-keeps-earlier-rows": false,
+      "x-rules": [
+        {
+          "columns": [
+            "first_day",
+            "last_day"
+          ],
+          "rule": "last_day is missing, or is on or after first_day."
+        },
+        {
+          "columns": [
+            "work_center",
+            "first_day",
+            "last_day"
+          ],
+          "rule": "Two rows that both have a last_day cannot cover the same day at one work center."
+        }
+      ]
+    },
+    "hours_worked": {
+      "type": "object",
+      "properties": {
+        "job": {
+          "type": "string",
+          "x-refers-to": {
+            "file": "jobs",
+            "column": "job_number"
+          }
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "work_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "hours_worked": {
+          "type": "number",
+          "x-decimal-places": 2,
+          "minimum": 0,
+          "description": "All the hours worked on the step that day. To cancel a day sent before, send it again with 0."
+        },
+        "step_finished": {
+          "type": "boolean",
+          "description": "yes if the step was finished that day, otherwise no."
+        }
+      },
+      "required": [
+        "job",
+        "revision",
+        "sequence",
+        "work_date",
+        "hours_worked",
+        "step_finished"
+      ],
+      "x-key": [
+        "job",
+        "revision",
+        "sequence",
+        "work_date"
+      ],
+      "x-needs-rows": false,
+      "x-keeps-earlier-rows": true,
+      "x-rules": [
+        {
+          "columns": [
+            "job",
+            "revision",
+            "sequence"
+          ],
+          "rule": "job, revision and sequence name a row in routing_steps."
+        }
+      ]
     }
   }
 }

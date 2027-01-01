@@ -21,6 +21,16 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]
   });
 }
 
+for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]) {
+  test(`work centers at ${size.width} × ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signIn(page, "production-supervisor-1", "Release board");
+    await page.getByRole("link", { name: /^Work centers/ }).click();
+    await expect(page.getByRole("button", { name: /^Set days/ })).toBeVisible();
+    await page.screenshot({ path: join(OUT, `work-centers-${size.width}.png`), fullPage: true });
+  });
+}
+
 /** Sign and send one synthetic update, as a supplier would. A repeat changes nothing. */
 async function send(request: APIRequestContext, message: Record<string, unknown>) {
   const body = JSON.stringify({ sender: "Synthetic Supply", line_number: 1, ...message });

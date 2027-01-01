@@ -24,7 +24,7 @@ def test_a_folder_loads_and_loading_it_again_changes_nothing(tmp_path):
     assert Job.objects.count() == 1
     second = run("seed_shop", str(folder))
     assert "jobs: 0 new, 0 changed, 1 unchanged" in second
-    assert second.count("0 new, 0 changed") == 10
+    assert second.count("0 new, 0 changed") == 12
 
 
 def test_records_no_longer_in_the_files_are_named(tmp_path):

@@ -38,29 +38,19 @@ class Risk:
     promised_ship_date: datetime.date
 
 
-def _first_late_arrival(job):
-    """The day after the last arrival that still lets the job ship on time (spec rule 5)."""
-    last = job.promised_ship_date
-    while (
-        coverage.add_working_days(coverage.next_working_day(last), job.production_days)
-        > job.promised_ship_date
-    ):
-        last -= datetime.timedelta(days=1)
-    return last + datetime.timedelta(days=1)
-
-
-def _late(as_of, substitutions, moves):
-    jobs = coverage.evaluate(as_of, substitutions, moves)
-    return {job.job_number: job for job in jobs if job.status == coverage.Status.AT_RISK}
-
-
 def risks(as_of):
     """The first late arrival for each delivery and job, fewest days to spare first.
 
-    One trial per delivery is enough. Moving a delivery later never brings parts forward, so a job
-    that is late when it arrives on the last day becomes late on its first late arrival date.
+    A job's first late arrival is the day after the last one that still lets it ship on time, so
+    days are tried from its promised ship date backward. A job that is late only for some days in
+    between, because another job's work moved into its time, is left to the what-if (D-207).
     """
-    substitutions = deviations.approved()
+    substitutions, records = deviations.approved(), coverage.Records(as_of)
+
+    def late(line, date):
+        jobs = coverage.evaluate(as_of, substitutions, {line.pk: date}, records)
+        return {job.job_number: job for job in jobs if job.status == coverage.Status.AT_RISK}
+
     updates = DeliveryUpdate.latest_applied()
     found = []
     for line in PurchaseOrderLine.objects.filter(quantity_open__gt=0).order_by(
@@ -73,18 +63,24 @@ def risks(as_of):
         if promised is None:
             continue  # not confirmed: no date to be late against (D-133)
         earliest = max(promised, as_of)
-        already = _late(as_of, substitutions, {line.pk: earliest})
-        late = _late(as_of, substitutions, {line.pk: as_of + LAST_DAY})
-        for job_number, job in late.items():
-            if job_number not in already:
-                first = _first_late_arrival(job)
-                found.append(((first - earliest).days, Risk(
-                    reference=coverage.reference(line),
-                    promised_date=promised,
-                    first_late_date=first,
-                    job_number=job_number,
-                    promised_ship_date=job.promised_ship_date,
-                )))
+        already = late(line, earliest)
+        in_the_end = late(line, as_of + LAST_DAY)
+        first_late = {number: None for number in in_the_end if number not in already}
+        day = max((in_the_end[n].promised_ship_date for n in first_late), default=earliest)
+        while None in first_late.values():
+            on_this_day = late(line, day) if day > earliest else already
+            for number, first in first_late.items():
+                if first is None and number not in on_this_day:
+                    first_late[number] = day + datetime.timedelta(days=1)
+            day -= datetime.timedelta(days=1)
+        for number, first in first_late.items():
+            found.append(((first - earliest).days, Risk(
+                reference=coverage.reference(line),
+                promised_date=promised,
+                first_late_date=first,
+                job_number=number,
+                promised_ship_date=in_the_end[number].promised_ship_date,
+            )))
     return [risk for _, risk in sorted(found, key=lambda pair: pair[0])]
 
 

@@ -3,7 +3,8 @@
 The ERP sends a complete set: a folder with one file for each entity, as CSV (headings first) or
 JSON (a list of objects). Either the whole set is imported, in one transaction, or nothing is
 (D-181). Each file is the complete list of its records, so a record that is no longer in the files
-is no longer used (D-175, D-190). Importing the same set twice changes nothing.
+is no longer used (D-175, D-190), except for the days in hours_worked (D-201). Importing the same
+set twice changes nothing.
 
 Row numbers match what a spreadsheet shows: in a CSV file the headings are row 1, and in a JSON
 file the first object is row 1.
@@ -11,12 +12,14 @@ file the first object is row 1.
 
 import csv
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from django.db import transaction
 from rest_framework import serializers
 
+from shop import capacity
 from shop import models as m
 
 MAX_WHOLE_NUMBER = 2**63 - 1  # the largest the database column holds
@@ -132,17 +135,65 @@ def _validate_receipt(self, attrs):
     return attrs
 
 
+def _validate_capacity(self, attrs):
+    last_day = attrs.get("last_day")
+    if last_day is not None and last_day < attrs["first_day"]:
+        raise serializers.ValidationError(
+            {"last_day": "Give a date on or after first_day, or leave it empty."}
+        )
+    return attrs
+
+
+def _overlapping_periods(rows):
+    """Two dated rows for one work center may not both cover the same day (D-201)."""
+    problems, earlier = [], {}
+    for number, row in rows:
+        if row.get("last_day") is None:
+            continue
+        period = capacity.Period(**row)
+        for other_number, other in earlier.setdefault(row["work_center"], []):
+            if day := period.shared_day(other):
+                problems.append((
+                    number,
+                    f"row {other_number} also covers {row['work_center']} on {day.isoformat()}. "
+                    "Change the dates so only one of them does.",
+                ))
+                break
+        earlier[row["work_center"]].append((number, period))
+    return problems
+
+
+def _validate_hours_worked(self, attrs):
+    job, revision, sequence = (attrs.pop(name) for name in ("job", "revision", "sequence"))
+    step = m.RoutingStep.objects.filter(job=job, revision=revision, sequence=sequence).first()
+    if step is None:
+        raise serializers.ValidationError(
+            {"sequence": f"No routing step {sequence} for {job} revision {revision}."}
+        )
+    attrs["step"] = step
+    return attrs
+
+
 @dataclass(frozen=True)
 class Entity:
     model: type
     serializer: type
-    key: tuple[str, ...]
+    key: tuple[str, ...]  # names of model fields
     # Checks beyond each column's own: (columns, plain rule), for the contract (D-144).
     rules: tuple[tuple[tuple[str, ...], str], ...] = ()
     # No rows at all almost certainly means the export failed (D-183).
     needs_rows: bool = False
     # Entities its rows name through more than one column, which no single column shows.
     also_names: tuple[str, ...] = ()
+    # Model fields that a row gives as several columns.
+    spelled_as: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    # A check across all of a file's rows: [(row number, values)] -> [(row number, reason)].
+    check_rows: Callable | None = None
+    # Records that a later file leaves out stay in use: the one exception to D-175 (D-201).
+    keeps_earlier: bool = False
+
+    def key_columns(self):
+        return [column for name in self.key for column in self.spelled_as.get(name, (name,))]
 
     def names(self):
         """The models that this entity's rows refer to."""
@@ -296,6 +347,7 @@ ENTITIES = {
         ((("po_number", "po_line_number"),
           "po_number and po_line_number name a row in po_lines."),),
         also_names=("po_lines",),
+        spelled_as={"po_line": ("po_number", "po_line_number")},
     ),
     "alternates": Entity(
         m.ApprovedAlternate,
@@ -309,6 +361,69 @@ ENTITIES = {
             },
         ),
         ("part", "substitute", "family"),
+    ),
+    "capacity": Entity(
+        m.Capacity,
+        _serializer(
+            m.Capacity,
+            ["work_center", "first_day", "last_day", "people", "hours_per_person"],
+            extra={
+                "first_day": serializers.DateField(
+                    help_text="The first day the row applies. The row covers Monday to Friday; it "
+                    "covers a Saturday or Sunday only if all of its dates are on a weekend.",
+                ),
+                "last_day": serializers.DateField(
+                    required=False, allow_null=True,
+                    help_text="The last day it applies. Missing means until further notice. A row "
+                    "with a last day replaces the until-further-notice row on its dates. Keep "
+                    "each row until 4 weeks after its last day: the capacity check looks back "
+                    "that far.",
+                ),
+                "people": serializers.IntegerField(
+                    min_value=0, max_value=MAX_WHOLE_NUMBER,
+                    help_text="How many people work there each day. 0 means closed. Send numbers "
+                    "only, never who is away or why.",
+                ),
+                "hours_per_person": AboveZeroField(
+                    max_digits=5, decimal_places=2,
+                    help_text="The hours each person works per day.",
+                ),
+            },
+            validate=_validate_capacity,
+        ),
+        ("work_center", "first_day", "last_day"),
+        ((("first_day", "last_day"), "last_day is missing, or is on or after first_day."),
+         (("work_center", "first_day", "last_day"),
+          "Two rows that both have a last_day cannot cover the same day at one work center.")),
+        needs_rows=True,
+        check_rows=_overlapping_periods,
+    ),
+    "hours_worked": Entity(
+        m.HoursWorked,
+        _serializer(
+            m.HoursWorked,
+            ["job", "revision", "sequence", "work_date", "hours_worked", "step_finished"],
+            extra={
+                "job": _ref(m.Job, "job_number"),
+                "revision": serializers.CharField(max_length=10),
+                "sequence": serializers.IntegerField(min_value=0, max_value=MAX_WHOLE_NUMBER),
+                "hours_worked": serializers.DecimalField(
+                    max_digits=6, decimal_places=2, min_value=0,
+                    help_text="All the hours worked on the step that day. To cancel a day sent "
+                    "before, send it again with 0.",
+                ),
+                "step_finished": serializers.BooleanField(
+                    help_text="yes if the step was finished that day, otherwise no.",
+                ),
+            },
+            validate=_validate_hours_worked,
+        ),
+        ("step", "work_date"),
+        ((("job", "revision", "sequence"),
+          "job, revision and sequence name a row in routing_steps."),),
+        also_names=("routing_steps",),
+        spelled_as={"step": ("job", "revision", "sequence")},
+        keeps_earlier=True,
     ),
 }
 
@@ -437,7 +552,7 @@ def import_folder(folder):
 def _import_rows(entity_name, rows, in_use):
     """Store one file's rows. Returns the report and the wrong rows, as (number, reason)."""
     entity = ENTITIES[entity_name]
-    report, problems, seen = ImportReport(entity_name), [], {}
+    report, problems, seen, accepted = ImportReport(entity_name), [], {}, []
     for number, row in rows:
         if not isinstance(row, dict):
             problems.append((number, "each row must be an object."))
@@ -447,12 +562,16 @@ def _import_rows(entity_name, rows, in_use):
             problems.append((number, _reason(checker.errors)))
             continue
         values = dict(checker.validated_data)
-        key = {name: values.pop(name) for name in entity.key}
+        key = {name: values.pop(name, None) for name in entity.key}
         key_tuple = tuple(_key_value(v) for v in key.values())
         if key_tuple in seen:
-            problems.append((number, f"{', '.join(entity.key)}: same as row {seen[key_tuple][0]}."))
+            columns = ", ".join(entity.key_columns())
+            problems.append((number, f"{columns}: same as row {seen[key_tuple][0]}."))
             continue
+        accepted.append((number, {**key, **values}))
         seen[key_tuple] = number, _upsert(entity, key, values, report, in_use)
+    if entity.check_rows:
+        problems += entity.check_rows(accepted)
     report.stored = {pk for _, pk in seen.values()}
     if in_use is not None:
         entity.model.all_records.filter(pk__in=report.stored).update(in_last_import=True)
@@ -462,6 +581,8 @@ def _import_rows(entity_name, rows, in_use):
 def _drop_the_rest(report, in_use):
     """Name the records that are no longer in the files, and delete those nothing points to."""
     model = ENTITIES[report.entity].model
+    if ENTITIES[report.entity].keeps_earlier:
+        return
     if model in in_use:
         gone = model.all_records.filter(pk__in=in_use[model] - report.stored)
     else:
@@ -473,9 +594,9 @@ def _drop_the_rest(report, in_use):
 
 def _upsert(entity, key, values, report, in_use):
     """Store one row and return its record's id. A record that comes back counts as new."""
-    fields = [name for name in entity.serializer.Meta.fields if name not in entity.key]
-    if entity.model is m.Receipt:
-        fields = [f for f in fields if f not in ("po_number", "po_line_number")] + ["po_line"]
+    columns = {column for spelled in entity.spelled_as.values() for column in spelled}
+    fields = [*entity.serializer.Meta.fields, *entity.spelled_as]
+    fields = [name for name in fields if name not in columns and name not in entity.key]
     values = {name: values.get(name) for name in fields}
     obj = entity.model._base_manager.filter(**key).first()
     if obj is None:

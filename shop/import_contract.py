@@ -14,10 +14,11 @@ DESCRIPTION = (
     "objects), loaded in x-load-order. If a file is missing, a CSV file lacks a required column, "
     "or any row breaks a rule, nothing is imported and the last good data stays. Each file is the "
     "complete list of its records: one that is not in the set is no longer used, and every record "
-    "that a row names must be in the same set. A file with no rows means there are none, except "
-    "where x-needs-rows is true: there it refuses the import. An empty CSV cell or a JSON null "
-    "counts as a missing value. Other columns are ignored. No two rows in a file may have the "
-    "same x-key. All data is synthetic."
+    "that a row names must be in the same set. Where x-keeps-earlier-rows is true, records that "
+    "a file leaves out stay in use instead, so it can hold only recent ones. A file with no rows "
+    "means there are none, except where x-needs-rows is true: there it refuses the import. An "
+    "empty CSV cell or a JSON null counts as a missing value. Other columns are ignored. No "
+    "two rows in a file may have the same x-key. All data is synthetic."
 )
 FILE_OF = {entity.model: name for name, entity in ENTITIES.items()}
 
@@ -66,8 +67,9 @@ def _file(entity):
         "type": "object",
         "properties": {name: _column(fields[name]) for name in names},
         "required": [name for name in names if fields[name].required],
-        "x-key": list(entity.key),
+        "x-key": entity.key_columns(),
         "x-needs-rows": entity.needs_rows,
+        "x-keeps-earlier-rows": entity.keeps_earlier,
     }
     if entity.rules:
         schema["x-rules"] = [{"columns": list(cols), "rule": rule} for cols, rule in entity.rules]
@@ -122,6 +124,7 @@ def as_markdown(contract):
         contract["description"]
         .replace("loaded in x-load-order", "loaded in the order below")
         .replace("where x-needs-rows is true: there it", "where the file's section says it")
+        .replace("Where x-keeps-earlier-rows is true", "Where the file's section says so")
         .replace("the same x-key", "the same identifying columns"),
         "",
         "Load order: " + ", ".join(f"`{name}`" for name in contract["x-load-order"]) + ".",
@@ -131,7 +134,9 @@ def as_markdown(contract):
         out += [
             "", f"## {name}", "",
             "Identified by " + " and ".join(f"`{k}`" for k in schema["x-key"]) + "."
-            + (" A file with no rows refuses the import." if schema["x-needs-rows"] else ""), "",
+            + (" A file with no rows refuses the import." if schema["x-needs-rows"] else "")
+            + (" Records that a later file leaves out stay in use." if
+               schema["x-keeps-earlier-rows"] else ""), "",
             "| Column | Required | Values | Notes |",
             "|--------|----------|--------|-------|",
         ]

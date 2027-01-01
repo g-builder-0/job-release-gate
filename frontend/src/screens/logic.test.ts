@@ -75,7 +75,7 @@ test("data problems: R-02 and R-07 results that are not pass, and missing record
   expect(problems.map((p) => [p.job, p.what, p.status])).toEqual([
     ["J-1", "R-02 Title R-02", "needs_review"],
     ["J-2", "R-07 Title R-07", "fail"],
-    ["J-3", "Bill of materials or routing", "needs_review"],
+    ["J-3", "Bill of materials, routing or capacity", "needs_review"],
   ]);
 });
 

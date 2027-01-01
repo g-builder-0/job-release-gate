@@ -6,8 +6,16 @@ from django.db.models import Q
 from django.utils import timezone
 
 from accounts.roles import Role, has_role
-from shop import audit, compliance, coverage, deviations
-from shop.models import BomLine, Component, Job, RuleApproval, SubstitutionRequest
+from shop import audit, compliance, coverage, deviations, schedule
+from shop.models import (
+    AddedDays,
+    BomLine,
+    Component,
+    Job,
+    RoutingStep,
+    RuleApproval,
+    SubstitutionRequest,
+)
 
 ACTIVE = [SubstitutionRequest.Status.REQUESTED, SubstitutionRequest.Status.APPROVED]
 
@@ -272,6 +280,52 @@ def decide(user, request_id, approve, reason, as_of):
     action = "substitution_approved" if approve else "substitution_rejected"
     audit.record(user, action, f"substitution {request.pk}", {"reason": request.decision_reason})
     return request
+
+
+# A step that needs longer than this needs a new routing, not a setting (D-167, D-209).
+LONGEST_ADDED_DAYS = 60
+
+
+@transaction.atomic
+def set_added_days(user, job_number, sequence, days, reason, as_of):
+    """The production supervisor says how many working days a step that has run over still needs,
+    counted from the as-of date (D-166 to D-168). Returns the step as it now stands."""
+    _require(user, Role.PRODUCTION_SUPERVISOR)
+    errors, step = {}, None
+    job = Job.objects.filter(job_number=job_number).first()
+    if job is None:
+        errors["job_number"] = [f"No job {job_number}."]
+    else:
+        step = RoutingStep.objects.filter(
+            job=job, revision=job.revision, sequence=sequence
+        ).first()
+        if step is None:
+            errors["sequence"] = [
+                f"{job_number} has no step {sequence} at revision {job.revision}."
+            ]
+    if not 2 <= days <= LONGEST_ADDED_DAYS:
+        errors["days"] = [
+            f"Give 2 to {LONGEST_ADDED_DAYS} working days. Without a setting, the tool assumes 1."
+        ]
+    if not reason.strip():
+        errors["reason"] = ["Say why the step needs more time."]
+    if errors:
+        raise Invalid(errors)
+    if all(row.step != step for row in schedule.running_over(as_of)):
+        raise Conflict(
+            f"{job_number} step {sequence} has not run over its routing hours, so there is "
+            "nothing to set."
+        )
+    added = AddedDays.objects.create(
+        step=step, days=days, from_date=as_of, reason=reason.strip(), set_by=user
+    )
+    audit.record(user, "extra_days_set", f"{job_number} step {sequence}", {
+        "work_center": step.work_center,
+        "days": days,
+        "from_date": as_of.isoformat(),
+        "reason": added.reason,
+    })
+    return next(row for row in schedule.running_over(as_of) if row.step == step)
 
 
 def approve_rule(user, rule_id):

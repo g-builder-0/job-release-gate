@@ -24,7 +24,9 @@ from tests.shop_files import (
 
 pytestmark = pytest.mark.django_db
 
-EMPTY_ALLOWED = [name for name in ENTITIES if name not in ("jobs", "components", "stock")]
+EMPTY_ALLOWED = [name for name in ENTITIES if name not in (
+    "jobs", "components", "stock", "capacity", "hours_worked"  # hours_worked keeps its rows (D-201)
+)]
 
 
 def stored():
@@ -228,7 +230,7 @@ def test_combination_rated_is_optional_and_resets_when_left_out(tmp_path):
 
 def _none_of(entity):
     """A set in which this file has no rows, and neither does any file that refers to it."""
-    dependents = {"po_lines": ["receipts"]}
+    dependents = {"po_lines": ["receipts"], "routing_steps": ["hours_worked"]}
     if entity == "families":
         return None
     return {name: [] for name in [entity, *dependents.get(entity, [])]}

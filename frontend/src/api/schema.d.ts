@@ -216,6 +216,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/running-over/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The production supervisor sets how many working days a step that has run over still needs (D-168). */
+        post: operations["running_over_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schema/": {
         parameters: {
             query?: never;
@@ -383,10 +400,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/work-centers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Each work center's people and hours, whether those numbers still match the hours worked, and the steps that have run over (Slice 22). */
+        get: operations["work_centers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddedDays: {
+            days: number;
+            /**
+             * Format: date
+             * @description The first of the days; they count down from it.
+             */
+            from_date: string;
+            reason: string;
+            set_by: string;
+        };
         AllComplianceResponse: {
             /** Format: date */
             as_of: string;
@@ -412,6 +456,19 @@ export interface components {
         };
         AuditResponse: {
             events: components["schemas"]["AuditEvent"][];
+        };
+        /** @description Hours over the last 4 weeks (D-172). */
+        Check: {
+            /** Format: decimal */
+            expected: string;
+            /** Format: decimal */
+            worked: string;
+            /**
+             * Format: decimal
+             * @description How far the hours worked are above (or, if negative, below) the expected ones, rounded toward zero. Null if none were expected.
+             */
+            percent: string | null;
+            warning: string | null;
         };
         ConfirmErpPart: {
             /** @description The ERP's part that the engineer was shown. */
@@ -524,11 +581,22 @@ export interface components {
             /** Format: date */
             promised_ship_date: string;
             status: components["schemas"]["JobCoverageStatusEnum"];
-            /** Format: date */
+            /**
+             * Format: date
+             * @description The day every part is here, or null if that is not known.
+             */
+            parts_date: string | null;
+            /**
+             * Format: date
+             * @description The first day of work.
+             */
             start_date: string | null;
+            /** @description On how many days the job is worked on. */
             production_days: number | null;
             /** Format: date */
             ship_date: string | null;
+            /** @description When each routing step is done; empty if the job has no ship date. */
+            steps: components["schemas"]["StepDates"][];
             reasons: string[];
             lines: components["schemas"]["Line"][];
         };
@@ -700,6 +768,19 @@ export interface components {
         RulesResponse: {
             rules: components["schemas"]["Rule"][];
         };
+        RunningOver: {
+            job_number: string;
+            sequence: number;
+            work_center: string;
+            /** Format: decimal */
+            routing_hours: string;
+            /** Format: decimal */
+            hours_worked: string;
+            /** @description Working days the tool still allows for it. */
+            days_left: number;
+            /** @description What the production supervisor set, while it still counts. */
+            added: components["schemas"]["AddedDays"] | null;
+        };
         Session: {
             /** @description Null when no one is signed in. */
             user: components["schemas"]["SessionUser"] | null;
@@ -707,6 +788,13 @@ export interface components {
         SessionUser: {
             username: string;
             roles: components["schemas"]["RolesEnum"][];
+        };
+        SetAddedDays: {
+            job_number: string;
+            sequence: number;
+            /** @description Working days still needed, from the as-of date on. */
+            days: number;
+            reason: string;
         };
         ShortJob: {
             job_number: string;
@@ -777,6 +865,18 @@ export interface components {
          * @enum {string}
          */
         SourceKindEnum: "stock" | "purchase_order" | "pending_receipt";
+        StepDates: {
+            sequence: number;
+            work_center: string;
+            /** Format: decimal */
+            hours: string;
+            /** Format: date */
+            first_day: string;
+            /** Format: date */
+            last_day: string;
+            /** @description Starts later because other jobs are using the work center (D-169). */
+            waits: boolean;
+        };
         Substitution: {
             id: number;
             job_number: string;
@@ -876,6 +976,24 @@ export interface components {
             jobs: components["schemas"]["JobCoverage"][];
             /** @description Jobs whose ship date or verdict differs, in allocation order. */
             changes: components["schemas"]["JobChange"][];
+        };
+        WorkCenter: {
+            name: string;
+            /** @description On the as-of date. Null if no capacity is recorded. */
+            people: number | null;
+            /** Format: decimal */
+            hours_per_person: string | null;
+            /** @description Planned against real hours on the steps finished. */
+            routing_check: components["schemas"]["Check"] | null;
+            /** @description Hours people were available against hours worked. */
+            capacity_check: components["schemas"]["Check"] | null;
+        };
+        WorkCentersResponse: {
+            /** Format: date */
+            as_of: string;
+            work_centers: components["schemas"]["WorkCenter"][];
+            /** @description Steps on the floor that have used all their routing hours (D-166). */
+            running_over: components["schemas"]["RunningOver"][];
         };
     };
     responses: never;
@@ -1213,6 +1331,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Rule"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refused"];
+                };
+            };
+        };
+    };
+    running_over_create: {
+        parameters: {
+            query?: {
+                /** @description Evaluation date, YYYY-MM-DD. Defaults to today. */
+                as_of?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetAddedDays"];
+                "application/x-www-form-urlencoded": components["schemas"]["SetAddedDays"];
+                "multipart/form-data": components["schemas"]["SetAddedDays"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunningOver"];
                 };
             };
             409: {
@@ -1581,6 +1735,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WhatIfResponse"];
+                };
+            };
+        };
+    };
+    work_centers_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Evaluation date, YYYY-MM-DD. Defaults to today. */
+                as_of?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkCentersResponse"];
                 };
             };
         };

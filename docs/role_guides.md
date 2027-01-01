@@ -63,10 +63,12 @@ In the sidebar, a number beside a screen's name is how much is waiting there; it
 2. Choose a count, such as **Blocked**, to list only those jobs, and read the "Why" column.
 3. For "ready with deviations", tell the floor which part was replaced. The ERP's pick list still shows the original.
 4. Use **Show full screen** for a shop-floor display. The board refreshes every minute.
+5. Open **Work centers** to see steps that have used all their planned hours and are not finished. The tool allows each one more working day. If you know it needs longer, choose **Set days** and give a reason; jobs waiting for that work center then get later dates.
+6. On the same screen, read the warnings about capacity. If a number of people or hours is wrong, have it corrected in the ERP.
 
 **Try it:** J-113 is at risk because a part arrives on 2027-03-15, after the job was promised.
 
-**You can:** propose substitutes, as a buyer can.
+**You can:** propose substitutes, as a buyer can, and set how long a step that has run over still needs. No other role can set that.
 
 ## Warehouse
 
@@ -85,8 +87,8 @@ In the sidebar, a number beside a screen's name is how much is waiting there; it
 **Your question:** how healthy is the backlog?
 
 1. Start on **Backlog**: how many jobs have each verdict, which ship late, and which shortages block jobs. Choose a count to see those jobs on the release board.
-2. Open a late job and look for the part with the latest "Covered by" date. Production starts when that part arrives.
-3. Remember that parts go to jobs in priority order. Changing a priority in the ERP changes who gets the stock.
+2. Open a late job and read its next step, which says whether it waits for a part or for its turn at a work center. The **Production** table shows when each step is done.
+3. Remember that parts go to jobs in priority order. Changing a priority in the ERP changes who gets the stock, and who goes first at each work center.
 
 4. Open **Delivery timeline** to see how late each delivery can be before a job misses its promised date. Choose a sentence to see that delay on the calendar. Use it to decide which supplier to call first.
 

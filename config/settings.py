@@ -66,8 +66,12 @@ DELIVERY_UPDATE_SECRET = os.environ.get("JRG_DELIVERY_UPDATE_SECRET", "")
 # synthetic seed data behaves the same on any day (D-119). Empty means the real clock.
 DELIVERY_UPDATE_CLOCK = os.environ.get("JRG_CLOCK", "")
 
-# Production hours the shop works per working day (Monday to Friday). Graham's value (D-027).
-SHOP_HOURS_PER_DAY = 8
+# The capacity check warns about a work center whose hours over the last 4 weeks are off by this
+# much or more (D-172): real against planned hours, and hours worked against hours available.
+# Graham's values. The warnings say "the last 4 weeks", so change their words with the days.
+CAPACITY_CHECK_DAYS = 28
+ROUTING_CHECK_PERCENT = 10
+CAPACITY_CHECK_PERCENT = 10
 
 # Same wording as README.md and the CLAUDE.md glossary; a test keeps them in step.
 RELEASE_DEFINITION = (

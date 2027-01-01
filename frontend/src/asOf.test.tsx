@@ -34,6 +34,7 @@ function open(path: string) {
       "GET /api/substitutions/": () => json({ substitutions: [] }),
       "GET /api/rules/": () => json({ rules: [] }),
       "GET /api/delivery-risks/": () => json({ risks: [] }),
+      "GET /api/work-centers/": () => json({ work_centers: [], running_over: [] }),
       "GET /api/delivery-updates/": () => json({ status: { failed: 0 } }),
       "GET /api/jobs/J-80/verdict/": answer({ job: verdict("J-80", "blocked") }),
       "GET /api/jobs/J-80/compliance/": () =>
