@@ -20,14 +20,13 @@ The tool dates every job as if it had the shop to itself, so a job can be shown 
 10. The ERP sends every change to a work center's people and hours, with its dates. A closed day is a day with no people. With no change recorded, Monday to Friday are working days and weekends are not (D-171).
 11. The tool warns when a work center's hours over the last 4 weeks are off by 10% or more: planned against real hours on finished steps, and hours available against hours worked (D-172).
 
-## Flagged decisions still open
+## Flagged decision still open
 
-1. The exact columns of the two new import files, proposed below.
-2. Worked examples with exact dates.
+The worked examples below, which Graham has not approved yet.
 
-## Proposed import files
+## Import files
 
-Not approved yet. All values are synthetic.
+Graham approved both files on 2026-12-31 (D-201). All values are synthetic.
 
 ### Capacity: one row for each period at a work center
 
@@ -54,5 +53,61 @@ Not approved yet. All values are synthetic.
 | `hours_worked` | yes | All hours worked on that step that day. 0 cancels the day; a negative number is an error |
 | `step_finished` | yes | `yes` if the step was finished that day, otherwise `no` |
 
-- The file keeps earlier days that are not in it, so the ERP can send only recent ones. This would be an exception to the complete-list rule (D-175), and Graham has not decided it.
+- The file keeps earlier days that are not in it, so the ERP can send only recent ones. This is the one exception to the complete-list rule (D-175, D-201).
 - A later row for the same step and day replaces the earlier one. To cancel a day, send 0 hours.
+
+## Proposed worked examples
+
+Not approved yet. Today is Monday 2027-01-04. Unless an example says otherwise, every job has its parts today, Wiring has 1 person working 8 hours a day, and jobs are listed most urgent first. As today, a job ships on the next weekday after its last day of work (D-026, D-027).
+
+### Example 1: waiting for a turn
+
+| Job | Wiring hours | Works | Ships | Ships, with 2 people |
+|-----|------|------|------|------|
+| J-1 | 16 | Mon 4, Tue 5 | Wed 2027-01-06 | Wed 2027-01-06 |
+| J-2 | 16 | Wed 6, Thu 7 | Fri 2027-01-08 | Wed 2027-01-06 |
+
+Without capacity, the tool ships both on Wed 2027-01-06. If J-2 is promised for Thu 2027-01-07, it is now at risk, and its promised date does not change.
+
+### Example 2: filling a gap
+
+J-1's parts arrive on Wed 2027-01-06, so Wiring is free on Monday and Tuesday.
+
+| Job | Wiring hours | Works | Ships |
+|-----|------|------|------|
+| J-1 | 16 | Wed 6, Thu 7 | Fri 2027-01-08 |
+| J-2 | 24 | Fri 8, Mon 11, Tue 12 | Wed 2027-01-13 |
+| J-3 | 8 | Mon 4 | Tue 2027-01-05 |
+
+J-2 needs three days, does not fit in the two-day gap and is not split, so it waits. J-3 fits.
+
+### Example 3: steps that share a day
+
+| Job | Steps | Works | Ships |
+|-----|------|------|------|
+| J-1 | Panel layout 4, Wiring 12, Test 4 | Mon: layout 4, wiring 4. Tue: wiring 8. Wed: test 4 | Thu 2027-01-07 |
+| J-2 | Wiring 4 | Mon: the first 4 hours, before J-1 gets there | Tue 2027-01-05 |
+
+J-1 gets the same date as without capacity: 20 hours is 3 working days.
+
+### Example 4: a closed day and a working Saturday
+
+One job with 24 Wiring hours.
+
+| Parts here | Capacity change | Works | Ships |
+|-----|------|------|------|
+| Mon 4 | none | Mon 4, Tue 5, Wed 6 | Thu 2027-01-07 |
+| Mon 4 | Wed 6: 0 people | Mon 4, Tue 5, Thu 7 | Fri 2027-01-08 |
+| Thu 7 | none | Thu 7, Fri 8, Mon 11 | Tue 2027-01-12 |
+| Thu 7 | Sat 9: 1 person | Thu 7, Fri 8, Sat 9 | Mon 2027-01-11 |
+
+### Example 5: a job already on the floor
+
+J-1 is released, with a 16-hour Wiring step that has started. J-2 is open, with 8 Wiring hours.
+
+| J-1's step | Work left | J-2 works | J-2 ships |
+|-----|------|------|------|
+| 12 hours worked | 4 hours | Mon 4 and Tue 5, 4 hours each | Wed 2027-01-06 |
+| Finished | none | Mon 4 | Tue 2027-01-05 |
+| 16 hours worked, not finished | 1 working day | Tue 5 | Wed 2027-01-06 |
+| The same, and the production supervisor sets 3 days | 3 working days | Thu 7 | Fri 2027-01-08 |
