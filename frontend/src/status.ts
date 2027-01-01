@@ -22,6 +22,7 @@ export const TONES: Record<Status, Tone> = {
   applied: "good",
   not_applicable: "neutral",
   ignored: "neutral",
+  retired: "neutral",
 };
 
 export const SYMBOLS: Record<Tone, string> = {

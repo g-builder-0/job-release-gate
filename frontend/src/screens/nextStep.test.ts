@@ -19,6 +19,7 @@ const problem = (line_number: number, part: string, kind: Problem["kind"], ratin
 const waiting = (requested_by = "buyer-1"): Substitution => ({
   id: 7, job_number: "J-1", line_number: 1, original_part: "OL-5", substitute: "OL-10", reason: "", status: "requested",
   requested_by, requested_at: "", decided_by: null, decided_at: null, decision_reason: "",
+  erp_part: "OL-5", out_of_date: false, retired_by: null, retired_at: null, retirement_reason: "", confirmed_part: null,
 });
 
 function facts(extra: Partial<Facts> & { results?: Result[]; problems?: Problem[]; lines?: Line[] } = {}, ...roles: Role[]): Facts {

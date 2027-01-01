@@ -47,8 +47,12 @@ Four things to know first:
 
 - Approval of a substitute is refused if the job fails any rule, including one the substitute has nothing to do with. That other problem must be fixed first. The request screen says so beforehand but cannot tell which kind it is.
 - Nobody can approve their own request (D-094), but the check compares user accounts: it cannot tell when one person uses two. Approvals made before this check was added still stand.
-- A substitution request cannot be withdrawn, and an approved substitution or an in-app rule approval cannot be revoked in the app. The approved-alternates table is changed only by import.
-- Opening or deciding a substitution request on a job that is no longer open, such as one released in the meantime, fails with a server error. A decision made that way is still saved.
+- A substitution request cannot be withdrawn, and an approved substitution that still applies, or an in-app rule approval, cannot be revoked in the app. The approved-alternates table is changed only by import.
+- An approval covers one exact swap (D-173). The tool notices that the ERP put a different part on a line only if the line has an approved substitute. A part swapped in the ERP on any other line is taken as the original, so R-09 does not compare it with the part it replaced.
+- An approval belongs to one revision of a job. When a job moves to a new revision, its earlier approvals do not apply and nothing asks for a review, even if the new revision has a different part on the same line.
+- The ERP sends only the new part number, not who changed it or why. The engineer's reason for confirming it is recorded as typed; the tool cannot tell a good reason from a poor one.
+- When an approval stops applying, the tool does not say whether the substitute was already pulled for the job.
+- A request on a job that is not open cannot be opened (D-199); its history is in the audit trail.
 - An approved substitution is not sent back to the ERP. Pick lists, travelers and inventory in the ERP still show the original part, so someone must enter the deviation there or tell the floor.
 - Release verdicts are worked out on each request and not stored, so a past verdict cannot be looked up later; the audit trail records the changes behind it.
 - Times on screen are in the browser's local time, with the zone named, such as "2027-01-04 06:00 CST" (D-128). Recorded dates, such as in-app rule review dates, are in UTC, so something done in the evening in the United States can show the next day's date.

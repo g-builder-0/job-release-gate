@@ -8,9 +8,21 @@ import { StatusBadge } from "../components/StatusBadge";
 import { moment } from "../format";
 import { useLoad } from "../useLoad";
 
-/** Requests waiting for a decision first, then decided ones, newest first. */
+/** Waiting for a decision, or approved for a part the ERP has since replaced (D-173). */
+export const needsEngineer = (s: Substitution) => s.status === "requested" || s.out_of_date;
+
+export function RequestStatus({ request }: { request: Substitution }) {
+  return (
+    <>
+      <StatusBadge value={request.status} />
+      {request.out_of_date && ` Out of date: the ERP now lists ${request.erp_part}`}
+    </>
+  );
+}
+
+/** Requests that need an engineer first, then the rest, newest first. */
 export function queueOrder(requests: Substitution[]): Substitution[] {
-  const waiting = (s: Substitution) => (s.status === "requested" ? 0 : 1);
+  const waiting = (s: Substitution) => (needsEngineer(s) ? 0 : 1);
   return [...requests].sort((a, b) => waiting(a) - waiting(b) || b.id - a.id);
 }
 
@@ -22,7 +34,7 @@ export function Reviews() {
       <Loaded load={load} what="substitution requests">
         {({ substitutions }) => (
           <DataTable
-            caption="Substitution requests, those waiting for a decision first"
+            caption="Substitution requests, those that need an engineer first"
             rows={queueOrder(substitutions)}
             rowKey={(s) => String(s.id)}
             onOpen={(s) => navigate(`/reviews/${s.id}`)}
@@ -34,7 +46,7 @@ export function Reviews() {
                 header: "Change",
                 cell: (s) => <Link to={`/reviews/${s.id}`}>{s.original_part} → {s.substitute}</Link>,
               },
-              { header: "Status", cell: (s) => <StatusBadge value={s.status} /> },
+              { header: "Status", cell: (s) => <RequestStatus request={s} /> },
               { header: "Requested by", cell: (s) => s.requested_by },
               { header: "Requested", cell: (s) => moment(s.requested_at) },
               { header: "Reason", cell: (s) => s.reason },

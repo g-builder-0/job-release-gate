@@ -42,6 +42,7 @@ test("review queue: waiting requests first, newest first", () => {
   const request = (id: number, status: "requested" | "approved" | "rejected") => ({
     id, status, job_number: "J-1", line_number: 1, original_part: "A", substitute: "B", reason: "",
     requested_by: "b", requested_at: "2027-01-04T10:00:00Z", decided_by: null, decided_at: null, decision_reason: "",
+    erp_part: "A", out_of_date: false, retired_by: null, retired_at: null, retirement_reason: "", confirmed_part: null,
   });
   const order = queueOrder([request(1, "approved"), request(2, "requested"), request(3, "rejected"), request(4, "requested")]);
   expect(order.map((r) => r.id)).toEqual([4, 2, 3, 1]);

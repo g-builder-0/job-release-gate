@@ -123,6 +123,14 @@ const request = {
   approval_refused_because: ["R-03: OL-5 is rated 5000 A, below the required 10000 A."],
 };
 
+test("Slice 25 case 13: the job's list says when an approval is out of date", async () => {
+  jobScreen(["buyer"], {
+    substitutions: [{ ...request, job_number: "J-80", status: "approved", out_of_date: true, erp_part: "OL-9" }],
+  });
+  const table = await screen.findByRole("table", { name: "Requests for this job" });
+  expect(table).toHaveTextContent("Out of date: the ERP now lists OL-9");
+});
+
 test("case 8: a deviation and a request each bring back their section", async () => {
   jobScreen(["buyer"], {
     verdict: { deviations: [{ substitution_id: 1, line_number: 1, original_part: "CB-16", substitute: "CB-25", approved_by: "e", reason: "r" }] },

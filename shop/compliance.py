@@ -319,12 +319,16 @@ def _swapped_devices(j):
     ]
 
 
+def _is_alternate(substitute, original, family):
+    return ApprovedAlternate.objects.filter(
+        part=original, substitute=substitute, family=family
+    ).exists()
+
+
 def _swap_failure(substitute, original, family):
     """Why R-09 refuses this substitute, or None."""
     new, old = substitute.interrupting_rating_a, original.interrupting_rating_a
-    if not ApprovedAlternate.objects.filter(
-        part=original, substitute=substitute, family=family
-    ).exists():
+    if not _is_alternate(substitute, original, family):
         return (
             f"{substitute.part_number} is not an approved alternate for "
             f"{original.part_number} in family {family.code}. Choose an approved alternate "
@@ -336,6 +340,31 @@ def _swap_failure(substitute, original, family):
             f"A, below the {old} A of {original.part_number}."
         )
     return None
+
+
+def warnings_against(part, original, family):
+    """How a part the ERP put on a line compares with the one it replaced, by R-09's two tests.
+    For an engineer to read before confirming it; it blocks nothing (D-197)."""
+    new, old = part.interrupting_rating_a, original.interrupting_rating_a
+    if old is None:
+        return []
+    warnings = []
+    if not _is_alternate(part, original, family):
+        warnings.append(
+            f"{part.part_number} is not an approved alternate for {original.part_number} "
+            f"in family {family.code}."
+        )
+    if new is None:
+        warnings.append(
+            f"{part.part_number} has no interrupting rating; {original.part_number} "
+            f"interrupts {old:,} A."
+        )
+    elif new < old:
+        warnings.append(
+            f"{part.part_number} interrupts {new:,} A, below the {old:,} A of "
+            f"{original.part_number}."
+        )
+    return warnings
 
 
 def substituted_devices(j):

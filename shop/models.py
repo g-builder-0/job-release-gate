@@ -238,14 +238,18 @@ class ApprovedAlternate(models.Model):
 class SubstitutionRequest(models.Model):
     """A proposed substitute for one bill of materials line. Once approved, it is the deviation
     record: the ERP bill of materials is not edited, but coverage and compliance use the
-    substitute in place of the original (D-053)."""
+    substitute in place of the original (D-053). It covers that one swap: if the ERP puts a
+    different part on the line, it stops applying (D-173). shop/deviations.py works that out."""
 
     class Status(models.TextChoices):
         REQUESTED = "requested"
         APPROVED = "approved"
         REJECTED = "rejected"
+        RETIRED = "retired"  # approved once, then set aside for good (D-196, D-198)
 
     bom_line = models.ForeignKey(BomLine, on_delete=models.PROTECT, related_name="substitutions")
+    # The part on the line when the request was made (D-174).
+    original_part = models.ForeignKey(Component, on_delete=models.PROTECT, related_name="+")
     substitute = models.ForeignKey(Component, on_delete=models.PROTECT, related_name="+")
     reason = models.TextField()
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.REQUESTED)
@@ -259,18 +263,34 @@ class SubstitutionRequest(models.Model):
     )
     decided_at = models.DateTimeField(null=True, blank=True)
     decision_reason = models.TextField(blank=True)
+    retired_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="+",
+    )
+    retired_at = models.DateTimeField(null=True, blank=True)
+    retirement_reason = models.TextField(blank=True)
+    # The ERP's part an engineer confirmed; empty if a new substitute retired the approval.
+    confirmed_part = models.ForeignKey(
+        Component, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["bom_line"],
+                fields=["bom_line", "original_part"],
                 condition=models.Q(status__in=["requested", "approved"]),
-                name="one_active_substitution_per_line",
-            )
+                name="one_active_substitution_per_swap",
+            ),
+            models.UniqueConstraint(
+                fields=["bom_line"],
+                condition=models.Q(status="approved"),
+                name="one_approved_substitution_per_line",
+            ),
         ]
 
     def __str__(self):
-        return f"Substitution {self.pk}: {self.substitute} for {self.bom_line}"
+        swap = f"{self.substitute} for {self.original_part}"
+        return f"Substitution {self.pk}: {swap}, {self.bom_line}"
 
 
 class RuleApproval(models.Model):
