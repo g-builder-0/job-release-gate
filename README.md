@@ -93,7 +93,7 @@ The screens are a React and TypeScript app in `frontend/` (D-063). Its API types
 | Data problems | Data technician | What is wrong with the job data before release? |
 | Shortages | Buyer | Which shortages are doing the most damage? |
 | Delivery updates | Buyer | What have suppliers and carriers told us, and which jobs did it change? Try a failed message again on its row. |
-| Substitution reviews | Engineer | Is each proposed substitute acceptable? Approve or reject with a reason. |
+| Substitution reviews | Engineer | Is each proposed substitute acceptable? Approve or reject with a reason, or confirm a part the ERP has changed since. |
 | Release board | Production supervisor | Which jobs can start production? Shows full screen on a shop-floor display. |
 | Receiving | Warehouse | What is arriving, and which jobs are waiting for it? |
 | Backlog | Planner | How healthy is the backlog? |
@@ -169,11 +169,14 @@ Add `--remove` to take it away.
 
 A buyer, planner or production supervisor proposes a substitute part for one bill of materials line, with a reason. The request shows the job's verdict before and after the change, and says beforehand if approval would be refused. An engineer approves or rejects it, with a reason. Approval is refused if the job would fail any compliance rule with the substitute in place, even a rule the substitute has nothing to do with. An approved substitution is a deviation: the ERP records are not edited, but coverage and compliance use the substitute in its place.
 
+An approval covers one exact swap. If the ERP later puts a different part on the line, the approval stops applying, the tool uses the ERP's part, and an open job needs review. An engineer then confirms the ERP's part, with a reason, or approves a new substitute; either one retires the old approval for good. The confirmation form warns if the ERP's part is not an approved alternate for the original or has a lower interrupting rating. The rules are in [the Slice 25 spec](docs/slices/slice-25_spec.md).
+
 Each job's release verdict is `blocked` (a rule fails or a part is short), `needs_review`, `at_risk` (ships after the promised date), `ready_with_deviations` or `ready`, with reasons. Details and worked examples are in [the Slice 4 spec](docs/slices/slice-4_spec.md).
 
 - `GET /api/verdicts/?as_of=...` and `GET /api/jobs/<job_number>/verdict/?as_of=...`.
 - `GET /api/substitutions/`, `POST /api/substitutions/?as_of=...`, `GET /api/substitutions/<id>/?as_of=...`.
 - `POST /api/substitutions/<id>/approve/` and `/reject/`, each with a `reason`.
+- `POST /api/substitutions/<id>/confirm-erp-part/`, with the `erp_part` that was shown and a `reason`.
 - `GET /api/audit/`: every change made in the app, and each user or role added by command, with who and when. Imports are not recorded.
 
 ## Import ERP-shaped records

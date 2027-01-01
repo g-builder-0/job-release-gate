@@ -15,11 +15,12 @@ import { heldFirst, isHeld, TONES, toneOf } from "../status";
 import { useLoad } from "../useLoad";
 import { useWaiting } from "../waiting";
 import { nextStep } from "./nextStep";
+import { RequestStatus } from "./Reviews";
 
 const STATUS_LABEL: Record<string, string> = { released: "Released", complete: "Complete", cancelled: "Cancelled" };
 
 /** A job that is not open: a plain fact, not a failure, so no error box and no Retry (D-142). */
-function NotOpenNotice({ status, message }: { status: string; message: string }) {
+export function NotOpenNotice({ status, message }: { status: string; message: string }) {
   return (
     <div className="notice" role="status">
       <span className="badge tone-neutral">{STATUS_LABEL[status] ?? status}</span>
@@ -114,12 +115,14 @@ function ProposeForm({
   );
 }
 
-export function BeforeAfter({ detail }: { detail: SubstitutionDetail }) {
+const SIDES = { before: "Before (without this substitute)", after: "After (with it approved)" };
+
+export function BeforeAfter({ detail, titles = SIDES }: { detail: SubstitutionDetail; titles?: typeof SIDES }) {
   return (
     <div className="before-after">
       {(["before", "after"] as const).map((side) => (
         <div key={side} role="group" className={`card edge-${toneOf(detail[side].verdict)}`} aria-label={side === "before" ? "Before" : "After"}>
-          <h3>{side === "before" ? "Before (without this substitute)" : "After (with it approved)"}</h3>
+          <h3>{titles[side]}</h3>
           <StatusBadge value={detail[side].verdict} />
           <p className="rating-line">
             Computed rating <strong>{amps(detail[side].computed_sccr_a)}</strong>; required{" "}
@@ -363,7 +366,7 @@ export function JobScreen() {
                         header: "Change",
                         cell: (s) => <Link to={`/reviews/${s.id}`}>{s.original_part} → {s.substitute}</Link>,
                       },
-                      { header: "Status", cell: (s) => <StatusBadge value={s.status} /> },
+                      { header: "Status", cell: (s) => <RequestStatus request={s} /> },
                       { header: "Requested by", cell: (s) => s.requested_by },
                     ]}
                   />

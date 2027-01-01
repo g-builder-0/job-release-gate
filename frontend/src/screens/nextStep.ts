@@ -34,8 +34,8 @@ export function nextStep({ verdict, compliance, coverage, requests, asOf, user }
   if (status("R-05") === "fail")
     return { text: "An engineer checks the job's requirements: they are above what its assembly family allows." };
 
-  // 3. A request is waiting.
-  const request = requests.find((r) => r.status === "requested");
+  // 3. A request is waiting, and can still be approved.
+  const request = requests.find((r) => r.status === "requested" && !r.out_of_date);
   if (request) {
     const to = `/reviews/${request.id}`;
     return has(DECIDERS) && request.requested_by !== user?.username
@@ -69,6 +69,17 @@ export function nextStep({ verdict, compliance, coverage, requests, asOf, user }
     return {
       text: `An engineer looks at ${faulty[0].part}: it is already an approved substitute, and it still has a problem.`,
     };
+
+  // 4b. The ERP replaced the part an approval was for (Slice 25, D-196).
+  const outdated = requests.find((r) => r.status === "approved" && r.out_of_date);
+  if (outdated) {
+    const { erp_part: now, substitute, original_part: original } = outdated;
+    const changed = `The ERP now lists ${now}, but ${substitute} was approved in place of ${original}.`;
+    const to = `/reviews/${outdated.id}`;
+    return has(DECIDERS)
+      ? { text: `${changed} Check whether ${now} is right.`, link: { to, label: `Check ${now}` } }
+      : { text: `${changed} An engineer checks whether ${now} is right.`, link: { to, label: "Open the approval" } };
+  }
 
   // 5 to 7. Something is unknown or needs a person's judgment.
   const unrated = problem("rating_missing");

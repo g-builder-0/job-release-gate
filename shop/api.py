@@ -313,7 +313,12 @@ class SubstitutionSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     job_number = serializers.CharField(source="bom_line.job.job_number")
     line_number = serializers.IntegerField(source="bom_line.line_number")
-    original_part = serializers.CharField(source="bom_line.part.part_number")
+    original_part = serializers.CharField(
+        source="original_part.part_number", help_text="The part this request was made for."
+    )
+    erp_part = serializers.CharField(
+        source="bom_line.part.part_number", help_text="The part the ERP lists on the line now."
+    )
     substitute = serializers.CharField(source="substitute.part_number")
     reason = serializers.CharField()
     status = serializers.ChoiceField(choices=SubstitutionRequest.Status.choices)
@@ -322,14 +327,37 @@ class SubstitutionSerializer(serializers.Serializer):
     decided_by = serializers.CharField(source="decided_by.username", allow_null=True)
     decided_at = serializers.DateTimeField(allow_null=True)
     decision_reason = serializers.CharField(allow_blank=True)
+    out_of_date = serializers.SerializerMethodField(
+        help_text="The ERP has put a different part on the line, so this no longer applies. An "
+        "approval that is out of date holds the job in review (D-173)."
+    )
+    retired_by = serializers.CharField(source="retired_by.username", allow_null=True)
+    retired_at = serializers.DateTimeField(allow_null=True)
+    retirement_reason = serializers.CharField(allow_blank=True)
+    confirmed_part = serializers.CharField(
+        source="confirmed_part.part_number",
+        allow_null=True,
+        help_text="The ERP's part an engineer confirmed when retiring the approval.",
+    )
+
+    def get_out_of_date(self, request_record) -> bool:
+        return deviations.out_of_date(request_record)
 
 
 class SubstitutionDetailSerializer(SubstitutionSerializer):
     before = JobVerdictSerializer(help_text="The job's verdict without this substitution.")
-    after = JobVerdictSerializer(help_text="The job's verdict with it treated as approved.")
+    after = JobVerdictSerializer(
+        help_text="The job's verdict with it treated as approved; for an approval that is out of "
+        "date, the verdict once the ERP's part is confirmed."
+    )
     approval_refused_because = serializers.ListField(
         child=serializers.CharField(),
         help_text="Why approval would be refused now; empty if it would not be.",
+    )
+    confirmation_warnings = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="For an approval that is out of date, how the ERP's part falls short of the "
+        "original under R-09. A warning, not a refusal (D-197).",
     )
 
 
@@ -345,6 +373,11 @@ class SubstitutionCreateSerializer(serializers.Serializer):
 
 
 class DecisionSerializer(serializers.Serializer):
+    reason = serializers.CharField(allow_blank=True)
+
+
+class ConfirmErpPartSerializer(serializers.Serializer):
+    erp_part = serializers.CharField(help_text="The ERP's part that the engineer was shown.")
     reason = serializers.CharField(allow_blank=True)
 
 
@@ -381,14 +414,20 @@ def _conflict(exc):
 
 def _detail(request_record, as_of):
     job_number = request_record.bom_line.job.job_number
+    # Approving the request, or confirming the ERP's part, settles the line (D-196, D-198).
+    settles = deviations.applies(request_record) or (
+        request_record.status == SubstitutionRequest.Status.APPROVED
+    )
     data = SubstitutionSerializer(request_record).data
     data["before"] = JobVerdictSerializer(verdict.job_verdict(
         job_number, as_of, deviations.without_request(request_record)
     )).data
     data["after"] = JobVerdictSerializer(verdict.job_verdict(
-        job_number, as_of, deviations.with_request(request_record)
+        job_number, as_of, deviations.with_request(request_record),
+        settled_line=request_record.bom_line_id if settles else None,
     )).data
     data["approval_refused_because"] = workflow.refusal_reasons(request_record, as_of)
+    data["confirmation_warnings"] = workflow.confirmation_warnings(request_record)
     return data
 
 
@@ -437,7 +476,10 @@ class SubstitutionView(APIView):
     @extend_schema(parameters=[AS_OF_PARAMETER], responses=SubstitutionDetailSerializer)
     def get(self, request, request_id):
         as_of = _as_of(request)
-        record = _workflow(lambda: workflow.get_request(request_id))
+        try:
+            record = _workflow(lambda: workflow.get_request(request_id))
+        except coverage.NotOpen as exc:
+            return _not_open(exc)
         return Response(_detail(record, as_of))
 
 
@@ -454,6 +496,8 @@ class _DecisionView(APIView):
             ))
         except workflow.Conflict as exc:
             return _conflict(exc)
+        except coverage.NotOpen as exc:
+            return _not_open(exc)
         return Response(_detail(record, as_of))
 
 
@@ -478,6 +522,27 @@ class RejectSubstitutionView(_DecisionView):
     @DECISION_SCHEMA
     def post(self, request, request_id):
         return super().post(request, request_id)
+
+
+class ConfirmErpPartView(APIView):
+    @extend_schema(
+        parameters=[AS_OF_PARAMETER],
+        request=ConfirmErpPartSerializer,
+        responses={200: SubstitutionDetailSerializer, 409: RefusedSerializer},
+    )
+    def post(self, request, request_id):
+        as_of = _as_of(request)
+        body = ConfirmErpPartSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            record = _workflow(lambda: workflow.confirm_erp_part(
+                request.user, request_id, **body.validated_data
+            ))
+        except workflow.Conflict as exc:
+            return _conflict(exc)
+        except coverage.NotOpen as exc:
+            return _not_open(exc)
+        return Response(_detail(record, as_of))
 
 
 class ApproveRuleView(APIView):

@@ -5,6 +5,7 @@ import type { JobCompliance, JobCoverage, Rule, Shortage, Substitution } from ".
 import { useAsOf } from "./asOf";
 import type { SCREENS } from "./routes";
 import { dataProblems } from "./screens/DataProblems";
+import { needsEngineer } from "./screens/Reviews";
 import { countedSupply } from "./screens/supply";
 import { useSession } from "./session";
 
@@ -23,7 +24,7 @@ export function countWaiting(
   return {
     "/shortages": shortages.length,
     "/updates": failedUpdates,
-    "/reviews": substitutions.filter((s) => s.status === "requested").length,
+    "/reviews": substitutions.filter(needsEngineer).length,
     "/data": new Set(dataProblems(compliance, coverage).map((p) => p.job)).size, // jobs, not rows
     "/receiving": countedSupply(coverage).filter((c) => c.kind === "pending_receipt").length,
     "/rules": rules.filter((rule) => rule.status !== "reviewed").length,

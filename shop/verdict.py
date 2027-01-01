@@ -7,6 +7,7 @@ compliance determination.
 
 import dataclasses
 import datetime
+from collections import defaultdict
 
 from shop import compliance, coverage, deviations
 
@@ -56,12 +57,22 @@ def _deviations(substitutions):
         by_job.setdefault(job.job_number, []).append(Deviation(
             substitution_id=request.pk,
             line_number=line.line_number,
-            original_part=line.part.part_number,
+            original_part=request.original_part.part_number,
             substitute=request.substitute.part_number,
             approved_by=approved.get_username() if approved else None,
             reason=request.decision_reason if approved else request.reason,
         ))
     return {job: sorted(items, key=lambda d: d.line_number) for job, items in by_job.items()}
+
+
+def _part_to_confirm(request):
+    line = request.bom_line
+    return (
+        f"Line {line.line_number}: the ERP now lists {line.part.part_number}, but substitution "
+        f"{request.pk} approved {request.substitute.part_number} in place of "
+        f"{request.original_part.part_number}. An engineer must confirm the ERP's part or "
+        "approve a new substitute."
+    )
 
 
 def _problems(supply, checked):
@@ -81,13 +92,14 @@ def _problems(supply, checked):
     return reasons
 
 
-def _verdict(supply, checked, deviations_in_force):
-    problems = _problems(supply, checked)
+def _verdict(supply, checked, deviations_in_force, to_confirm):
+    problems = _problems(supply, checked) + [_part_to_confirm(r) for r in to_confirm]
     if checked.status == compliance.Result.FAIL or supply.status == coverage.Status.SHORT:
         return Verdict.BLOCKED, problems
     if (
         checked.status == compliance.Result.NEEDS_REVIEW
         or supply.status == coverage.Status.NEEDS_REVIEW
+        or to_confirm  # D-173
     ):
         return Verdict.NEEDS_REVIEW, problems
     ship, promised = supply.ship_date.isoformat(), supply.promised_ship_date.isoformat()
@@ -104,17 +116,24 @@ def _verdict(supply, checked, deviations_in_force):
     return Verdict.READY, reasons
 
 
-def evaluate(as_of, substitutions=None, rules=None, deliveries=None):
+def evaluate(as_of, substitutions=None, rules=None, deliveries=None, settled_line=None):
     """Every job's verdict, in allocation order. Approved substitutions are in force, or those of
-    the given overlay. deliveries gives some purchase-order lines another date (D-104)."""
+    the given overlay. deliveries gives some purchase-order lines another date (D-104).
+    settled_line is the id of a line to treat as if an engineer had settled its part."""
     substitutions = deviations.approved() if substitutions is None else substitutions
     supply = {c.job_number: c for c in coverage.evaluate(as_of, substitutions, deliveries)}
     by_job = _deviations(substitutions)
+    to_confirm = defaultdict(list)
+    for request in deviations.to_confirm():
+        if request.bom_line_id != settled_line:
+            to_confirm[request.bom_line.job.job_number].append(request)
     verdicts = []
     for checked in compliance.evaluate(as_of, rules, substitutions):
         job_supply = supply[checked.job_number]
         in_force = by_job.get(checked.job_number, [])
-        status, reasons = _verdict(job_supply, checked, in_force)
+        status, reasons = _verdict(
+            job_supply, checked, in_force, to_confirm[checked.job_number]
+        )
         verdicts.append(JobVerdict(
             job_number=checked.job_number,
             verdict=status,
@@ -130,8 +149,8 @@ def evaluate(as_of, substitutions=None, rules=None, deliveries=None):
     return verdicts
 
 
-def job_verdict(job_number, as_of, substitutions=None, rules=None):
-    for result in evaluate(as_of, substitutions, rules):
+def job_verdict(job_number, as_of, substitutions=None, rules=None, settled_line=None):
+    for result in evaluate(as_of, substitutions, rules, settled_line=settled_line):
         if result.job_number == job_number:
             return result
     raise coverage.missing(job_number)

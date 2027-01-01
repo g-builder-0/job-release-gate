@@ -684,6 +684,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/Refused'
           description: ''
+  /api/substitutions/{request_id}/confirm-erp-part/:
+    post:
+      operationId: substitutions_confirm_erp_part_create
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      - in: path
+        name: request_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - substitutions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmErpPart'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmErpPart'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmErpPart'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubstitutionDetail'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refused'
+          description: ''
   /api/substitutions/{request_id}/reject/:
     post:
       operationId: substitutions_reject_create
@@ -859,6 +904,17 @@ components:
             $ref: '#/components/schemas/AuditEvent'
       required:
       - events
+    ConfirmErpPart:
+      type: object
+      properties:
+        erp_part:
+          type: string
+          description: The ERP's part that the engineer was shown.
+        reason:
+          type: string
+      required:
+      - erp_part
+      - reason
     Decision:
       type: object
       properties:
@@ -1656,6 +1712,10 @@ components:
           type: integer
         original_part:
           type: string
+          description: The part this request was made for.
+        erp_part:
+          type: string
+          description: The part the ERP lists on the line now.
         substitute:
           type: string
         reason:
@@ -1676,17 +1736,41 @@ components:
           nullable: true
         decision_reason:
           type: string
+        out_of_date:
+          type: boolean
+          readOnly: true
+          description: The ERP has put a different part on the line, so this no longer
+            applies. An approval that is out of date holds the job in review (D-173).
+        retired_by:
+          type: string
+          nullable: true
+        retired_at:
+          type: string
+          format: date-time
+          nullable: true
+        retirement_reason:
+          type: string
+        confirmed_part:
+          type: string
+          nullable: true
+          description: The ERP's part an engineer confirmed when retiring the approval.
       required:
+      - confirmed_part
       - decided_at
       - decided_by
       - decision_reason
+      - erp_part
       - id
       - job_number
       - line_number
       - original_part
+      - out_of_date
       - reason
       - requested_at
       - requested_by
+      - retired_at
+      - retired_by
+      - retirement_reason
       - status
       - substitute
     SubstitutionCreate:
@@ -1718,6 +1802,10 @@ components:
           type: integer
         original_part:
           type: string
+          description: The part this request was made for.
+        erp_part:
+          type: string
+          description: The part the ERP lists on the line now.
         substitute:
           type: string
         reason:
@@ -1738,6 +1826,24 @@ components:
           nullable: true
         decision_reason:
           type: string
+        out_of_date:
+          type: boolean
+          readOnly: true
+          description: The ERP has put a different part on the line, so this no longer
+            applies. An approval that is out of date holds the job in review (D-173).
+        retired_by:
+          type: string
+          nullable: true
+        retired_at:
+          type: string
+          format: date-time
+          nullable: true
+        retirement_reason:
+          type: string
+        confirmed_part:
+          type: string
+          nullable: true
+          description: The ERP's part an engineer confirmed when retiring the approval.
         before:
           allOf:
           - $ref: '#/components/schemas/JobVerdict'
@@ -1745,26 +1851,40 @@ components:
         after:
           allOf:
           - $ref: '#/components/schemas/JobVerdict'
-          description: The job's verdict with it treated as approved.
+          description: The job's verdict with it treated as approved; for an approval
+            that is out of date, the verdict once the ERP's part is confirmed.
         approval_refused_because:
           type: array
           items:
             type: string
           description: Why approval would be refused now; empty if it would not be.
+        confirmation_warnings:
+          type: array
+          items:
+            type: string
+          description: For an approval that is out of date, how the ERP's part falls
+            short of the original under R-09. A warning, not a refusal (D-197).
       required:
       - after
       - approval_refused_because
       - before
+      - confirmation_warnings
+      - confirmed_part
       - decided_at
       - decided_by
       - decision_reason
+      - erp_part
       - id
       - job_number
       - line_number
       - original_part
+      - out_of_date
       - reason
       - requested_at
       - requested_by
+      - retired_at
+      - retired_by
+      - retirement_reason
       - status
       - substitute
     SubstitutionListResponse:
@@ -1781,11 +1901,13 @@ components:
       - requested
       - approved
       - rejected
+      - retired
       type: string
       description: |-
         * `requested` - Requested
         * `approved` - Approved
         * `rejected` - Rejected
+        * `retired` - Retired
     VerdictEnum:
       enum:
       - blocked

@@ -318,6 +318,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/substitutions/{request_id}/confirm-erp-part/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["substitutions_confirm_erp_part_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/substitutions/{request_id}/reject/": {
         parameters: {
             query?: never;
@@ -396,6 +412,11 @@ export interface components {
         };
         AuditResponse: {
             events: components["schemas"]["AuditEvent"][];
+        };
+        ConfirmErpPart: {
+            /** @description The ERP's part that the engineer was shown. */
+            erp_part: string;
+            reason: string;
         };
         Decision: {
             reason: string;
@@ -760,7 +781,10 @@ export interface components {
             id: number;
             job_number: string;
             line_number: number;
+            /** @description The part this request was made for. */
             original_part: string;
+            /** @description The part the ERP lists on the line now. */
+            erp_part: string;
             substitute: string;
             reason: string;
             status: components["schemas"]["SubstitutionStatusEnum"];
@@ -771,6 +795,14 @@ export interface components {
             /** Format: date-time */
             decided_at: string | null;
             decision_reason: string;
+            /** @description The ERP has put a different part on the line, so this no longer applies. An approval that is out of date holds the job in review (D-173). */
+            readonly out_of_date: boolean;
+            retired_by: string | null;
+            /** Format: date-time */
+            retired_at: string | null;
+            retirement_reason: string;
+            /** @description The ERP's part an engineer confirmed when retiring the approval. */
+            confirmed_part: string | null;
         };
         SubstitutionCreate: {
             job_number: string;
@@ -783,7 +815,10 @@ export interface components {
             id: number;
             job_number: string;
             line_number: number;
+            /** @description The part this request was made for. */
             original_part: string;
+            /** @description The part the ERP lists on the line now. */
+            erp_part: string;
             substitute: string;
             reason: string;
             status: components["schemas"]["SubstitutionStatusEnum"];
@@ -794,12 +829,22 @@ export interface components {
             /** Format: date-time */
             decided_at: string | null;
             decision_reason: string;
+            /** @description The ERP has put a different part on the line, so this no longer applies. An approval that is out of date holds the job in review (D-173). */
+            readonly out_of_date: boolean;
+            retired_by: string | null;
+            /** Format: date-time */
+            retired_at: string | null;
+            retirement_reason: string;
+            /** @description The ERP's part an engineer confirmed when retiring the approval. */
+            confirmed_part: string | null;
             /** @description The job's verdict without this substitution. */
             before: components["schemas"]["JobVerdict"];
-            /** @description The job's verdict with it treated as approved. */
+            /** @description The job's verdict with it treated as approved; for an approval that is out of date, the verdict once the ERP's part is confirmed. */
             after: components["schemas"]["JobVerdict"];
             /** @description Why approval would be refused now; empty if it would not be. */
             approval_refused_because: string[];
+            /** @description For an approval that is out of date, how the ERP's part falls short of the original under R-09. A warning, not a refusal (D-197). */
+            confirmation_warnings: string[];
         };
         SubstitutionListResponse: {
             substitutions: components["schemas"]["Substitution"][];
@@ -808,9 +853,10 @@ export interface components {
          * @description * `requested` - Requested
          *     * `approved` - Approved
          *     * `rejected` - Rejected
+         *     * `retired` - Retired
          * @enum {string}
          */
-        SubstitutionStatusEnum: "requested" | "approved" | "rejected";
+        SubstitutionStatusEnum: "requested" | "approved" | "rejected" | "retired";
         /**
          * @description * `blocked` - blocked
          *     * `needs_review` - needs_review
@@ -1392,6 +1438,44 @@ export interface operations {
                 "application/json": components["schemas"]["Decision"];
                 "application/x-www-form-urlencoded": components["schemas"]["Decision"];
                 "multipart/form-data": components["schemas"]["Decision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubstitutionDetail"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refused"];
+                };
+            };
+        };
+    };
+    substitutions_confirm_erp_part_create: {
+        parameters: {
+            query?: {
+                /** @description Evaluation date, YYYY-MM-DD. Defaults to today. */
+                as_of?: string;
+            };
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmErpPart"];
+                "application/x-www-form-urlencoded": components["schemas"]["ConfirmErpPart"];
+                "multipart/form-data": components["schemas"]["ConfirmErpPart"];
             };
         };
         responses: {

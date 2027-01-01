@@ -109,7 +109,8 @@ def test_deviation_at_another_revision_is_not_in_force():
     )
     engineer = User.objects.create_user("engineer-1")
     SubstitutionRequest.objects.create(
-        bom_line=old_line, substitute=part("OL-13", sccr_a=10_000), reason="Synthetic.",
+        bom_line=old_line, original_part=old_line.part,
+        substitute=part("OL-13", sccr_a=10_000), reason="Synthetic.",
         status="approved", requested_by=engineer, decided_by=engineer,
         decision_reason="Synthetic.",
     )
