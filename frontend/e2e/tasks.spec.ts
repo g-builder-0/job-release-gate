@@ -122,11 +122,17 @@ test("PS-1 to PS-3: production supervisor", async ({ page }) => {
   await expectAccessible(page);
   clicks.within(0);
 
+  // Slice 24 case 11: the import time is on screen once, in the top bar or the full-screen footer.
+  const imported = page.getByText(/^ERP data imported \d{4}-\d\d-\d\d \d\d:\d\d/).filter({ visible: true });
+  await expect(imported).toHaveCount(1);
+
   // PS-2: full screen (1 click).
   await clicks.click(page.getByRole("button", { name: "Show full screen" }));
   await expect(page.locator("body")).toHaveClass(/board-full/);
   await expect(page.getByRole("navigation", { name: "Screens" })).toBeHidden();
   await expect(page.getByText("All data is synthetic.")).toBeInViewport();
+  await expect(imported).toHaveCount(1);
+  await expect(imported).toBeInViewport();
   await expect(rows).toHaveCount(7);
   await expectAccessible(page);
   clicks.within(1);

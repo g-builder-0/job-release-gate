@@ -1,11 +1,15 @@
 """Synthetic ERP-shaped rows for the import tests. Every name and number here is invented."""
 
+import copy
 import csv
 import json
 
+from shop.importers import ImportRefused, import_folder
+
 ROWS = {
     "families": [
-        {"code": "CP", "name": "Synthetic control panel", "standard": "UL 508A"},
+        {"code": "CP", "name": "Synthetic control panel", "standard": "UL 508A",
+         "envelope_max_voltage_v": "none", "envelope_max_sccr_a": "none"},
     ],
     "components": [
         {
@@ -18,7 +22,7 @@ ROWS = {
             "part_number": "P-200", "manufacturer": "Synthetic Mfg", "catalog_number": "SYN-MC-2",
             "category": "motor controller", "ul_status": "recognized", "voltage_rating_v": "480",
             "current_rating_a": "18", "sccr_a": "10000", "sccr_basis": "marked",
-            "interrupting_rating_a": "", "lead_time_days": "21",
+            "interrupting_rating_a": "none", "lead_time_days": "21",
         },
     ],
     "jobs": [
@@ -63,9 +67,11 @@ ROWS = {
 }
 
 
-def write_csv(path, rows):
+def write_csv(path, rows, columns=None):
+    """Columns are every key used by any row, so a key left out of one row is a blank cell."""
+    columns = columns or list(dict.fromkeys(name for row in rows for name in row))
     with open(path, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(f, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
     return path
@@ -76,18 +82,42 @@ def write_json(path, rows):
     return path
 
 
-def write_folder(folder):
-    """Write one CSV file per entity into folder, as the seed command expects."""
-    folder.mkdir(exist_ok=True)
-    for entity, rows in ROWS.items():
-        write_csv(folder / f"{entity}.csv", rows)
+def write_folder(folder, **files):
+    """Write a complete set of files, one per entity. Name an entity to replace its rows, or give
+    None to leave its file out."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for entity, usual in ROWS.items():
+        path = folder / f"{entity}.csv"
+        rows = files.get(entity, usual)
+        if rows is None:
+            path.unlink(missing_ok=True)
+        else:
+            write_csv(path, rows, None if rows else list(usual[0]))
     return folder
 
 
-def load_prerequisites(tmp_path, import_file, upto):
-    """Import every entity before `upto`, so references resolve."""
-    for entity, rows in ROWS.items():
-        if entity == upto:
-            return
-        report = import_file(entity, write_csv(tmp_path / f"pre_{entity}.csv", rows))
-        assert not report.rejected, report.rejected
+def import_set(tmp_path, **files):
+    """Import a complete set, with any named entity's rows replaced. Returns {entity: report}."""
+    reports = import_folder(write_folder(tmp_path / "set", **files))
+    return {report.entity: report for report in reports}
+
+
+def refusal(tmp_path, **files):
+    """The problems that refuse a set, as text; an empty list if it is accepted."""
+    try:
+        import_set(tmp_path, **files)
+    except ImportRefused as exc:
+        return exc.problems
+    return []
+
+
+def changed(entity, index=0, **changes):
+    """The usual rows, with one row's values changed. None leaves the value out."""
+    rows = copy.deepcopy(ROWS[entity])
+    rows[index].update(changes)
+    rows[index] = {name: value for name, value in rows[index].items() if value is not None}
+    return rows
+
+
+# Every file that names the usual job, with no rows, for a set that has other jobs.
+NO_JOB_DETAILS = {"revisions": [], "bom_lines": [], "routing_steps": []}

@@ -13,10 +13,9 @@ from django.db.migrations.executor import MigrationExecutor
 
 from accounts.models import User
 from shop import coverage, delivery_updates, verdict, whatif
-from shop.importers import import_file
 from shop.models import PurchaseOrderLine
 from tests.coverage_data import AS_OF, day, job, part, po_line
-from tests.shop_files import ROWS, load_prerequisites, write_csv
+from tests.shop_files import changed, import_set, refusal
 from tests.test_delivery_updates import NOW, SECRET, message, send
 
 pytestmark = pytest.mark.django_db
@@ -74,15 +73,10 @@ def test_example_c_confirmed_supply_is_claimed_first():
     assert second.status == coverage.Status.NEEDS_REVIEW
 
 
-def _import_po_lines(tmp_path, **changes):
-    load_prerequisites(tmp_path, import_file, upto="po_lines")
-    row = {**ROWS["po_lines"][0], **changes}
-    return import_file("po_lines", write_csv(tmp_path / "po.csv", [row]))
-
-
 def test_example_d_blank_promised_date_is_accepted(tmp_path):
-    report = _import_po_lines(tmp_path, requested_date="2027-01-20", promised_date="")
-    assert report.rejected == []
+    import_set(tmp_path, po_lines=changed(
+        "po_lines", requested_date="2027-01-20", promised_date=""
+    ))
     line = PurchaseOrderLine.objects.get(po_number="PO-1")
     assert (line.requested_date, line.promised_date) == (day(20), None)
 
@@ -95,10 +89,9 @@ def test_example_d_blank_promised_date_is_accepted(tmp_path):
     ],
     ids=["no requested date", "malformed promised date"],
 )
-def test_example_d_bad_dates_are_rejected(tmp_path, changes, field):
-    report = _import_po_lines(tmp_path, **changes)
-    assert len(report.rejected) == 1
-    assert field in report.rejected[0].reason
+def test_example_d_bad_dates_are_refused(tmp_path, changes, field):
+    problems = refusal(tmp_path, po_lines=changed("po_lines", **changes))
+    assert problems[0].startswith(f"po_lines.csv row 2: {field}: ")
 
 
 def test_coverage_api_gives_requested_date(client):

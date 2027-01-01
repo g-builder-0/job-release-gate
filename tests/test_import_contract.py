@@ -10,8 +10,8 @@ from django.conf import settings
 from django.core.management import call_command
 
 from shop import import_contract
-from shop.importers import ENTITIES, import_file
-from tests.shop_files import ROWS, load_prerequisites, write_csv
+from shop.importers import ENTITIES
+from tests.shop_files import ROWS, refusal
 
 pytestmark = pytest.mark.django_db
 
@@ -64,35 +64,67 @@ def test_example_c_components(contract):
     assert "x-rules" in components
 
 
-def _import_one(tmp_path, name, row):
-    return import_file(name, write_csv(tmp_path / f"{name}-one.csv", [row]))
+def _with(file, changes):
+    first, *rest = ROWS[file]
+    return [{**first, **changes}, *rest]
+
+
+def _problems(tmp_path, file, changes):
+    """What the import says about this file when its first row is changed."""
+    found = refusal(tmp_path, **{file: _with(file, changes)})
+    return [problem for problem in found if problem.startswith(f"{file}.csv row 2: ")]
 
 
 @pytest.mark.parametrize("name", list(ENTITIES))
 def test_required_columns_are_required(tmp_path, contract, name):
-    load_prerequisites(tmp_path, import_file, upto=name)
+    assert refusal(tmp_path) == []
     base = ROWS[name][0]
-    assert _import_one(tmp_path, name, base).rejected == []
     schema = contract["$defs"][name]
     ruled = {column for rule in schema.get("x-rules", []) for column in rule["columns"]}
     for column in schema["properties"]:
-        row = {k: v for k, v in base.items() if k != column}
-        rejected = _import_one(tmp_path, name, row).rejected
+        problems = _problems(tmp_path, name, {column: ""})
         if column in schema["required"]:
-            assert rejected and column in rejected[0].reason, (name, column)
+            assert problems and column in problems[0], (name, column)
         elif column in base and column not in ruled:
-            assert rejected == [], (name, column, rejected)
+            assert problems == [], (name, column)
 
 
 @pytest.mark.parametrize("name", list(ENTITIES))
-def test_values_outside_the_list_are_rejected(tmp_path, contract, name):
-    load_prerequisites(tmp_path, import_file, upto=name)
+def test_values_outside_the_list_are_refused(tmp_path, contract, name):
     for column, spec in contract["$defs"][name]["properties"].items():
-        if "enum" not in spec:
-            continue
-        row = {**ROWS[name][0], column: "not-a-listed-value"}
-        rejected = _import_one(tmp_path, name, row).rejected
-        assert rejected and column in rejected[0].reason, (name, column)
+        if "enum" in spec:
+            problems = _problems(tmp_path, name, {column: "not-a-listed-value"})
+            assert problems and column in problems[0], (name, column)
+
+
+def test_the_contract_states_the_number_rules(contract):
+    """Slice 24 rules 7 and 8."""
+    columns = {
+        (name, column): spec
+        for name, schema in contract["$defs"].items()
+        for column, spec in schema["properties"].items()
+    }
+    for key in [("bom_lines", "quantity_required"), ("receipts", "quantity_received"),
+                ("routing_steps", "hours")]:
+        assert columns[key]["exclusiveMinimum"] == 0, key
+    for key in [("bom_lines", "quantity_issued"), ("stock", "quantity_on_hand"),
+                ("po_lines", "quantity_open")]:
+        assert columns[key]["minimum"] == 0, key
+    for name, column in [("families", "envelope_max_voltage_v"),
+                         ("families", "envelope_max_sccr_a"),
+                         ("components", "interrupting_rating_a")]:
+        spec = columns[name, column]
+        assert spec["anyOf"] == [{"type": "integer", "minimum": 0}, {"const": "none"}]
+        assert column in contract["$defs"][name]["required"]
+
+
+def test_the_contract_states_what_refuses_a_set(contract):
+    """Slice 24 rules 1, 2, 4 and 5."""
+    assert [n for n, s in contract["$defs"].items() if s["x-needs-rows"]] == [
+        "components", "jobs", "stock",
+    ]
+    for words in ("complete set", "nothing is imported", "no longer used"):
+        assert words in contract["description"]
 
 
 def test_seed_headers_are_in_the_contract(contract):
@@ -111,13 +143,10 @@ def test_stock_file_states_what_the_erp_must_count(contract):
     assert "reserved" in keep
 
 
-def test_a_second_stock_row_for_a_part_is_rejected(tmp_path):
+def test_a_second_stock_row_for_a_part_is_refused(tmp_path):
     """D-152: one total per part, so rows are never added together."""
-    load_prerequisites(tmp_path, import_file, upto="stock")
     row = ROWS["stock"][0]
-    report = import_file("stock", write_csv(tmp_path / "stock-twice.csv", [row, row]))
-    assert [r.row for r in report.rejected] == [3]
-    assert "same as row 2" in report.rejected[0].reason
+    assert refusal(tmp_path, stock=[row, row]) == ["stock.csv row 3: part: same as row 2."]
 
 
 def test_jobs_file_states_when_the_erp_marks_a_job_released(contract):

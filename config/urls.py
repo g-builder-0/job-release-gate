@@ -14,6 +14,7 @@ from shop.api import (
     JobComplianceView,
     JobCoverageView,
     JobVerdictView,
+    LastImportView,
     RejectSubstitutionView,
     RetryDeliveryUpdateView,
     RulesView,
@@ -65,5 +66,6 @@ urlpatterns = [
         RetryDeliveryUpdateView.as_view(),
         name="retry-delivery-update",
     ),
+    path("api/last-import/", LastImportView.as_view(), name="last-import"),
     path("api/audit/", AuditView.as_view(), name="audit"),
 ]

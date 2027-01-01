@@ -6,10 +6,9 @@ from decimal import Decimal
 import pytest
 
 from shop import coverage, import_contract
-from shop.importers import import_file
 from shop.models import BomLine
 from tests.coverage_data import AS_OF, day, job, part, po_line
-from tests.shop_files import ROWS, load_prerequisites, write_csv
+from tests.shop_files import changed, import_set, refusal
 
 pytestmark = pytest.mark.django_db
 
@@ -64,27 +63,17 @@ def test_issued_to_an_open_job_changes_nothing():
     assert only_line().short_quantity == Decimal(3)
 
 
-def _import(tmp_path, **columns):
-    row = {**ROWS["bom_lines"][0], **columns}
-    return import_file("bom_lines", write_csv(tmp_path / "bom.csv", [row]))
-
-
 def test_import_stores_the_quantity_and_blank_means_zero(tmp_path):
-    load_prerequisites(tmp_path, import_file, upto="bom_lines")
-    for columns, expected in [
-        ({"quantity_issued": "0.5"}, Decimal("0.5")),
-        ({"quantity_issued": ""}, Decimal(0)),
-        ({"quantity_issued": "1"}, Decimal(1)),
-        ({}, Decimal(0)),
+    for value, expected in [
+        ("0.5", Decimal("0.5")), ("", Decimal(0)), ("1", Decimal(1)), (None, Decimal(0)),
     ]:
-        assert _import(tmp_path, **columns).rejected == []
-        assert BomLine.objects.get().quantity_issued == expected
+        import_set(tmp_path, bom_lines=changed("bom_lines", quantity_issued=value))
+        assert BomLine.objects.get(line_number=1).quantity_issued == expected
 
 
-def test_import_rejects_a_negative_quantity(tmp_path):
-    load_prerequisites(tmp_path, import_file, upto="bom_lines")
-    (rejected,) = _import(tmp_path, quantity_issued="-1").rejected
-    assert "quantity_issued" in rejected.reason
+def test_import_refuses_a_negative_quantity(tmp_path):
+    (problem,) = refusal(tmp_path, bom_lines=changed("bom_lines", quantity_issued="-1"))
+    assert "quantity_issued" in problem
 
 
 def test_contract_lists_the_column():

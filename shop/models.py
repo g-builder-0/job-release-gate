@@ -11,7 +11,35 @@ from django.db import models
 QTY = {"max_digits": 12, "decimal_places": 3}
 
 
-class AssemblyFamily(models.Model):
+class InLastImport(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(in_last_import=True)
+
+
+class KeptRecord(models.Model):
+    """An ERP record that substitutions or delivery updates can point to, so it is kept when the
+    ERP's files no longer have it (D-190, D-191). `objects`, and every list of related records,
+    leave such a record out, so no screen can use one by accident. `all_records` has them all."""
+
+    in_last_import = models.BooleanField(default=True, editable=False)
+
+    objects = InLastImport()
+    all_records = models.Manager()  # noqa: DJ012 (ruff knows only `objects` as a manager)
+
+    class Meta:
+        abstract = True
+
+
+class ErpImport(models.Model):
+    """One successful import of a complete set of ERP files (D-181)."""
+
+    imported_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Import {self.imported_at:%Y-%m-%d %H:%M}"
+
+
+class AssemblyFamily(KeptRecord):
     class Standard(models.TextChoices):
         UL_508A = "UL 508A", "UL 508A control panel"
         UL_891 = "UL 891", "UL 891 switchboard"
@@ -29,7 +57,7 @@ class AssemblyFamily(models.Model):
         return self.code
 
 
-class Component(models.Model):
+class Component(KeptRecord):
     class UlStatus(models.TextChoices):
         LISTED = "listed"
         RECOGNIZED = "recognized"
@@ -61,7 +89,7 @@ class Component(models.Model):
         return self.part_number
 
 
-class Job(models.Model):
+class Job(KeptRecord):
     class Status(models.TextChoices):
         # D-136: open jobs wait for release; released ones are on the floor and claim parts
         # first; complete and cancelled ones are left out.
@@ -100,7 +128,7 @@ class DesignRevision(models.Model):
         return f"{self.job} rev {self.revision}"
 
 
-class BomLine(models.Model):
+class BomLine(KeptRecord):
     class CircuitRole(models.TextChoices):
         POWER = "power", "Power circuit"
         CONTROL = "control", "Control circuit"
@@ -152,7 +180,7 @@ class Stock(models.Model):
         return f"{self.part} on hand"
 
 
-class PurchaseOrderLine(models.Model):
+class PurchaseOrderLine(KeptRecord):
     po_number = models.CharField(max_length=40)
     line_number = models.PositiveIntegerField()
     part = models.ForeignKey(Component, on_delete=models.PROTECT)

@@ -6,15 +6,18 @@ import json
 
 from rest_framework import serializers
 
-from shop.importers import ENTITIES
+from shop.importers import ENTITIES, AboveZeroField, NumberOrNoneField
 
 SCHEMA = "https://json-schema.org/draft/2020-12/schema"
 DESCRIPTION = (
-    "One file per entry, as CSV (header row first) or JSON (a list of objects), loaded in "
-    "x-load-order. An empty CSV cell or a JSON null counts as a missing value. Other columns are "
-    "ignored. A row whose x-key matches a stored record updates it; any other row creates one. "
-    "A row that breaks a rule is rejected with its row number and reason, and the other rows "
-    "still load. All data is synthetic."
+    "A complete set has one file per entry, as CSV (column headings first) or JSON (a list of "
+    "objects), loaded in x-load-order. If a file is missing, a CSV file lacks a required column, "
+    "or any row breaks a rule, nothing is imported and the last good data stays. Each file is the "
+    "complete list of its records: one that is not in the set is no longer used, and every record "
+    "that a row names must be in the same set. A file with no rows means there are none, except "
+    "where x-needs-rows is true: there it refuses the import. An empty CSV cell or a JSON null "
+    "counts as a missing value. Other columns are ignored. No two rows in a file may have the "
+    "same x-key. All data is synthetic."
 )
 FILE_OF = {entity.model: name for name, entity in ENTITIES.items()}
 
@@ -33,8 +36,12 @@ def _column(field):
         spec = {"type": "integer"}
         if field.min_value is not None:
             spec["minimum"] = field.min_value
+    elif isinstance(field, NumberOrNoneField):
+        spec = {"anyOf": [{"type": "integer", "minimum": 0}, {"const": "none"}]}
     elif isinstance(field, serializers.DecimalField):
         spec = {"type": "number", "x-decimal-places": field.decimal_places}
+        if isinstance(field, AboveZeroField):
+            spec["exclusiveMinimum"] = 0
         if field.min_value is not None:
             spec["minimum"] = field.min_value
     elif isinstance(field, serializers.DateField):
@@ -60,6 +67,7 @@ def _file(entity):
         "properties": {name: _column(fields[name]) for name in names},
         "required": [name for name in names if fields[name].required],
         "x-key": list(entity.key),
+        "x-needs-rows": entity.needs_rows,
     }
     if entity.rules:
         schema["x-rules"] = [{"columns": list(cols), "rule": rule} for cols, rule in entity.rules]
@@ -86,12 +94,16 @@ def _values(spec):
     if "x-refers-to" in spec:
         ref = spec["x-refers-to"]
         return f"`{ref['column']}` of a row in `{ref['file']}`"
+    if "anyOf" in spec:
+        return "whole number, 0 or more, or the word `none`"
     kind = {"integer": "whole number", "number": "decimal", "boolean": "true or false"}
     if spec.get("format") == "date":
         return "date, YYYY-MM-DD"
     text = kind.get(spec["type"], "text")
     if "minimum" in spec:
         text += f", {spec['minimum']} or more"
+    if "exclusiveMinimum" in spec:
+        text += f", more than {spec['exclusiveMinimum']}"
     if "x-decimal-places" in spec:
         text += f", up to {spec['x-decimal-places']} places"
     if "maxLength" in spec:
@@ -109,7 +121,8 @@ def as_markdown(contract):
         "",
         contract["description"]
         .replace("loaded in x-load-order", "loaded in the order below")
-        .replace("whose x-key matches", "whose identifying columns match"),
+        .replace("where x-needs-rows is true: there it", "where the file's section says it")
+        .replace("the same x-key", "the same identifying columns"),
         "",
         "Load order: " + ", ".join(f"`{name}`" for name in contract["x-load-order"]) + ".",
     ]
@@ -117,7 +130,8 @@ def as_markdown(contract):
         schema = contract["$defs"][name]
         out += [
             "", f"## {name}", "",
-            "Identified by " + " and ".join(f"`{k}`" for k in schema["x-key"]) + ".", "",
+            "Identified by " + " and ".join(f"`{k}`" for k in schema["x-key"]) + "."
+            + (" A file with no rows refuses the import." if schema["x-needs-rows"] else ""), "",
             "| Column | Required | Values | Notes |",
             "|--------|----------|--------|-------|",
         ]

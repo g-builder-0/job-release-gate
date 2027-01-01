@@ -6,9 +6,8 @@ import datetime
 import pytest
 
 from shop import import_contract
-from shop.importers import import_file
 from tests.coverage_data import job, part
-from tests.shop_files import ROWS, load_prerequisites, write_csv
+from tests.shop_files import ROWS, refusal
 
 pytestmark = pytest.mark.django_db
 
@@ -16,11 +15,12 @@ RENAMED = [("bom_lines", "quantity_required"), ("receipts", "quantity_received")
 
 
 @pytest.mark.parametrize(("name", "column"), RENAMED)
-def test_the_old_name_is_rejected_and_the_new_one_named(tmp_path, name, column):
-    load_prerequisites(tmp_path, import_file, upto=name)
-    row = {("quantity" if key == column else key): value for key, value in ROWS[name][0].items()}
-    (rejected,) = import_file(name, write_csv(tmp_path / "old.csv", [row])).rejected
-    assert column in rejected.reason
+def test_the_old_name_is_refused_and_the_new_one_named(tmp_path, name, column):
+    rows = [
+        {("quantity" if key == column else key): value for key, value in row.items()}
+        for row in ROWS[name]
+    ]
+    assert refusal(tmp_path, **{name: rows}) == [f"{name}.csv: add the column {column}."]
 
 
 @pytest.mark.parametrize(("name", "column"), RENAMED)

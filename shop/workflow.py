@@ -102,12 +102,26 @@ def request_substitution(user, job_number, line_number, substitute, reason):
     return request
 
 
-def get_request(request_id):
-    request = SubstitutionRequest.objects.select_related(
+def _requests():
+    return SubstitutionRequest.objects.select_related(
         "bom_line__job", "bom_line__part", "substitute", "requested_by", "decided_by"
-    ).filter(pk=request_id).first()
+    )
+
+
+def requests():
+    """Every request on a line that is still in the ERP's files (D-193)."""
+    return _requests().filter(bom_line__in_last_import=True).order_by("pk")
+
+
+def get_request(request_id):
+    request = _requests().filter(pk=request_id).first()
     if request is None:
         raise Missing(f"No substitution request {request_id}.")
+    if not request.bom_line.in_last_import:
+        raise Missing(
+            f"Substitution request {request_id} is for {request.bom_line.job.job_number} line "
+            f"{request.bom_line.line_number}, which is no longer in the ERP's files."
+        )
     return request
 
 

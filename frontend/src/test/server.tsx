@@ -18,6 +18,7 @@ export function serve(routes: Record<string, Handler>, roles: Role[] = []) {
   const calls: string[] = [];
   const all: Record<string, Handler> = {
     "GET /api/session/": () => json({ user: { username: "tester", roles } }),
+    "GET /api/last-import/": () => json({ imported_at: "2027-01-04T12:00:00Z" }),
     ...routes,
   };
   vi.stubGlobal("fetch", async (request: Request) => {

@@ -1,3 +1,4 @@
+import pytest
 from django.conf import settings
 from django.core.management import call_command
 
@@ -14,6 +15,7 @@ def test_committed_schema_is_up_to_date(tmp_path):
     )
 
 
+@pytest.mark.django_db  # every read runs in a transaction (Slice 24)
 def test_schema_is_served(client):
     response = client.get("/api/schema/")
 

@@ -363,7 +363,8 @@ def shortages(as_of):
             if quantity > 0:
                 by_part[part].append((job, quantity))
     lead_times = dict(
-        Component.objects.filter(part_number__in=by_part).values_list(
+        # A substitute can be short after the ERP drops it from its files (D-191).
+        Component.all_records.filter(part_number__in=by_part).values_list(
             "part_number", "lead_time_days"
         )
     )

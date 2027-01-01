@@ -1,9 +1,11 @@
 """Import adapter: the only way ERP-shaped records get into the database.
 
-Each file holds one entity, as CSV (header row first) or JSON (a list of objects). Rows are
-upserted on the entity's natural key, so importing the same file twice changes nothing. A row
-that fails validation is rejected with its row number and reason; the other rows still load.
-Row numbers match what a spreadsheet shows: in a CSV file the header is row 1, and in a JSON
+The ERP sends a complete set: a folder with one file for each entity, as CSV (headings first) or
+JSON (a list of objects). Either the whole set is imported, in one transaction, or nothing is
+(D-181). Each file is the complete list of its records, so a record that is no longer in the files
+is no longer used (D-175, D-190). Importing the same set twice changes nothing.
+
+Row numbers match what a spreadsheet shows: in a CSV file the headings are row 1, and in a JSON
 file the first object is row 1.
 """
 
@@ -17,15 +19,19 @@ from rest_framework import serializers
 
 from shop import models as m
 
-
-class ImportFileError(Exception):
-    """The file as a whole cannot be imported. The message says what to change."""
+MAX_WHOLE_NUMBER = 2**63 - 1  # the largest the database column holds
 
 
-@dataclass
-class Rejection:
-    row: int
-    reason: str
+class ImportRefused(Exception):
+    """Nothing was imported. `problems` says everything that has to change."""
+
+    def __init__(self, problems):
+        super().__init__("\n".join(problems))
+        self.problems = problems
+
+
+class _BadFile(Exception):
+    """One file cannot be read. The message says what to change."""
 
 
 @dataclass
@@ -34,13 +40,47 @@ class ImportReport:
     created: int = 0
     updated: int = 0
     unchanged: int = 0
-    rejected: list[Rejection] = field(default_factory=list)
+    gone: list[str] = field(default_factory=list)  # no longer in the files
+    stored: set[int] = field(default_factory=set)  # the ids of the records in this file
 
     def summary(self):
-        return (
-            f"{self.created} created, {self.updated} updated, {self.unchanged} unchanged, "
-            f"{len(self.rejected)} rejected"
-        )
+        counts = f"{self.created} new, {self.updated} changed, {self.unchanged} unchanged"
+        if self.gone:
+            names = ", ".join(self.gone)
+            counts += f", {len(self.gone)} no longer in the files: {names}"
+        return counts
+
+
+class AboveZeroField(serializers.DecimalField):
+    """A decimal that must be more than 0 (D-176, D-178)."""
+
+    default_error_messages = {"not_above_zero": "Give a number more than 0."}
+
+    def validate_precision(self, value):
+        value = super().validate_precision(value)
+        if value <= 0:
+            self.fail("not_above_zero")
+        return value
+
+
+class NumberOrNoneField(serializers.Field):
+    """A whole number, or the word `none` where there is no such limit or rating. A blank could
+    mean either "none" or "forgotten", so it is refused (D-179, D-186)."""
+
+    WANTED = "Give a whole number, 0 or more, or the word none."
+    default_error_messages = {"required": WANTED, "null": WANTED, "invalid": WANTED}
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.number = serializers.IntegerField(min_value=0, max_value=MAX_WHOLE_NUMBER)
+
+    def to_internal_value(self, data):
+        if data == "none":
+            return None
+        try:
+            return self.number.run_validation(data)
+        except serializers.ValidationError:
+            self.fail("invalid")
 
 
 def _ref(model, slug_field):
@@ -99,6 +139,16 @@ class Entity:
     key: tuple[str, ...]
     # Checks beyond each column's own: (columns, plain rule), for the contract (D-144).
     rules: tuple[tuple[tuple[str, ...], str], ...] = ()
+    # No rows at all almost certainly means the export failed (D-183).
+    needs_rows: bool = False
+    # Entities its rows name through more than one column, which no single column shows.
+    also_names: tuple[str, ...] = ()
+
+    def names(self):
+        """The models that this entity's rows refer to."""
+        fields = self.serializer().fields.values()
+        found = {f.queryset.model for f in fields if hasattr(f, "queryset")}
+        return found | {ENTITIES[name].model for name in self.also_names}
 
 
 _JOB = {"job": (m.Job, "job_number")}
@@ -112,6 +162,10 @@ ENTITIES = {
             m.AssemblyFamily,
             ["code", "name", "standard", "envelope_max_current_a", "envelope_max_voltage_v",
              "envelope_max_sccr_a"],
+            extra={
+                "envelope_max_voltage_v": NumberOrNoneField(),
+                "envelope_max_sccr_a": NumberOrNoneField(),
+            },
         ),
         ("code",),
     ),
@@ -123,12 +177,16 @@ ENTITIES = {
              "voltage_rating_v", "current_rating_a", "sccr_a", "sccr_basis",
              "interrupting_rating_a", "combination_rated", "lead_time_days"],
             # Optional column: absent or empty means not combination rated (D-047).
-            extra={"combination_rated": serializers.BooleanField(default=False)},
+            extra={
+                "combination_rated": serializers.BooleanField(default=False),
+                "interrupting_rating_a": NumberOrNoneField(),
+            },
             validate=_validate_component,
         ),
         ("part_number",),
         ((("sccr_a", "sccr_basis"),
           "sccr_a is empty when sccr_basis is unknown, and given otherwise."),),
+        needs_rows=True,
     ),
     "jobs": Entity(
         m.Job,
@@ -147,6 +205,7 @@ ENTITIES = {
             )},
         ),
         ("job_number",),
+        needs_rows=True,
     ),
     "revisions": Entity(
         m.DesignRevision,
@@ -161,7 +220,7 @@ ENTITIES = {
              "quantity_issued", "circuit_role"],
             refs={**_JOB, **_PART},
             extra={
-                "quantity_required": serializers.DecimalField(
+                "quantity_required": AboveZeroField(
                     **m.QTY,
                     help_text="How many of the part the whole job calls for. It does not go down "
                     "as parts are issued.",
@@ -180,7 +239,8 @@ ENTITIES = {
     "routing_steps": Entity(
         m.RoutingStep,
         _serializer(
-            m.RoutingStep, ["job", "revision", "sequence", "work_center", "hours"], refs=_JOB
+            m.RoutingStep, ["job", "revision", "sequence", "work_center", "hours"], refs=_JOB,
+            extra={"hours": AboveZeroField(max_digits=8, decimal_places=2)},
         ),
         ("job", "revision", "sequence"),
     ),
@@ -192,7 +252,7 @@ ENTITIES = {
             refs=_PART,
             # The tool trusts this total and cannot check it, so the contract says it (D-152).
             extra={"quantity_on_hand": serializers.DecimalField(
-                **m.QTY,
+                **m.QTY, min_value=0,
                 help_text="One total per part, counting only parts a job could use right now. "
                 "Leave out parts that are rejected, quarantined, scrapped, already issued to a "
                 "job, or received but not yet verified. Keep parts reserved for a job in the "
@@ -200,6 +260,7 @@ ENTITIES = {
             )},
         ),
         ("part",),
+        needs_rows=True,
     ),
     "po_lines": Entity(
         m.PurchaseOrderLine,
@@ -208,6 +269,11 @@ ENTITIES = {
             ["po_number", "line_number", "part", "quantity_open", "requested_date",
              "promised_date"],
             refs=_PART,
+            extra={"quantity_open": serializers.DecimalField(
+                **m.QTY, min_value=0,
+                help_text="Still to be delivered. A line left out of the file is closed. Keep a "
+                "fully delivered line, at 0, for as long as receipts names it.",
+            )},
         ),
         ("po_number", "line_number"),
     ),
@@ -220,7 +286,7 @@ ENTITIES = {
             extra={
                 "po_number": serializers.CharField(),
                 "po_line_number": serializers.IntegerField(min_value=1),
-                "quantity_received": serializers.DecimalField(
+                "quantity_received": AboveZeroField(
                     **m.QTY, help_text="How many arrived on this receipt."
                 ),
             },
@@ -228,7 +294,8 @@ ENTITIES = {
         ),
         ("receipt_number",),
         ((("po_number", "po_line_number"),
-          "po_number and po_line_number name a row already in po_lines."),),
+          "po_number and po_line_number name a row in po_lines."),),
+        also_names=("po_lines",),
     ),
     "alternates": Entity(
         m.ApprovedAlternate,
@@ -246,26 +313,65 @@ ENTITIES = {
 }
 
 
-def _read_rows(path):
-    """Yield (row number, row). Empty strings and nulls count as missing values."""
-    path = Path(path)
-    if path.suffix.lower() not in (".csv", ".json"):
-        raise ImportFileError(f"{path.name}: use a .csv or .json file.")
-    if not path.is_file():
-        raise ImportFileError(f"No file at {path}.")
-    if path.suffix.lower() == ".csv":
-        with open(path, newline="", encoding="utf-8-sig") as f:
-            for number, row in enumerate(csv.DictReader(f), start=2):
-                yield number, _drop_empty(row)
-        return
+def _find_files(folder):
+    """{entity: its file}. Every entity must have exactly one."""
+    if not folder.is_dir():
+        raise ImportRefused([f"No folder at {folder}. Give the folder that holds the files."])
+    files, problems = {}, []
+    for name in ENTITIES:
+        found = [path for path in (folder / f"{name}.csv", folder / f"{name}.json")
+                 if path.is_file()]
+        if len(found) == 1:
+            files[name] = found[0]
+        elif found:
+            problems.append(f"{name}: both {name}.csv and {name}.json are there. Keep one.")
+        else:
+            problems.append(f"{name}: the file is missing. Add {name}.csv or {name}.json.")
+    if problems:
+        raise ImportRefused(problems)
+    return files
+
+
+def _read(entity, path):
+    """[(row number, row)]. Empty strings and nulls count as missing values."""
+    try:
+        rows = _read_csv(entity, path) if path.suffix == ".csv" else _read_json(path)
+    except UnicodeDecodeError:
+        raise _BadFile("save the file as UTF-8 text.") from None
+    except csv.Error as exc:
+        raise _BadFile(f"the file cannot be read as CSV: {exc}.") from None
+    if entity.needs_rows and not rows:
+        raise _BadFile(
+            "the file has no rows. The ERP's export has probably failed; export it again."
+        )
+    return rows
+
+
+def _read_csv(entity, path):
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        headings = reader.fieldnames
+        if not headings:
+            raise _BadFile("the file has no column headings. Export it again.")
+        required = [name for name, column in entity.serializer().fields.items() if column.required]
+        absent = [name for name in required if name not in headings]
+        if absent:
+            columns = "column" if len(absent) == 1 else "columns"
+            raise _BadFile(f"add the {columns} {', '.join(absent)}.")
+        return [(number, _drop_empty(row)) for number, row in enumerate(reader, start=2)]
+
+
+def _read_json(path):
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as exc:
-        raise ImportFileError(f"{path.name} is not valid JSON: {exc}.") from exc
+        raise _BadFile(f"the file is not valid JSON: {exc}.") from None
     if not isinstance(data, list):
-        raise ImportFileError(f"{path.name}: the file must be a list of objects, one per row.")
-    for number, row in enumerate(data, start=1):
-        yield number, _drop_empty(row) if isinstance(row, dict) else row
+        raise _BadFile("the file must be a list of objects, one for each row.")
+    return [
+        (number, _drop_empty(row) if isinstance(row, dict) else row)
+        for number, row in enumerate(data, start=1)
+    ]
 
 
 def _drop_empty(row):
@@ -286,52 +392,104 @@ def _key_value(value):
     return value.pk if hasattr(value, "pk") else value
 
 
-def import_file(entity_name, path):
-    """Import one file of one entity and return the report."""
-    entity = ENTITIES.get(entity_name)
-    if entity is None:
-        raise ImportFileError(
-            f"Unknown entity '{entity_name}'. Use one of: {', '.join(ENTITIES)}."
-        )
-    report = ImportReport(entity_name)
-    seen = {}
+def import_folder(folder):
+    """Import a complete set of ERP files and return one report for each. If anything is wrong,
+    raise ImportRefused with every problem and leave the stored data as it was."""
+    files = _find_files(Path(folder))
+    rows, problems = {}, []
+    for name, path in files.items():
+        try:
+            rows[name] = _read(ENTITIES[name], path)
+        except _BadFile as exc:
+            problems.append(f"{path.name}: {exc}")
+    if problems:
+        raise ImportRefused(problems)
+
     with transaction.atomic():
-        for number, row in _read_rows(path):
-            if not isinstance(row, dict):
-                report.rejected.append(Rejection(number, "Each row must be an object."))
-                continue
-            checker = entity.serializer(data=row)
-            if not checker.is_valid():
-                report.rejected.append(Rejection(number, _reason(checker.errors)))
-                continue
-            values = dict(checker.validated_data)
-            key = {name: values.pop(name) for name in entity.key}
-            key_tuple = tuple(_key_value(v) for v in key.values())
-            if key_tuple in seen:
-                report.rejected.append(
-                    Rejection(number, f"{', '.join(entity.key)}: same as row {seen[key_tuple]}.")
+        # Writing first takes the database's one write lock before anything is read.
+        m.ErpImport.objects.create()
+        kept = [e.model for e in ENTITIES.values() if issubclass(e.model, m.KeptRecord)]
+        in_use = {model: set(model.objects.values_list("pk", flat=True)) for model in kept}
+        for model in kept:  # so a row can only name a record that is in this set
+            model.objects.update(in_last_import=False)
+        reports, wrong = [], {}
+        for name, entity in ENTITIES.items():
+            causes = set().union(*(wrong.get(model, set()) for model in entity.names()))
+            if causes:
+                wrong[entity.model] = causes  # so files that depend on this one are skipped too
+                problems.append(
+                    f"{files[name].name}: not checked, because {' and '.join(sorted(causes))} "
+                    f"{'has' if len(causes) == 1 else 'have'} wrong rows."
                 )
                 continue
-            seen[key_tuple] = number
-            _upsert(entity, key, values, report)
-    return report
+            report, found = _import_rows(name, rows[name], in_use.get(entity.model))
+            problems += [f"{files[name].name} row {number}: {reason}" for number, reason in found]
+            if found:
+                wrong[entity.model] = {files[name].name}
+            reports.append(report)
+        if problems:
+            raise ImportRefused(problems)  # and undo everything above
+        for report in reports:
+            _drop_the_rest(report, in_use)
+    return reports
 
 
-def _upsert(entity, key, values, report):
+def _import_rows(entity_name, rows, in_use):
+    """Store one file's rows. Returns the report and the wrong rows, as (number, reason)."""
+    entity = ENTITIES[entity_name]
+    report, problems, seen = ImportReport(entity_name), [], {}
+    for number, row in rows:
+        if not isinstance(row, dict):
+            problems.append((number, "each row must be an object."))
+            continue
+        checker = entity.serializer(data=row)
+        if not checker.is_valid():
+            problems.append((number, _reason(checker.errors)))
+            continue
+        values = dict(checker.validated_data)
+        key = {name: values.pop(name) for name in entity.key}
+        key_tuple = tuple(_key_value(v) for v in key.values())
+        if key_tuple in seen:
+            problems.append((number, f"{', '.join(entity.key)}: same as row {seen[key_tuple][0]}."))
+            continue
+        seen[key_tuple] = number, _upsert(entity, key, values, report, in_use)
+    report.stored = {pk for _, pk in seen.values()}
+    if in_use is not None:
+        entity.model.all_records.filter(pk__in=report.stored).update(in_last_import=True)
+    return report, problems
+
+
+def _drop_the_rest(report, in_use):
+    """Name the records that are no longer in the files, and delete those nothing points to."""
+    model = ENTITIES[report.entity].model
+    if model in in_use:
+        gone = model.all_records.filter(pk__in=in_use[model] - report.stored)
+    else:
+        gone = model.objects.exclude(pk__in=report.stored)
+    report.gone = [str(record) for record in gone.select_related().order_by("pk")]
+    if model not in in_use:
+        gone.delete()
+
+
+def _upsert(entity, key, values, report, in_use):
+    """Store one row and return its record's id. A record that comes back counts as new."""
     fields = [name for name in entity.serializer.Meta.fields if name not in entity.key]
     if entity.model is m.Receipt:
         fields = [f for f in fields if f not in ("po_number", "po_line_number")] + ["po_line"]
     values = {name: values.get(name) for name in fields}
-    obj = entity.model.objects.filter(**key).first()
+    obj = entity.model._base_manager.filter(**key).first()
     if obj is None:
-        entity.model.objects.create(**key, **values)
         report.created += 1
-        return
+        return entity.model.objects.create(**key, **values).pk
     changed = {name: v for name, v in values.items() if getattr(obj, name) != v}
-    if not changed:
+    if in_use is not None and obj.pk not in in_use:
+        report.created += 1
+    elif changed:
+        report.updated += 1
+    else:
         report.unchanged += 1
-        return
     for name, v in changed.items():
         setattr(obj, name, v)
-    obj.save(update_fields=list(changed))
-    report.updated += 1
+    if changed:
+        obj.save(update_fields=list(changed))
+    return obj.pk

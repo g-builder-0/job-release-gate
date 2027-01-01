@@ -278,6 +278,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/JobVerdictResponse'
           description: ''
+  /api/last-import/:
+    get:
+      operationId: last_import_retrieve
+      description: When the last successful import of the ERP's files was (Slice 24).
+      tags:
+      - last-import
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LastImportResponse'
+          description: ''
   /api/rules/:
     get:
       operationId: rules_retrieve
@@ -1187,6 +1203,16 @@ components:
       required:
       - as_of
       - job
+    LastImportResponse:
+      type: object
+      properties:
+        imported_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null if nothing has been imported.
+      required:
+      - imported_at
     Line:
       type: object
       properties:
