@@ -222,6 +222,24 @@ The tool trusts the ERP's status as the true state of the shop floor and cannot 
 
 Every customer, part and job is invented. The values taken from standards were supplied by Graham: the family envelopes (UL 508A 1.1; UL 891 1.1.1 and 1.1.4) and two default ratings (UL 508A Table SB4.1). The other part ratings reuse the Slice 3 worked example's values.
 
+## Simulated ERP
+
+`simulated_erp/` is a small program that stands in for the shop's ERP. It runs the fictional shop one working day at a time: deliveries arrive and are verified, jobs are released and issued their parts, work is done, and jobs are completed. Each day it writes a new set of ERP files, this tool imports them, and the simulated ERP acts on the verdicts. It uses none of this tool's code. The tests use it to compare what the tool forecasts with what then happens ([Slice 26](docs/slices/slice-26_spec.md)). All of it is synthetic.
+
+To run the first five working days of January 2027 into a new folder:
+
+```powershell
+.venv\Scripts\python.exe manage.py simulate_erp ..\simulation --start-from seed_data\synthetic_shop --first-day 2027-01-04 --days 5
+```
+
+To continue for another day:
+
+```powershell
+.venv\Scripts\python.exe manage.py simulate_erp ..\simulation
+```
+
+Each day's files are imported into this tool's database in place of the ERP records there. To go back to the seed data, load it again with `seed_shop`. To see the simulated shop on screen, set the "As of" date to the last day that was run.
+
 ## Test and lint
 
 ```powershell

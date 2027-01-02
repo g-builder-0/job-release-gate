@@ -60,6 +60,7 @@ class Erp:
         self.jobs = {row["job_number"]: row for row in self.rows("jobs")}
         self.stock = {row["part"]: row for row in self.rows("stock")}
         self._worked_today = defaultdict(lambda: ZERO)  # work center: hours
+        self._check_problems()
 
     @classmethod
     def read(cls, folder, last_day=None, problems=None):
@@ -74,6 +75,18 @@ class Erp:
         if last_day is None:
             last_day = _date((folder / LAST_DAY).read_text(encoding="utf-8").strip())
         return cls(files, last_day, problems)
+
+    def _check_problems(self):
+        """A problem named for something that does not exist would silently never happen."""
+        lines = {(row["po_number"], int(row["line_number"])) for row in self.rows("po_lines")}
+        for number, line in {*self.problems.deliveries, *self.problems.verified_same_day} - lines:
+            raise Impossible(f"There is no purchase-order line {number} line {line}.")
+        for job_number in self.problems.released_by_mistake:
+            if job_number not in self.jobs:
+                raise Impossible(f"There is no job {job_number}.")
+        for job_number, sequence in self.problems.extra_hours:
+            if job_number not in self.jobs or sequence not in self._sequences(job_number):
+                raise Impossible(f"There is no step {sequence} on job {job_number}.")
 
     def write(self, folder):
         """Export a complete set of files."""
@@ -116,6 +129,14 @@ class Erp:
     def steps(self, job_number):
         found = self._of_job("routing_steps", job_number)
         return sorted(found, key=lambda step: int(step["sequence"]))
+
+    def _sequences(self, job_number):
+        return [int(step["sequence"]) for step in self.steps(job_number)]
+
+    def reached(self, job_number, sequence):
+        """Whether every step ahead of this one is finished."""
+        steps = self._sequences(job_number)
+        return all(self.finished(job_number, s) for s in steps[:steps.index(sequence)])
 
     def _hours_rows(self, job_number, sequence):
         return [
@@ -163,18 +184,30 @@ class Erp:
         if day <= self.last_day:
             raise Impossible(f"{day} is over. The last day was {self.last_day}.")
         self._worked_today.clear()
+        for line, quantity, due in self._due(self.last_day + DAY, day - DAY):
+            self.receive(line, quantity, due)  # on a day when the work centers were closed
         for receipt in self.rows("receipts"):
-            # A receipt already waiting when the simulation starts waits one day too.
             if receipt["verification"] == "pending" and _date(receipt["received_date"]) < day:
                 self.verify(receipt)
-        self._receive_due(day, same_day=True)
+        for line, quantity, _ in self._due(day, day):
+            if self._key(line) in self.problems.verified_same_day:
+                self.verify(self.receive(line, quantity, day))
         for job_number in self._released():
             self.issue(job_number)
 
     def end_day(self, day):
         """After work: take in the day's other deliveries, to be verified the next working day."""
-        self._receive_due(day, same_day=False)
+        for line, quantity, _ in self._due(day, day):
+            if self._key(line) not in self.problems.verified_same_day:
+                self.receive(line, quantity, day)
         self.last_day = day
+
+    def mistakes_due(self, day):
+        """Jobs that someone releases by mistake today (D-216), or since the last open day."""
+        return [
+            job_number for job_number, due in self.problems.released_by_mistake.items()
+            if self.last_day < due <= day
+        ]
 
     def _released(self):
         """Released jobs, most urgent first."""
@@ -182,21 +215,23 @@ class Erp:
         released.sort(key=lambda r: (int(r["priority"]), r["promised_ship_date"], r["job_number"]))
         return [row["job_number"] for row in released]
 
-    def _receive_due(self, day, same_day):
+    @staticmethod
+    def _key(line):
+        return line["po_number"], int(line["line_number"])
+
+    def _due(self, first, last):
+        """The deliveries that come from first to last: (purchase-order line, quantity, day)."""
+        found = []
         for line in self.rows("po_lines"):
-            key = line["po_number"], int(line["line_number"])
-            if (key in self.problems.verified_same_day) != same_day:
-                continue
             promised = _date(line["promised_date"])
-            planned = self.problems.deliveries.get(key)
+            planned = self.problems.deliveries.get(self._key(line))
             if planned is None:
-                planned = [(promised, Decimal(line["quantity_open"]))] if promised else []
-            for due, quantity in planned:
-                # Nothing is delivered on a closed day, so it comes on the next open one.
-                if self.last_day < due <= day and quantity > 0:
-                    receipt = self.receive(line, Decimal(quantity), day)
-                    if same_day:
-                        self.verify(receipt)
+                planned = [(promised, line["quantity_open"])] if promised else []
+            found += [
+                (line, Decimal(quantity), due) for due, quantity in planned
+                if first <= due <= last and Decimal(quantity) > 0
+            ]
+        return found
 
     def receive(self, line, quantity, day):
         """A delivery arrives: the supplier owes less, and a receipt waits for verification."""
@@ -260,9 +295,7 @@ class Erp:
         name = f"{job_number} step {sequence}"
         if self.status(job_number) != "released":
             raise Impossible(f"{name}: the job is {self.status(job_number)}.")
-        before = [int(s["sequence"]) for s in self.steps(job_number)]
-        before = before[:before.index(sequence)]
-        if not all(self.finished(job_number, earlier) for earlier in before):
+        if not self.reached(job_number, sequence):
             raise Impossible(f"{name}: an earlier step is not finished.")
         done = self.hours_worked(job_number, sequence)
         if not done and self.still_to_issue(job_number):
@@ -282,5 +315,5 @@ class Erp:
             "work_date": day.isoformat(), "hours_worked": _text(hours),
             "step_finished": "yes" if finished else "no",
         })
-        if finished and sequence == int(self.steps(job_number)[-1]["sequence"]):
+        if finished and sequence == self._sequences(job_number)[-1]:
             self.jobs[job_number]["status"] = "complete"
