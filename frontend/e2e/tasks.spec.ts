@@ -58,6 +58,8 @@ test("B-1 to B-3: buyer", async ({ page }) => {
   await expect(step).toContainText("OL-5 is rated too low. Propose a part rated at least 10,000 A.");
   await expect(row(page, "Rating too low: 5,000 A, needs 10,000 A")).toContainText("OL-5");
   await expectAccessible(page);
+  // Slice 28: the job has no place in the forecast until R-03 is fixed.
+  await expect(page.getByRole("table", { name: /no work-center time is set aside for the job/ })).toBeVisible();
   await clicks.click(step.getByRole("button", { name: "Propose a substitute for OL-5" }));
   await page.getByLabel("Substitute part number").fill("OL-10");
   await page.getByLabel("Reason").fill("OL-5 is rated below the job's requirement.");

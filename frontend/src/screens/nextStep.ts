@@ -144,3 +144,11 @@ export function nextStep({ verdict, compliance, coverage, requests, asOf, user }
   }
   return null;
 }
+
+/** What the dates in a job's Production table mean. A blocked job, or one that needs review, has
+ * dates only when a compliance problem is all that stops it (Slice 28, D-225). */
+export function productionCaption(verdict: JobVerdict["verdict"]): string {
+  return verdict === "blocked" || verdict === "needs_review"
+    ? "When each step would be done if this job's problem were fixed today. Until it is fixed, no work-center time is set aside for the job."
+    : "When each step is done, allowing for more urgent jobs. Estimates, not instructions to the floor.";
+}
