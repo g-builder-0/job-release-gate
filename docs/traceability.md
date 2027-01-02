@@ -39,6 +39,7 @@ Graham supplied these from the standards' own text (D-080). They are in `seed_da
 | Parts go to jobs by priority, then promised date, then job number | D-025 (Graham) | `test_coverage.py::test_example_c_higher_priority_claims_first`, `test_coverage.py::test_example_d_equal_priority_earlier_ship_date_first` |
 | Dates count working days, at each work center's own hours | D-026, D-161, D-171 (Graham) | `test_coverage.py::test_example_g_weekend_coverage_starts_monday`, `test_schedule.py::test_example_4_a_closed_day_and_a_working_saturday` |
 | An unverified receipt is not usable stock | D-028 (Graham) | `test_coverage.py::test_example_e_pending_failed_and_short` |
+| A delivery's parts can be used from the next working day | D-221 (Graham) | `test_verification_day.py::test_example_1_parts_can_be_used_the_next_working_day`, `test_verification_day.py::test_example_3_a_delivery_verified_the_day_it_arrives_starts_work_that_day` |
 | An overdue purchase order needs review | D-032 (default) | `test_coverage.py::test_example_f_overdue_purchase_order_needs_review` |
 | A rule that is not reviewed can never pass a job | D-037 (Graham) | `test_compliance.py::test_example_j_unreviewed_rules_never_pass`, `test_compliance.py::test_unreviewed_rule_still_fails` |
 | Changing a rule's wording voids its in-app approval | D-052 (default) | `test_rule_approval.py::test_changed_statement_voids_the_approval` |

@@ -131,7 +131,7 @@ export function nextStep({ verdict, compliance, coverage, requests, asOf, user }
     if (!last?.covered_date || last.covered_date <= asOf)
       return { text: `Every part is covered now. ${places.length ? waits : "The ship date is set by the production time."}` };
     return {
-      text: `${last.part} arrives last, on ${last.covered_date}. An earlier delivery or a substitute could bring the ship date forward.${places.length ? ` ${waits}` : ""}`,
+      text: `${last.part} is the last part the job can use, from ${last.covered_date}. An earlier delivery or a substitute could bring the ship date forward.${places.length ? ` ${waits}` : ""}`,
       ...(canPropose && !replaced.has(last.line_number) ? { propose: last } : {}),
     };
   }

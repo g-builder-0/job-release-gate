@@ -70,7 +70,11 @@ class LineSerializer(serializers.Serializer):
             coverage.LineStatus.SHORT,
         ]
     )
-    covered_date = serializers.DateField(allow_null=True)
+    covered_date = serializers.DateField(
+        allow_null=True,
+        help_text="The first day the job can use all of this part. A delivery counts from the "
+        "working day after it arrives, which allows for verifying it (D-221).",
+    )
     short_quantity = serializers.DecimalField(max_digits=12, decimal_places=3)
     sources = SourceSerializer(many=True)
     reasons = serializers.ListField(child=serializers.CharField())
@@ -100,7 +104,8 @@ class JobCoverageSerializer(serializers.Serializer):
         ]
     )
     parts_date = serializers.DateField(
-        allow_null=True, help_text="The day every part is here, or null if that is not known."
+        allow_null=True,
+        help_text="The first day every part can be used, or null if that is not known.",
     )
     start_date = serializers.DateField(allow_null=True, help_text="The first day of work.")
     production_days = serializers.IntegerField(

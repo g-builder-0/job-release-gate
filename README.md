@@ -108,7 +108,7 @@ Each user lands on the screen for their role and can open every screen. With sev
 
 ## Supply coverage
 
-For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promised date, then lines with no date confirmed by the supplier, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt, an overdue purchase order or one with no confirmed date, or has no bill of materials, routing or work-center capacity), or `short`. A job's ship date allows for waiting its turn at each work center, as described below. The rules for parts are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
+For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promised date, then lines with no date confirmed by the supplier, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt, an overdue purchase order or one with no confirmed date, or has no bill of materials, routing or work-center capacity), or `short`. Parts from a delivery count from the working day after it arrives, which leaves time to verify it ([Slice 27](docs/slices/slice-27_spec.md)). A job's ship date allows for waiting its turn at each work center, as described below. The rules for parts are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
 
 - `GET /api/coverage/?as_of=...`: every job, in allocation order, line by line with the source of each part.
 - `GET /api/jobs/<job_number>/coverage/?as_of=...`: one job.
@@ -127,9 +127,9 @@ A released job's work left is its routing hours less the hours the ERP reports a
 
 ## Late deliveries
 
-The delivery timeline says how late each delivery can be, in sentences such as "If PO-303 line 1 is 7 or more days late, J-218 will miss its promised date." Choosing a sentence shows that delay on a calendar, with each affected job before and after. Nothing is saved: purchase orders belong to the ERP. The rules and worked examples are in [the Slice 10 spec](docs/slices/slice-10_spec.md).
+The delivery timeline says how late each delivery can be, in sentences such as "If PO-303 line 1 is 6 or more days late, J-218 will miss its promised date." Choosing a sentence shows that delay on a calendar, with each affected job before and after. Nothing is saved: purchase orders belong to the ERP. The rules and worked examples are in [the Slice 10 spec](docs/slices/slice-10_spec.md).
 
-![The delivery timeline: sentences on the left say how late each delivery can be; the calendar on the right shows PO-303 line 1 arriving 14 days late and two jobs shipping late](docs/screenshots/delivery-timeline-late-1366.png)
+![The delivery timeline: sentences on the left say how late each delivery can be; the calendar on the right shows PO-303 line 1 arriving 13 days late and two jobs shipping late](docs/screenshots/delivery-timeline-late-1366.png)
 
 - `GET /api/delivery-risks/?as_of=...`: for each delivery and job, the first arrival date that makes the job late.
 - `POST /api/what-if/?as_of=...`: which jobs change if one or more deliveries arrive on other dates.

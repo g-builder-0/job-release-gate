@@ -56,7 +56,7 @@ def test_example_b_a_delivery_update_confirms_the_line(seeded, updates_accepted)
     assert response.status_code in (200, 201, 202), response.content
     found = coverage.job_coverage("J-121", AS_OF)
     assert found.status == coverage.Status.ON_TIME
-    assert (found.start_date, found.ship_date) == (day(20), day(25))
+    assert (found.start_date, found.ship_date) == (day(21), day(26))
     assert verdict.job_verdict("J-121", AS_OF).verdict == "ready"
 
 
@@ -68,7 +68,7 @@ def test_example_c_confirmed_supply_is_claimed_first():
     job("J-2", 2, day(29), [(widget, 1)])
     first, second = coverage.evaluate(AS_OF)
     assert [s.reference for s in first.lines[0].sources] == ["PO-A line 1"]
-    assert first.lines[0].covered_date == day(12)
+    assert first.lines[0].covered_date == day(13)
     assert [s.reference for s in second.lines[0].sources] == ["PO-B line 1"]
     assert second.status == coverage.Status.NEEDS_REVIEW
 

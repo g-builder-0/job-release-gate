@@ -1,5 +1,6 @@
 """Slice 2 coverage engine. Expected values come from the worked examples in
-docs/slices/slice-2_spec.md, where the arithmetic is shown. All data is synthetic."""
+docs/slices/slice-2_spec.md, where the arithmetic is shown, with the working day for verifying a
+delivery from slice-27_spec.md. All data is synthetic."""
 
 from decimal import Decimal
 
@@ -42,11 +43,11 @@ def test_example_b_purchase_orders_earliest_first_at_risk():
         ("purchase_order", "PO-21 line 1", Decimal(2), day(6)),
         ("purchase_order", "PO-20 line 1", Decimal(1), day(8)),
     ]
-    assert line.covered_date == day(8)
+    assert line.covered_date == day(11)
     assert line.status == "covered"
-    assert result.start_date == day(8)
+    assert result.start_date == day(11)
     assert result.production_days == 3
-    assert result.ship_date == day(13)
+    assert result.ship_date == day(14)
     assert result.status == "at_risk"
 
 
@@ -62,8 +63,8 @@ def test_example_c_higher_priority_claims_first():
         ("stock", None, Decimal(1), day(4)),
         ("purchase_order", "PO-30 line 1", Decimal(1), day(15)),
     ]
-    assert j32.lines[0].covered_date == day(15)
-    assert (j32.ship_date, j32.status) == (day(18), "at_risk")
+    assert j32.lines[0].covered_date == day(18)
+    assert (j32.ship_date, j32.status) == (day(19), "at_risk")
 
 
 def test_example_d_equal_priority_earlier_ship_date_first():
@@ -74,8 +75,8 @@ def test_example_d_equal_priority_earlier_ship_date_first():
     assert [r.job_number for r in results] == ["J-32", "J-31"]
     j32, j31 = results
     assert (j32.ship_date, j32.status) == (day(5), "on_time")
-    assert j31.lines[0].covered_date == day(15)
-    assert (j31.ship_date, j31.status) == (day(18), "on_time")
+    assert j31.lines[0].covered_date == day(18)
+    assert (j31.ship_date, j31.status) == (day(19), "on_time")
 
 
 def test_equal_priority_and_date_falls_back_to_job_number():
@@ -183,7 +184,7 @@ def test_example_g_weekend_coverage_starts_monday():
 
     result = job_coverage("J-70", AS_OF)
 
-    assert result.lines[0].covered_date == day(9)
+    assert result.lines[0].covered_date == day(11)
     assert result.start_date == day(11)
     assert result.ship_date == day(12)
     assert result.status == "on_time"

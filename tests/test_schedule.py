@@ -8,6 +8,7 @@ import pytest
 
 from accounts.models import User
 from shop import coverage
+from shop.capacity import DAY, is_weekend
 from shop.models import AddedDays, HoursWorked, RoutingStep
 from tests.coverage_data import AS_OF, capacity, day, job, part, po_line
 
@@ -25,10 +26,16 @@ def wiring(number, priority, hours, component, promised=FAR, **more):
     return job(number, priority, promised, [(component, 1)], hours=[("Wiring", hours)], **more)
 
 
-def arriving(number, date):
-    """A part that arrives on this date."""
+def usable_from(number, date):
+    """A part that can be used from this date: in stock, or delivered the working day before
+    (Slice 27)."""
+    if date <= AS_OF:
+        return part(f"P-{number}", stock=1)
     component = part(f"P-{number}")
-    po_line(f"PO-{number}", component, 1, date)
+    delivered = date - DAY
+    while is_weekend(delivered):
+        delivered -= DAY
+    po_line(f"PO-{number}", component, 1, delivered)
     return component
 
 
@@ -82,7 +89,7 @@ def test_example_1_with_two_people(stocked):
 
 def test_example_2_filling_a_gap(stocked):
     capacity("Wiring", 1)
-    wiring("J-1", 1, 16, arriving("LATE", day(6)))
+    wiring("J-1", 1, 16, usable_from("LATE", day(6)))
     wiring("J-2", 2, 24, stocked)
     wiring("J-3", 3, 8, stocked)
     assert ships() == {"J-1": day(8), "J-2": day(13), "J-3": day(5)}
@@ -115,7 +122,7 @@ def test_example_4_a_closed_day_and_a_working_saturday(parts_here, change, expec
     if change:
         date, people = change
         capacity("Wiring", people, first_day=day(date), last_day=day(date))
-    wiring("J-1", 1, 24, arriving("X", day(parts_here)))
+    wiring("J-1", 1, 24, usable_from("X", day(parts_here)))
     found = results()["J-1"]
     assert days(found) == [expected_days]
     assert found.ship_date == day(ship)
@@ -310,7 +317,7 @@ def test_case_8_later_steps_of_a_released_job_wait_for_its_parts():
     then."""
     for name in ("Panel layout", "Test"):
         capacity(name, 1)
-    floor = job("J-1", 1, FAR, [(arriving("X", day(6)), 1)],
+    floor = job("J-1", 1, FAR, [(usable_from("X", day(6)), 1)],
                 hours=[("Panel layout", 8), ("Test", 8)], status="released")
     worked(floor, LAST_WEEK, 4)
     here = part("P-1", stock=10)

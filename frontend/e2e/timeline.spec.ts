@@ -3,8 +3,8 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible, signIn } from "./helpers";
 
-const WEEK = "If PO-303 line 1 is 7 or more days late, J-218 will miss its promised date.";
-const FORTNIGHT = "If PO-303 line 1 is 14 or more days late, J-224 will miss its promised date too.";
+const WEEK = "If PO-303 line 1 is 6 or more days late, J-218 will miss its promised date.";
+const FORTNIGHT = "If PO-303 line 1 is 13 or more days late, J-224 will miss its promised date too.";
 
 test("the timeline says which delay hurts which job, and shows it, by keyboard alone", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -21,7 +21,7 @@ test("the timeline says which delay hurts which job, and shows it, by keyboard a
 
   await page.getByRole("button", { name: FORTNIGHT }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Showing PO-303 line 1 arriving on 2027-01-29.")).toBeInViewport();
+  await expect(page.getByText("Showing PO-303 line 1 arriving on 2027-01-28.")).toBeInViewport();
   const changed = page.getByRole("list", { name: "Jobs that change" }).getByRole("listitem");
   const job = changed.filter({ hasText: "J-224" });
   await expect(job).toContainText("ships 2027-02-05, promised 2027-02-04");

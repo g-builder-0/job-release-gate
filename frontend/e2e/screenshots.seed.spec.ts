@@ -15,7 +15,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }]
     await page.getByRole("link", { name: "Delivery timeline" }).click();
     await expect(page.getByText("Showing every delivery on its promised date.")).toBeVisible();
     await page.screenshot({ path: join(OUT, `delivery-timeline-${size.width}.png`), fullPage: true });
-    await page.getByRole("button", { name: /^If PO-303 line 1 is 14 or more days late/ }).click();
+    await page.getByRole("button", { name: /^If PO-303 line 1 is 13 or more days late/ }).click();
     await expect(page.getByText(/^Showing PO-303 line 1/)).toBeVisible();
     await page.screenshot({ path: join(OUT, `delivery-timeline-late-${size.width}.png`), fullPage: true });
   });

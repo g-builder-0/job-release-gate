@@ -28,6 +28,7 @@ What this project takes to be true about the shop it serves, and how sure that i
 | No single production step takes dramatically longer than the others | Decided | D-149. Compare the hours per step on finished jobs |
 | An ERP's open purchase-order quantity goes down when a part is received | Decided | D-024. Check the ERP's own documentation |
 | Parts are not usable until a receipt is verified | Decided | D-028. Ask the warehouse |
+| Receiving normally verifies a delivery on the next working day after it arrives, Monday to Friday | Decided | D-220, D-221. Compare the received dates and verified dates of recent receipts |
 | An electrical engineer signs off a substitute | Decided | D-059. One person may not do both steps (D-094). Ask who signs off today |
 | The seven roles match how the work is divided | Inferred | D-051. Ask who does each task; in a small shop one person may hold several roles, and a shop with one engineer needs someone else to make the requests |
 | Checking readiness by hand is slow or error-prone enough to need a tool | Unknown | Ask how often a job starts and then stops for a missing part, a wrong revision or a rating problem |

@@ -179,7 +179,7 @@ def test_a_late_busbar_delivery_puts_one_switchboard_at_risk(seeded):
     """Slice 10 case 7: PO-303 a week late."""
     _, changes = whatif.compare([("PO-303 line 1", datetime.date(2027, 1, 22))], AS_OF)
     found = {c.job_number: (c.after_ship_date, c.before_verdict, c.after_verdict) for c in changes}
-    assert found["J-218"] == (datetime.date(2027, 1, 29), "ready", "at_risk")
+    assert found["J-218"] == (datetime.date(2027, 2, 1), "ready", "at_risk")
     assert [job for job, (_, old, new) in found.items() if old != new] == ["J-218"]
 
 
@@ -194,7 +194,7 @@ def test_tipping_points_match_trying_every_day(seeded):
 
     found = {(r.reference, r.job_number): r.first_late_date for r in whatif.risks(AS_OF)}
     assert [(j, d.isoformat()) for (po, j), d in found.items() if po == "PO-303 line 1"] == [
-        ("J-218", "2027-01-22"), ("J-224", "2027-01-29"), ("J-120", "2027-02-05"),
+        ("J-218", "2027-01-21"), ("J-224", "2027-01-28"), ("J-120", "2027-02-04"),
     ]
     tried = {}
     limits = {}
