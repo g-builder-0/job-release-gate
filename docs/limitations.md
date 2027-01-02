@@ -34,6 +34,7 @@ Four things to know first:
 - The schedule is an estimate of when work fits. It does not tell the floor what to do next, and the floor may work in another order (D-169).
 - One person works on a job at a time at a work center (D-161), and a step is not paused when people are away (D-206). Where the floor shares or pauses work, dates come out later than needed.
 - A change to one job can move the dates of less urgent ones. Approving a substitute, for example, gives a job its turn at the work centers, and jobs behind it can ship later. The approval screen shows only the job with the substitute.
+- A job with an unfixed compliance problem takes no work-center time from other jobs (D-224), so the other jobs' dates do not warn that they may move later once it is fixed. Its own dates assume that it is fixed today and that no other such job is.
 - Work at a released job with no hours reported is counted in full. If the ERP sends hours late, the floor looks busier than it is.
 - Released jobs still get no ship date or page of their own. Only their steps that have run over are shown.
 - A part with no supply gives its job no date. The shortage list shows an estimated arrival from the part's lead time, in calendar days from the as-of date, marked as an estimate and not a promise (D-146, D-147); no job takes a date from it.

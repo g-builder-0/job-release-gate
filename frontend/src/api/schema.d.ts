@@ -593,7 +593,10 @@ export interface components {
             start_date: string | null;
             /** @description On how many days the job is worked on. */
             production_days: number | null;
-            /** Format: date */
+            /**
+             * Format: date
+             * @description The earliest ship date. For a job with an unfixed compliance problem, the date it would have if the problem were fixed today; no work-center time is set aside for it.
+             */
             ship_date: string | null;
             /** @description When each routing step is done; empty if the job has no ship date. */
             steps: components["schemas"]["StepDates"][];

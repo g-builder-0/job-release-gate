@@ -14,7 +14,7 @@ import { useHasRole, useSession } from "../session";
 import { heldFirst, isHeld, TONES, toneOf } from "../status";
 import { useLoad } from "../useLoad";
 import { useWaiting } from "../waiting";
-import { nextStep } from "./nextStep";
+import { nextStep, productionCaption } from "./nextStep";
 import { RequestStatus } from "./Reviews";
 
 const STATUS_LABEL: Record<string, string> = { released: "Released", complete: "Complete", cancelled: "Cancelled" };
@@ -334,7 +334,7 @@ export function JobScreen() {
                 <>
                   <h2>Production</h2>
                   <DataTable
-                    caption="When each step is done, allowing for more urgent jobs. Estimates, not instructions to the floor."
+                    caption={productionCaption(verdict.verdict)}
                     rows={coverage.steps}
                     rowKey={(s) => String(s.sequence)}
                     empty={null}

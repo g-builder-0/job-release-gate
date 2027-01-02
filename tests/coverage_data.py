@@ -1,7 +1,8 @@
 """Builders for the Slice 2 worked examples. All data is synthetic.
 
-Ratings are not used by coverage, so parts have an unknown SCCR and jobs carry placeholder
-requirements of 1 A and 1 V. These are not values from any standard.
+Jobs carry placeholder requirements of 1 A and 1 V, and parts a placeholder rating of 1 A, so that
+every job passes the compliance rules and takes its turn in the forecast (Slice 28). These are not
+values from any standard.
 """
 
 import datetime
@@ -12,6 +13,7 @@ from shop.models import (
     BomLine,
     Capacity,
     Component,
+    DesignRevision,
     Job,
     PurchaseOrderLine,
     Receipt,
@@ -40,7 +42,8 @@ def part(part_number, stock=None, lead_time_days=10):
         catalog_number=f"SYN-{part_number}",
         category="synthetic part",
         ul_status="listed",
-        sccr_basis="unknown",
+        sccr_a=1,
+        sccr_basis="marked",
         lead_time_days=lead_time_days,
     )
     if stock is not None:
@@ -79,6 +82,7 @@ def job(job_number, priority, promised, lines=(), hours=(8,), revision="A", stat
         revision=revision,
         drawing_revision=revision,
     )
+    DesignRevision.objects.create(job=record, revision=revision, eco_number="ECO-1")
     for number, (component, quantity) in enumerate(lines, start=1):
         BomLine.objects.create(
             job=record,

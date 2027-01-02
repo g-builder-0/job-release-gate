@@ -111,7 +111,7 @@ J-1 is released, with a 16-hour Wiring step that has started. J-2 is open, with 
 ## Details the examples do not show
 
 12. A released job's started step carries on first, even when a more urgent job is waiting for that work center, and even when the job is short of a part. Its later steps wait for their turn and for its parts (D-205).
-13. A job that only a compliance rule blocks still takes its turn (D-205).
+13. A job with an unfixed compliance problem takes no work-center time from other jobs. Until Slice 28 it still took its turn (D-205, replaced by D-224).
 14. A step needs an unbroken run of its work center's open hours. Nights, weekends and closed days do not break a run; another job does (D-206).
 15. A work center whose capacity is recorded but that has no time within 5 years is treated like one with no people: needs review.
 16. Work reported after a step was finished reopens it. A day cancelled with 0 hours does not (D-213).
