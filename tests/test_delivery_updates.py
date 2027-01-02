@@ -1,6 +1,7 @@
 """Slice 11 cases 1 to 14: live delivery updates. Expected values come from
-docs/slices/slice-11_spec.md, which takes them from the Slice 10 worked examples. All data is
-synthetic, and the secret below is a test value, not a real one."""
+docs/slices/slice-11_spec.md, which takes them from the Slice 10 worked examples, with the
+working day for verifying a delivery from slice-27_spec.md. All data is synthetic, and the secret
+below is a test value, not a real one."""
 
 import datetime
 import json
@@ -82,9 +83,9 @@ def test_a_new_date_applies_and_records_what_changed():
     answer = sent(message())
     assert answer["result"] == "applied"
     assert answer["reference"] == "PO-41 line 1"
-    assert ship_changes(answer) == {"J-41": ("2027-01-12", "2027-01-14")}
-    assert ships()["J-41"] == (day(13), day(14), "on_time")
-    assert ships()["J-42"] == (day(18), day(19), "on_time")
+    assert ship_changes(answer) == {"J-41": ("2027-01-13", "2027-01-15")}
+    assert ships()["J-41"] == (day(14), day(15), "on_time")
+    assert ships()["J-42"] == (day(19), day(20), "on_time")
     assert PurchaseOrderLine.objects.get(po_number="PO-41").promised_date == day(11)
 
 
@@ -103,8 +104,8 @@ def test_the_latest_sent_wins_whatever_the_arrival_order(order):
     if order[0] == "M1":
         assert answers["M1"]["result"] == "applied"
         assert ship_changes(answers["M1"]) == {
-            "J-41": ("2027-01-12", "2027-01-19"),
-            "J-42": ("2027-01-19", "2027-01-26"),
+            "J-41": ("2027-01-13", "2027-01-20"),
+            "J-42": ("2027-01-20", "2027-01-27"),
         }
     else:
         assert answers["M1"]["result"] == "ignored"
@@ -112,8 +113,8 @@ def test_the_latest_sent_wins_whatever_the_arrival_order(order):
             "A newer update for PO-41 line 1 (message M2) was already applied."
         )
         assert answers["M1"]["changes"] == []
-    assert ships()["J-41"] == (day(13), day(14), "on_time")
-    assert ships()["J-42"] == (day(18), day(19), "on_time")
+    assert ships()["J-41"] == (day(14), day(15), "on_time")
+    assert ships()["J-42"] == (day(19), day(20), "on_time")
 
 
 def test_of_two_messages_sent_at_the_same_moment_the_first_received_stands():
@@ -121,7 +122,7 @@ def test_of_two_messages_sent_at_the_same_moment_the_first_received_stands():
     sent(message("M1", date="2027-01-13"))
     second = sent(message("M2", date="2027-01-25"))
     assert second["result"] == "ignored"
-    assert ships()["J-41"] == (day(13), day(14), "on_time")
+    assert ships()["J-41"] == (day(14), day(15), "on_time")
 
 
 # Case 3: Example C, revised by Slice 12
@@ -142,8 +143,8 @@ def test_arrived_needs_review_until_receiving_and_is_final():
     assert answer["result"] == "applied"
     assert ships()["J-41"] == (None, None, "needs_review")
     assert reasons("J-41") == [ARRIVED_41]
-    assert ships()["J-42"] == (day(18), day(19), "on_time")
-    assert ship_changes(answer) == {"J-41": ("2027-01-12", None)}
+    assert ships()["J-42"] == (day(19), day(20), "on_time")
+    assert ship_changes(answer) == {"J-41": ("2027-01-13", None)}
     later = sent(message("M-2", date="2027-01-20", sent_at="2027-01-04T11:00:00Z"))
     assert later["result"] == "ignored"
     assert "already arrived on 2027-01-02" in later["reason"]
@@ -171,8 +172,8 @@ def test_a_new_date_clears_an_overdue_warning():
     job("J-43", 1, day(29), [(p410, 1)])
     assert ships()["J-43"] == (None, None, "needs_review")
     answer = sent(message(po="PO-43", date="2027-01-11"))
-    assert ships()["J-43"] == (day(11), day(12), "on_time")
-    assert ship_changes(answer) == {"J-43": (None, "2027-01-12")}
+    assert ships()["J-43"] == (day(12), day(13), "on_time")
+    assert ship_changes(answer) == {"J-43": (None, "2027-01-13")}
 
 
 # Case 5: Example E
@@ -185,7 +186,7 @@ def test_seed_data_po_303_a_week_late_puts_j218_at_risk():
     assert (changed["J-218"]["before_verdict"], changed["J-218"]["after_verdict"]) == (
         "ready", "at_risk"
     )
-    assert changed["J-218"]["after_ship_date"] == "2027-01-29"
+    assert changed["J-218"]["after_ship_date"] == "2027-02-01"
     assert [j for j, c in changed.items() if c["before_verdict"] != c["after_verdict"]] == [
         "J-218"
     ]
@@ -342,7 +343,7 @@ def test_the_same_id_with_other_content_is_refused():
     assert response.status_code == 409
     assert "M-1" in response.json()["detail"]
     assert DeliveryUpdate.objects.get().date == day(13)
-    assert ships()["J-41"] == (day(13), day(14), "on_time")
+    assert ships()["J-41"] == (day(14), day(15), "on_time")
 
 
 def test_a_failed_message_sent_again_is_tried_again():

@@ -76,7 +76,7 @@ class JobCoverage:
     priority: int
     promised_ship_date: datetime.date
     status: str
-    parts_date: datetime.date | None  # when every part is here
+    parts_date: datetime.date | None  # when every part can be used
     start_date: datetime.date | None  # the first day of work
     production_days: int | None  # days on which the job is worked on
     ship_date: datetime.date | None
@@ -140,11 +140,20 @@ def _plain(quantity):
 
 
 def _next_weekday(date):
-    """Jobs ship Monday to Friday, even after a working Saturday (D-026)."""
+    """Jobs ship, and deliveries are verified, Monday to Friday, even around a working Saturday
+    (D-026, D-222)."""
     date += datetime.timedelta(days=1)
     while is_weekend(date):
         date += datetime.timedelta(days=1)
     return date
+
+
+def _usable(source):
+    """The first day a job can use these parts. Receiving normally verifies a delivery on the
+    working day after it arrives (D-221); stock is already verified."""
+    if source.kind == SourceKind.PURCHASE_ORDER:
+        return _next_weekday(source.date)
+    return source.date
 
 
 def reference(po_line):
@@ -263,7 +272,7 @@ class _Supply:
             coverage.status = LineStatus.NEEDS_REVIEW
         else:
             # No sources: a released job that has been issued everything.
-            coverage.covered_date = max((s.date for s in coverage.sources), default=as_of)
+            coverage.covered_date = max(map(_usable, coverage.sources), default=as_of)
         return coverage
 
 

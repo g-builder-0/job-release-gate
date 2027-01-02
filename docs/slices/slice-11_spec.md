@@ -1,6 +1,6 @@
 # Slice 11 spec: live delivery updates
 
-**Status:** Done
+**Status:** Done *Changed by Slice 27: a delivery's parts can be used from the next working day, so dates here that wait for a delivery are now a working day later. See `slice-27_spec.md`.*
 
 ## Goal
 

@@ -28,13 +28,13 @@ def test_job_coverage_endpoint(signed_in):
     result = body["job"]
     assert result["job_number"] == "J-32"
     assert result["status"] == "at_risk"
-    assert result["start_date"] == "2027-01-15"
-    assert result["ship_date"] == "2027-01-18"
+    assert result["start_date"] == "2027-01-18"
+    assert result["ship_date"] == "2027-01-19"
     assert result["production_days"] == 1
     line = result["lines"][0]
     assert line["part"] == "P-300"
     assert line["status"] == "covered"
-    assert line["covered_date"] == "2027-01-15"
+    assert line["covered_date"] == "2027-01-18"
     assert [(s["kind"], s["reference"], s["quantity"], s["date"]) for s in line["sources"]] == [
         ("stock", None, "1.000", "2027-01-04"),
         ("purchase_order", "PO-30 line 1", "1.000", "2027-01-15"),

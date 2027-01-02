@@ -187,7 +187,7 @@ def unknown_work_centers(routing, calendar):
 
 def plan(as_of, jobs, calendar, states):
     """{job number: (its steps' dates, reasons it has no date)}. jobs: (job number, routing,
-    the day its parts are here or None), in allocation order. states: progress(as_of).
+    the day its parts can be used or None), in allocation order. states: progress(as_of).
 
     A step that has started carries on first, whoever else is waiting (D-170). Apart from that, a
     job with no parts date takes no time (D-202).

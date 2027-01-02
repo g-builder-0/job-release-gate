@@ -583,7 +583,7 @@ export interface components {
             status: components["schemas"]["JobCoverageStatusEnum"];
             /**
              * Format: date
-             * @description The day every part is here, or null if that is not known.
+             * @description The first day every part can be used, or null if that is not known.
              */
             parts_date: string | null;
             /**
@@ -645,7 +645,10 @@ export interface components {
             /** Format: decimal */
             quantity_required: string;
             status: components["schemas"]["LineStatusEnum"];
-            /** Format: date */
+            /**
+             * Format: date
+             * @description The first day the job can use all of this part. A delivery counts from the working day after it arrives, which allows for verifying it (D-221).
+             */
             covered_date: string | null;
             /** Format: decimal */
             short_quantity: string;

@@ -35,9 +35,8 @@ test("a supplier's new date shows on the buyer's screen with the job it changed"
   await expect(failed).toHaveCount(1);
   await expect(failed).toContainText("No purchase-order line PO-999 line 1");
   const applied = rows.filter({ hasText: "PO-303 line 1" });
-  // It was 2027-01-22 until the recorded demonstration, which runs first, approved a part for the
-  // more urgent J-116. That job now takes its turn in Wiring, a day ahead of J-218 (Slice 22).
-  await expect(applied).toContainText("J-218 ships 2027-01-29, was 2027-01-25; Ready → At risk");
+  // Parts that arrive on Friday 2027-01-22 can be used on Monday, and 5 working days end on 01-29.
+  await expect(applied).toContainText("J-218 ships 2027-02-01, was 2027-01-25; Ready → At risk");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expectAccessible(page);
 

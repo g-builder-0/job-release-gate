@@ -155,11 +155,11 @@ test("row 10: an unreviewed rule", () => {
   });
 });
 
-test("row 11: a late job names the last part to arrive, or the production time", () => {
+test("row 11: a late job names the last part it can use, or the production time", () => {
   const late = { verdict: verdict("J-1", "at_risk") };
   const lines = [line(1, "CB-1"), line(2, "XF-13", { covered_date: "2027-03-15" })];
   const step = nextStep(facts({ ...late, lines }, "planner"));
-  expect(step?.text).toBe("XF-13 arrives last, on 2027-03-15. An earlier delivery or a substitute could bring the ship date forward.");
+  expect(step?.text).toBe("XF-13 is the last part the job can use, from 2027-03-15. An earlier delivery or a substitute could bring the ship date forward.");
   expect(step?.propose?.part).toBe("XF-13");
   expect(nextStep(facts({ ...late, lines }, "warehouse"))?.propose).toBeUndefined();
   expect(nextStep(facts(late, "planner"))).toEqual({
@@ -167,11 +167,11 @@ test("row 11: a late job names the last part to arrive, or the production time",
   });
 });
 
-test("row 11: the last part to arrive is already a substitute, so no other is offered", () => {
+test("row 11: the last part it can use is already a substitute, so no other is offered", () => {
   const deviations = [{ substitution_id: 1, line_number: 2, original_part: "XF-12", substitute: "XF-13", approved_by: "e", reason: "r" }];
   const lines = [line(1, "CB-1"), line(2, "XF-13", { covered_date: "2027-03-15" })];
   const step = nextStep(facts({ verdict: verdict("J-1", "at_risk", { deviations }), lines }, "planner"));
-  expect(step?.text).toMatch(/^XF-13 arrives last/);
+  expect(step?.text).toMatch(/^XF-13 is the last part the job can use/);
   expect(step?.propose).toBeUndefined();
 });
 
