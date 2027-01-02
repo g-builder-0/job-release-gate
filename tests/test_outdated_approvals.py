@@ -53,6 +53,7 @@ class Shop:
             revisions=[{**ROWS["revisions"][0], "job": "J-90"}],
             bom_lines=[{**ROWS["bom_lines"][0], "job": "J-90", "part": part, **self.line}],
             routing_steps=[{**ROWS["routing_steps"][0], "job": "J-90"}],
+            hours_worked=[],
             stock=[{"part": p, "quantity_on_hand": "5"}
                    for p in ("CB-16", "CB-25", "CB-26", "CB-10", "CB-30", "TB-1")],
             po_lines=[], receipts=[], alternates=self.alternates,

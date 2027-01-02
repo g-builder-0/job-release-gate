@@ -23,7 +23,7 @@ J1 = ROWS["jobs"][0]
 J2 = {**J1, "job_number": "J-2", "priority": "2"}
 J2_DETAILS = {
     name: [{**row, "job": "J-2"} for row in ROWS[name]]
-    for name in ("revisions", "bom_lines", "routing_steps")
+    for name in ("revisions", "bom_lines", "routing_steps", "hours_worked")
 }
 BOTH = {
     "jobs": [J1, J2],

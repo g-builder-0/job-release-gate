@@ -28,10 +28,10 @@ export function dataProblems(compliance: JobCompliance[], coverage: JobCoverage[
       });
     }
   }
-  // A job's own coverage reasons are a missing bill of materials or routing at its revision.
+  // A job's own coverage reasons are a missing bill of materials, routing or work-center capacity.
   for (const job of coverage) {
     for (const reason of job.reasons) {
-      problems.push({ job: job.job_number, what: "Bill of materials or routing", status: job.status, reason });
+      problems.push({ job: job.job_number, what: "Bill of materials, routing or capacity", status: job.status, reason });
     }
   }
   return problems;

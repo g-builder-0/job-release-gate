@@ -154,7 +154,7 @@ class BomLine(KeptRecord):
         return f"{self.job} rev {self.revision} line {self.line_number}"
 
 
-class RoutingStep(models.Model):
+class RoutingStep(KeptRecord):
     job = models.ForeignKey(Job, on_delete=models.CASCADE)
     revision = models.CharField(max_length=10)
     sequence = models.PositiveIntegerField()
@@ -170,6 +170,70 @@ class RoutingStep(models.Model):
 
     def __str__(self):
         return f"{self.job} rev {self.revision} step {self.sequence}"
+
+
+class Capacity(models.Model):
+    """How many people work at a work center on some dates, and for how long each (D-162, D-171).
+    Numbers only: nothing about who they are or why anyone is away (D-163)."""
+
+    work_center = models.CharField(max_length=60)
+    first_day = models.DateField()
+    last_day = models.DateField(
+        null=True, blank=True, help_text="Empty means until further notice."
+    )
+    people = models.PositiveIntegerField()
+    hours_per_person = models.DecimalField(max_digits=5, decimal_places=2)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["work_center", "first_day", "last_day"], name="unique_capacity_period"
+            ),
+            models.UniqueConstraint(
+                fields=["work_center", "first_day"],
+                condition=models.Q(last_day__isnull=True),
+                name="unique_standing_capacity",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.work_center} from {self.first_day} to {self.last_day or 'further notice'}"
+
+
+class HoursWorked(models.Model):
+    """The hours worked on one routing step on one day. Days stay when a later file leaves them
+    out (D-201), because the capacity check looks back over them (D-172)."""
+
+    step = models.ForeignKey(RoutingStep, on_delete=models.PROTECT, related_name="days_worked")
+    work_date = models.DateField()
+    hours_worked = models.DecimalField(max_digits=6, decimal_places=2)
+    step_finished = models.BooleanField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["step", "work_date"], name="unique_step_day")
+        ]
+
+    def __str__(self):
+        return f"{self.step} on {self.work_date}"
+
+
+class AddedDays(models.Model):
+    """The working days a production supervisor expects a step that has run over to still need
+    (D-166 to D-168). Not an ERP record. The latest one for a step counts, and it counts down
+    from from_date."""
+
+    step = models.ForeignKey(RoutingStep, on_delete=models.PROTECT, related_name="added_days")
+    days = models.PositiveIntegerField()
+    from_date = models.DateField()
+    reason = models.TextField()
+    set_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    set_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.step}: {self.days} days from {self.from_date}"
 
 
 class Stock(models.Model):

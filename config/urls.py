@@ -19,10 +19,12 @@ from shop.api import (
     RejectSubstitutionView,
     RetryDeliveryUpdateView,
     RulesView,
+    RunningOverView,
     ShortagesView,
     SubstitutionsView,
     SubstitutionView,
     WhatIfView,
+    WorkCentersView,
 )
 from shop.session import SessionView
 
@@ -72,6 +74,8 @@ urlpatterns = [
         RetryDeliveryUpdateView.as_view(),
         name="retry-delivery-update",
     ),
+    path("api/work-centers/", WorkCentersView.as_view(), name="work-centers"),
+    path("api/running-over/", RunningOverView.as_view(), name="running-over"),
     path("api/last-import/", LastImportView.as_view(), name="last-import"),
     path("api/audit/", AuditView.as_view(), name="audit"),
 ]

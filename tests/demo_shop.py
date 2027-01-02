@@ -12,7 +12,7 @@ from django.contrib.auth.models import Group
 
 from accounts.models import User
 from accounts.roles import Role
-from shop.models import BomLine, ErpImport
+from shop.models import BomLine, ErpImport, HoursWorked, Job
 from tests.compliance_data import family, job, part, tennant_parts
 from tests.coverage_data import day, po_line, receipt
 from tests.workflow_data import alternate
@@ -38,6 +38,13 @@ def build():
     line = po_line("PO-40", pb, 2, day(15))
     receipt("REC-1", line, 1, "pending")
     job("J-85", [cb, mc, ol10], fam, priority=6, drawing_revision="B")
+    # On the floor, and its 8-hour step has run over (Slice 22).
+    j86 = job("J-86", [cb, mc, ol10], fam, priority=7)
+    Job.objects.filter(pk=j86.pk).update(status=Job.Status.RELEASED)
+    HoursWorked.objects.create(
+        step=j86.routingstep_set.get(), work_date=day(31, year=2026, month=12),
+        hours_worked=Decimal(9), step_finished=False,
+    )
 
 
 def add_role_users(password):

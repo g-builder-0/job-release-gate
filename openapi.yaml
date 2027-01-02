@@ -336,6 +336,48 @@ paths:
               schema:
                 $ref: '#/components/schemas/Refused'
           description: ''
+  /api/running-over/:
+    post:
+      operationId: running_over_create
+      description: The production supervisor sets how many working days a step that
+        has run over still needs (D-168).
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      tags:
+      - running-over
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAddedDays'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SetAddedDays'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SetAddedDays'
+        required: true
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunningOver'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refused'
+          description: ''
   /api/schema/:
     get:
       operationId: schema_retrieve
@@ -832,8 +874,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/WhatIfResponse'
           description: ''
+  /api/work-centers/:
+    get:
+      operationId: work_centers_retrieve
+      description: Each work center's people and hours, whether those numbers still
+        match the hours worked, and the steps that have run over (Slice 22).
+      parameters:
+      - in: query
+        name: as_of
+        schema:
+          type: string
+          format: date
+        description: Evaluation date, YYYY-MM-DD. Defaults to today.
+      tags:
+      - work-centers
+      security:
+      - cookieAuth: []
+      - basicAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkCentersResponse'
+          description: ''
 components:
   schemas:
+    AddedDays:
+      type: object
+      properties:
+        days:
+          type: integer
+        from_date:
+          type: string
+          format: date
+          description: The first of the days; they count down from it.
+        reason:
+          type: string
+        set_by:
+          type: string
+      required:
+      - days
+      - from_date
+      - reason
+      - set_by
     AllComplianceResponse:
       type: object
       properties:
@@ -904,6 +988,33 @@ components:
             $ref: '#/components/schemas/AuditEvent'
       required:
       - events
+    Check:
+      type: object
+      description: Hours over the last 4 weeks (D-172).
+      properties:
+        expected:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        worked:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        percent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          nullable: true
+          description: How far the hours worked are above (or, if negative, below)
+            the expected ones, rounded toward zero. Null if none were expected.
+        warning:
+          type: string
+          nullable: true
+      required:
+      - expected
+      - percent
+      - warning
+      - worked
     ConfirmErpPart:
       type: object
       properties:
@@ -1154,17 +1265,30 @@ components:
           format: date
         status:
           $ref: '#/components/schemas/JobCoverageStatusEnum'
+        parts_date:
+          type: string
+          format: date
+          nullable: true
+          description: The day every part is here, or null if that is not known.
         start_date:
           type: string
           format: date
           nullable: true
+          description: The first day of work.
         production_days:
           type: integer
           nullable: true
+          description: On how many days the job is worked on.
         ship_date:
           type: string
           format: date
           nullable: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/StepDates'
+          description: When each routing step is done; empty if the job has no ship
+            date.
         reasons:
           type: array
           items:
@@ -1176,6 +1300,7 @@ components:
       required:
       - job_number
       - lines
+      - parts_date
       - priority
       - production_days
       - promised_ship_date
@@ -1183,6 +1308,7 @@ components:
       - ship_date
       - start_date
       - status
+      - steps
     JobCoverageResponse:
       type: object
       properties:
@@ -1542,6 +1668,39 @@ components:
             $ref: '#/components/schemas/Rule'
       required:
       - rules
+    RunningOver:
+      type: object
+      properties:
+        job_number:
+          type: string
+        sequence:
+          type: integer
+        work_center:
+          type: string
+        routing_hours:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        hours_worked:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        days_left:
+          type: integer
+          description: Working days the tool still allows for it.
+        added:
+          allOf:
+          - $ref: '#/components/schemas/AddedDays'
+          nullable: true
+          description: What the production supervisor set, while it still counts.
+      required:
+      - added
+      - days_left
+      - hours_worked
+      - job_number
+      - routing_hours
+      - sequence
+      - work_center
     Session:
       type: object
       properties:
@@ -1564,6 +1723,23 @@ components:
       required:
       - roles
       - username
+    SetAddedDays:
+      type: object
+      properties:
+        job_number:
+          type: string
+        sequence:
+          type: integer
+        days:
+          type: integer
+          description: Working days still needed, from the as-of date on.
+        reason:
+          type: string
+      required:
+      - days
+      - job_number
+      - reason
+      - sequence
     ShortJob:
       type: object
       properties:
@@ -1701,6 +1877,33 @@ components:
         * `stock` - stock
         * `purchase_order` - purchase_order
         * `pending_receipt` - pending_receipt
+    StepDates:
+      type: object
+      properties:
+        sequence:
+          type: integer
+        work_center:
+          type: string
+        hours:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        first_day:
+          type: string
+          format: date
+        last_day:
+          type: string
+          format: date
+        waits:
+          type: boolean
+          description: Starts later because other jobs are using the work center (D-169).
+      required:
+      - first_day
+      - hours
+      - last_day
+      - sequence
+      - waits
+      - work_center
     Substitution:
       type: object
       properties:
@@ -1951,6 +2154,55 @@ components:
       - as_of
       - changes
       - jobs
+    WorkCenter:
+      type: object
+      properties:
+        name:
+          type: string
+        people:
+          type: integer
+          nullable: true
+          description: On the as-of date. Null if no capacity is recorded.
+        hours_per_person:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        routing_check:
+          allOf:
+          - $ref: '#/components/schemas/Check'
+          nullable: true
+          description: Planned against real hours on the steps finished.
+        capacity_check:
+          allOf:
+          - $ref: '#/components/schemas/Check'
+          nullable: true
+          description: Hours people were available against hours worked.
+      required:
+      - capacity_check
+      - hours_per_person
+      - name
+      - people
+      - routing_check
+    WorkCentersResponse:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date
+        work_centers:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkCenter'
+        running_over:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunningOver'
+          description: Steps on the floor that have used all their routing hours (D-166).
+      required:
+      - as_of
+      - running_over
+      - work_centers
   securitySchemes:
     basicAuth:
       type: http

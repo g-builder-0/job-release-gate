@@ -1,6 +1,6 @@
 # Screenshots
 
-Pictures of the running screens, taken by `npm.cmd run screenshots` in `frontend/` against the synthetic demo data in `tests/demo_shop.py` (the delivery timeline and delivery updates use the seed data), as of 2027-01-04. Each screen is shown at 1920 × 1080 (a wide monitor or shop-floor display, file names ending `-1920`) and 1366 × 768 (a laptop, `-1366`). All data is synthetic.
+Pictures of the running screens, taken by `npm.cmd run screenshots` in `frontend/` against the synthetic demo data in `tests/demo_shop.py` (the work centers, delivery timeline and delivery updates use the seed data), as of 2027-01-04. Each screen is shown at 1920 × 1080 (a wide monitor or shop-floor display, file names ending `-1920`) and 1366 × 768 (a laptop, `-1366`). All data is synthetic.
 
 | File | What it shows |
 |------|---------------|
@@ -13,6 +13,7 @@ Pictures of the running screens, taken by `npm.cmd run screenshots` in `frontend
 | `substitution-reviews-*.png` | The engineer's queue of substitution requests. |
 | `substitution-request-refused-*.png` | The request for OL-5 on J-81, which cannot be approved, with R-03's reason, and the verdict before and after. |
 | `data-problems-*.png` | The data technician's list: J-85's drawing revision does not match. |
+| `work-centers-*.png` | The production supervisor's work centers on the seed data: J-122's Wiring step has run over, and Wiring steps took more hours than planned. |
 | `receiving-*.png` | The warehouse's pending receipts and open purchase-order lines, with the jobs waiting for each. |
 | `backlog-*.png` | The planner's counts by verdict, late ship dates and the shortages behind blocked jobs. |
 | `delivery-timeline-*.png` | The planner's delivery timeline on the shop's seed data: how late each delivery can be, beside the calendar. J-121 waits for a delivery with no confirmed date, so it has no ship date and its delivery is not on the calendar. |

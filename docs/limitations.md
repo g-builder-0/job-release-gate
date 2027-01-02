@@ -30,7 +30,12 @@ Four things to know first:
 - The tool gives a verdict but cannot release a job or stop a release. A person releases the job in the ERP, and nothing there shows whether they read the verdict. The import brings in the new status, not who released the job or when.
 - A released job's shortages are listed only on the Shortages and Backlog screens (D-154). If the ERP does not send `quantity_issued`, the list can show parts the job already has.
 - The Receiving screen and the delivery timeline still leave out what released jobs are waiting for.
-- The shop calendar has no holidays, and every working day has the same hours. Work-center capacity is not considered.
+- Ship dates are only as good as the ERP's capacity numbers and routing hours. The Work centers screen warns when they drift from the hours worked (D-172), but only for the last 4 weeks, and only if the ERP sends those hours.
+- The schedule is an estimate of when work fits. It does not tell the floor what to do next, and the floor may work in another order (D-169).
+- One person works on a job at a time at a work center (D-161), and a step is not paused when people are away (D-206). Where the floor shares or pauses work, dates come out later than needed.
+- A change to one job can move the dates of less urgent ones. Approving a substitute, for example, gives a job its turn at the work centers, and jobs behind it can ship later. The approval screen shows only the job with the substitute.
+- Work at a released job with no hours reported is counted in full. If the ERP sends hours late, the floor looks busier than it is.
+- Released jobs still get no ship date or page of their own. Only their steps that have run over are shown.
 - A part with no supply gives its job no date. The shortage list shows an estimated arrival from the part's lead time, in calendar days from the as-of date, marked as an estimate and not a promise (D-146, D-147); no job takes a date from it.
 - The delivery timeline moves one delivery at a time, so it does not say what happens when two are late together. It starts from each supplier's latest promised date but does not say how likely a delay is.
 - A supplier's or carrier's latest date counts at once (D-109). A wrong message changes verdicts until a newer one corrects it; there is no buyer check first.

@@ -1,0 +1,6 @@
+work_center,first_day,last_day,people,hours_per_person
+Bus assembly,2027-01-04,,2,8
+Panel layout,2027-01-04,,2,8
+Test,2027-01-04,,2,8
+Wiring,2027-01-04,,4,8
+Wiring,2027-01-18,2027-01-22,3,8

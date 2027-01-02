@@ -95,6 +95,7 @@ The screens are a React and TypeScript app in `frontend/` (D-063). Its API types
 | Delivery updates | Buyer | What have suppliers and carriers told us, and which jobs did it change? Try a failed message again on its row. |
 | Substitution reviews | Engineer | Is each proposed substitute acceptable? Approve or reject with a reason, or confirm a part the ERP has changed since. |
 | Release board | Production supervisor | Which jobs can start production? Shows full screen on a shop-floor display. |
+| Work centers | Production supervisor | Is any work running over, and are the capacity numbers behind the ship dates still right? Set how long a step that ran over still needs. |
 | Receiving | Warehouse | What is arriving, and which jobs are waiting for it? |
 | Backlog | Planner | How healthy is the backlog? |
 | Delivery timeline | Planner | How late can each delivery be before a job misses its promised date? |
@@ -107,11 +108,22 @@ Each user lands on the screen for their role and can open every screen. With sev
 
 ## Supply coverage
 
-For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promised date, then lines with no date confirmed by the supplier, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt, an overdue purchase order or one with no confirmed date, or has no bill of materials or routing), or `short`. Dates count working days, Monday to Friday, at `SHOP_HOURS_PER_DAY` (8) hours a day. The rules and worked examples are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
+For an evaluation date (`as_of`, `YYYY-MM-DD`, today if left out), jobs claim parts in priority order: stock first, then open purchase-order lines from the earliest promised date, then lines with no date confirmed by the supplier, then pending receipts. Each job gets a status: `on_time`, `at_risk` (ship date after the promised date), `needs_review` (it relies on an unverified receipt, an overdue purchase order or one with no confirmed date, or has no bill of materials, routing or work-center capacity), or `short`. A job's ship date allows for waiting its turn at each work center, as described below. The rules for parts are in [the Slice 2 spec](docs/slices/slice-2_spec.md).
 
 - `GET /api/coverage/?as_of=...`: every job, in allocation order, line by line with the source of each part.
 - `GET /api/jobs/<job_number>/coverage/?as_of=...`: one job.
 - `GET /api/shortages/?as_of=...`: the buyer's shortage list, one entry per part that a released or open job is short of, with parts short for a released job first. Each job on an entry has a `status`, and `counted` lists the purchase-order lines and pending receipts already claimed for the part (Slice 19). Each entry has an `estimated_arrival`: the as-of date plus the part's lead time. It is an estimate for buyers, not a promise, and never gives a job a date (Slice 16).
+
+## Ship dates and work-center capacity
+
+Each work center has a number of people and the hours each works on each day, sent by the ERP. Jobs take their time there in the order they get parts: released jobs first, then by priority. Each step takes the earliest time that fits, so a less urgent job can fill a gap but never delays a more urgent one. A job that must wait gets a later earliest ship date, which can put it at risk; its promised date never changes. The dates are estimates, not instructions to the floor.
+
+A released job's work left is its routing hours less the hours the ERP reports as worked. A step that has used all its hours and is not finished is assumed to need one more working day, unless a production supervisor sets a longer time. The tool also compares the capacity numbers and routing hours with the hours really worked over the last 4 weeks, and warns when they are off by 10% or more (`ROUTING_CHECK_PERCENT` and `CAPACITY_CHECK_PERCENT`). The rules and worked examples are in [the Slice 22 spec](docs/slices/slice-22_spec.md), and what the tool assumes about the shop is in [the assumptions register](docs/assumptions.md).
+
+![The Work centers screen: a Wiring step that has run over with a button to set its days, and each work center's people with a warning that Wiring steps took longer than planned](docs/screenshots/work-centers-1366.png)
+
+- `GET /api/work-centers/?as_of=...`: each work center's people, hours and checks, and the steps running over.
+- `POST /api/running-over/?as_of=...`: a production supervisor sets how many working days a step still needs.
 
 ## Late deliveries
 
@@ -157,7 +169,7 @@ Every rule records its source, who proposed it, its reviewer and its status. A r
 
 ## Roles
 
-Any signed-in user can read. Sign in at `/api/session/` (the screens do this for you). Changes need a role: `buyer`, `planner` or `production_supervisor` requests substitutions, `engineer` approves or rejects them, and `rule_approver` approves rules. The other roles (`data_technician`, `warehouse`) have no changes to make yet. Give or remove a role with:
+Any signed-in user can read. Sign in at `/api/session/` (the screens do this for you). Changes need a role: `buyer`, `planner` or `production_supervisor` requests substitutions, `engineer` approves or rejects them, `production_supervisor` sets how long a step that ran over still needs, and `rule_approver` approves rules. The other roles (`data_technician`, `warehouse`) have no changes to make yet. Give or remove a role with:
 
 ```powershell
 .venv\Scripts\python.exe manage.py assign_role <username> <role>

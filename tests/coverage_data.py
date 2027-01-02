@@ -10,6 +10,7 @@ from decimal import Decimal
 from shop.models import (
     AssemblyFamily,
     BomLine,
+    Capacity,
     Component,
     Job,
     PurchaseOrderLine,
@@ -47,8 +48,25 @@ def part(part_number, stock=None, lead_time_days=10):
     return component
 
 
+WORK_CENTER = "Synthetic work center"
+
+
+def capacity(work_center=WORK_CENTER, people=100, hours=8, first_day=None, last_day=None):
+    """People at a work center. By default enough that no job waits for another."""
+    return Capacity.objects.create(
+        work_center=work_center, first_day=first_day or datetime.date(2026, 1, 1),
+        last_day=last_day, people=people, hours_per_person=Decimal(hours),
+    )
+
+
+def enough_people(work_center=WORK_CENTER):
+    if not Capacity.objects.filter(work_center=work_center).exists():
+        capacity(work_center)
+
+
 def job(job_number, priority, promised, lines=(), hours=(8,), revision="A", status="open"):
-    """lines: (part, quantity) pairs, numbered from 1. hours: one routing step per value."""
+    """lines: (part, quantity) pairs, numbered from 1. hours: one routing step per value, which is
+    a number of hours at the usual work center or a (work center, hours) pair."""
     record = Job.objects.create(
         job_number=job_number,
         status=status,
@@ -70,12 +88,15 @@ def job(job_number, priority, promised, lines=(), hours=(8,), revision="A", stat
             quantity_required=Decimal(quantity),
             circuit_role="power",
         )
-    for sequence, value in enumerate(hours, start=1):
+    for sequence, step in enumerate(hours, start=1):
+        work_center, value = step if isinstance(step, tuple) else (WORK_CENTER, step)
+        if work_center == WORK_CENTER:
+            enough_people()
         RoutingStep.objects.create(
             job=record,
             revision=revision,
             sequence=sequence * 10,
-            work_center="Synthetic work center",
+            work_center=work_center,
             hours=Decimal(value),
         )
     return record

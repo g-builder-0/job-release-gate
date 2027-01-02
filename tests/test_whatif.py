@@ -6,7 +6,7 @@ import pytest
 from accounts.models import User
 from shop.models import AuditEvent, PurchaseOrderLine
 from tests import compliance_data
-from tests.coverage_data import day, job, part, po_line
+from tests.coverage_data import capacity, day, job, part, po_line
 from tests.workflow_data import AS_OF_QUERY, post, signed_in
 
 pytestmark = pytest.mark.django_db
@@ -214,3 +214,31 @@ def test_an_overdue_delivery_that_is_already_too_late_has_no_tipping_point():
 
 def test_signed_out_gets_no_tipping_points(client):
     assert client.get(f"/api/delivery-risks/{AS_OF_QUERY}").status_code in (401, 403)
+
+
+def test_a_late_arrival_counts_the_wait_for_a_work_center():
+    """Slice 22 case 23. One person in Wiring, who works on J-1 from 2027-01-12 to 2027-01-14.
+    J-2 needs one day. Arriving by 2027-01-11 it goes before J-1; on the 12th it must wait until
+    the 15th and ships on the 18th."""
+    capacity("Wiring", 1)
+    first, second = part("P-430"), part("P-431")
+    po_line("PO-45", first, 1, day(12))
+    po_line("PO-46", second, 1, day(6))
+    job("J-1", 1, day(15), [(first, 1)], hours=[("Wiring", 24)])
+    job("J-2", 2, day(15), [(second, 1)], hours=[("Wiring", 8)])
+    assert ("PO-46 line 1", "J-2", "2027-01-12") in tips(risks())
+
+
+def test_a_move_can_make_another_job_wait():
+    """Slice 22 case 23: J-1's parts arrive later, so it takes the days J-2 was using."""
+    capacity("Wiring", 1)
+    first = part("P-430")
+    po_line("PO-45", first, 1, day(4))
+    job("J-1", 1, day(29), [(first, 1)], hours=[("Wiring", 16)])
+    job("J-2", 2, day(8), [(part("P-431", stock=1), 1)], hours=[("Wiring", 16)])
+    assert answer()["changes"] == []
+    assert ship_changes(answer(("PO-45 line 1", "2027-01-05"))) == {
+        "J-1": ("2027-01-06", "2027-01-07"),
+        "J-2": ("2027-01-08", "2027-01-11"),
+    }
+    assert tips(risks()) == [("PO-45 line 1", "J-1", "2027-01-28")]  # J-2 is not late for good

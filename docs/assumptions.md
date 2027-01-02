@@ -32,15 +32,15 @@ What this project takes to be true about the shop it serves, and how sure that i
 | The seven roles match how the work is divided | Inferred | D-051. Ask who does each task; in a small shop one person may hold several roles, and a shop with one engineer needs someone else to make the requests |
 | Checking readiness by hand is slow or error-prone enough to need a tool | Unknown | Ask how often a job starts and then stops for a missing part, a wrong revision or a rating problem |
 | The ERP can export files in the shape the import expects | Unknown | Ask for a sample export |
-| Eight production hours a day, Monday to Friday, with no holidays | Decided | D-026, D-027. Ask for the shop's calendar |
+| Jobs ship Monday to Friday, on the next weekday after the last day of work | Decided | D-026, D-204. Ask whether anything ships on the day it is finished |
 
 ## Production capacity
 
-Slice 22 will use each work center's limited hours to work out ship dates, so a wrong number here gives a wrong date and can give a wrong verdict (D-158). These are the assumptions behind those numbers. Capacity changes as people, shifts and machines change, so it must be checked periodically, not only once (D-159).
+The tool uses each work center's limited hours to work out ship dates, so a wrong number here gives a wrong date and can give a wrong verdict (D-158). These are the assumptions behind those numbers. Capacity changes as people, shifts and machines change, so it must be checked periodically, not only once (D-159).
 
 | Assumption | Status | Basis, or what would settle it |
 |------------|--------|--------------------------------|
-| Each work center has a known number of people, each working a known number of hours per working day | Unknown | No capacity is recorded yet; today the tool lets any number of jobs share a work center. Ask who can state it for each work center |
+| Each work center has a known number of people, each working a known number of hours per working day | Unknown | D-161. The numbers in the sample data are invented. Ask who can state them for each work center |
 | The ERP knows how many people work at each work center and their hours, and can export those totals without personal details | Decided | D-162, D-163. Ask whether the ERP's staff records name a work center, and for a sample export |
 | Only one person at a work center works on a job at a time | Decided | D-161. Ask whether people share a job, above all on UL 891 switchboards, which are larger than panels |
 | The hours in a job's routing are close to the hours the work really takes | Inferred | Compare routing hours with the hours recorded on finished jobs |
@@ -49,8 +49,9 @@ Slice 22 will use each work center's limited hours to work out ship dates, so a 
 | Anyone or anything at a work center can do any job's step there | Unknown | Ask whether some jobs need a particular person or machine |
 | People do not move between work centers to clear a backlog | Unknown | Ask the production supervisor |
 | Rework, setup, waiting for inspection and absence are already allowed for in the hours | Unknown | Compare the time jobs really take with their routing hours |
-| The ERP can report the hours worked on each step of a released job, and which steps are finished | Unknown | D-165 depends on it. The import has neither today, so a job that is nearly finished looks the same as one just started. Ask how the floor reports a finished step |
+| The ERP can report the hours worked on each step of a released job, and which steps are finished | Unknown | D-165 depends on it. Without it, a job that is nearly finished looks the same as one just started. Ask how the floor reports a finished step |
 | The shop records the hours worked each day by job, step and work center, and the ERP can export them | Unknown | The capacity check depends on it (D-160). Ask how time is recorded on the floor, and for a sample export |
 | A step that runs over needs about one more working day, unless someone with the authority says longer | Decided | D-166. A rule of thumb. Compare it with how long steps that ran over really took to finish |
 | The floor works on waiting jobs in roughly the order the tool uses, and does not interrupt a step once it has started | Decided | D-169, D-170. Ask the production supervisor how the next job is chosen, and how often a job is set aside for a more urgent one |
 | The ERP holds planned changes to each work center's people and hours, such as vacations, before they happen | Unknown | D-171 depends on it. An absence nobody has entered makes dates too early. Ask who enters planned absences, and how far ahead |
+| The ERP can keep sending a closed day or an absence for 4 weeks after it is over | Unknown | D-211. Without it, the capacity check counts hours nobody was there to work, and warns for no reason. Ask whether past changes stay in the export |

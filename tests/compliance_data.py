@@ -20,7 +20,7 @@ from shop.models import (
     RoutingStep,
     Stock,
 )
-from tests.coverage_data import day
+from tests.coverage_data import WORK_CENTER, day, enough_people
 
 REQUIRED_SCCR_A = 10_000
 REQUIRED_VOLTAGE_V = 100  # illustrative placeholder
@@ -114,8 +114,9 @@ def job(job_number="J-80", lines=(), fam=None, revision="A", drawing_revision=No
             quantity_required=Decimal(1), circuit_role=role,
         )
     if routing:
+        enough_people()
         RoutingStep.objects.create(
-            job=record, revision=revision, sequence=10, work_center="Synthetic work center",
+            job=record, revision=revision, sequence=10, work_center=WORK_CENTER,
             hours=Decimal(8),
         )
     return record

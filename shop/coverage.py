@@ -1,21 +1,21 @@
 """Supply coverage and dates (Slice 2). All data is synthetic.
 
 Allocates stock, open purchase-order lines and pending receipts to every job's bill of materials
-lines in allocation order, then works out each job's start and ship dates in working days.
-The rules are numbered in docs/slices/slice-2_spec.md; decisions D-024 to D-035.
+lines in allocation order. Each job's start and ship dates then come from the schedule, which
+gives jobs their time at the work centers in the same order (Slice 22).
+The rules are numbered in docs/slices/slice-2_spec.md and slice-22_spec.md.
 """
 
 import datetime
-import math
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import NamedTuple
 
-from django.conf import settings
 from django.db.models import Case, Prefetch, When
 
-from shop import deviations
+from shop import deviations, schedule
+from shop.capacity import Calendar, is_weekend
 from shop.models import (
     BomLine,
     Component,
@@ -76,11 +76,17 @@ class JobCoverage:
     priority: int
     promised_ship_date: datetime.date
     status: str
-    start_date: datetime.date | None
-    production_days: int | None
+    parts_date: datetime.date | None  # when every part is here
+    start_date: datetime.date | None  # the first day of work
+    production_days: int | None  # days on which the job is worked on
     ship_date: datetime.date | None
     lines: list[LineCoverage]
+    steps: list[schedule.StepDates]
     reasons: list[str]
+
+    def waits_at(self):
+        """The work centers where the job waits for others, each named once."""
+        return list(dict.fromkeys(step.work_center for step in self.steps if step.waits))
 
 
 class ShortJob(NamedTuple):
@@ -133,39 +139,42 @@ def _plain(quantity):
     return f"{quantity.normalize():f}"
 
 
-def is_working_day(date):
-    return date.weekday() < 5  # Monday to Friday; no holidays (D-026)
-
-
-def next_working_day(date):
-    while not is_working_day(date):
+def _next_weekday(date):
+    """Jobs ship Monday to Friday, even after a working Saturday (D-026)."""
+    date += datetime.timedelta(days=1)
+    while is_weekend(date):
         date += datetime.timedelta(days=1)
     return date
-
-
-def add_working_days(start, days):
-    date = start
-    for _ in range(days):
-        date = next_working_day(date + datetime.timedelta(days=1))
-    return date
-
-
-def production_days(total_hours):
-    return math.ceil(total_hours / Decimal(settings.SHOP_HOURS_PER_DAY))
 
 
 def reference(po_line):
     return f"{po_line.po_number} line {po_line.line_number}"
 
 
+class Records:
+    """Every record coverage reads, so that one answer can evaluate many trial dates (whatif.py)
+    without reading them again."""
+
+    def __init__(self, as_of):
+        self.jobs = list(_jobs())
+        self.stock = {s.part_id: s.quantity_on_hand for s in Stock.objects.all()}
+        self.po_lines = list(PurchaseOrderLine.objects.filter(quantity_open__gt=0))
+        self.updates = DeliveryUpdate.latest_applied()
+        self.pending = list(
+            Receipt.objects.filter(verification=Receipt.Verification.PENDING)
+            .select_related("po_line").order_by("received_date", "receipt_number")
+        )
+        self.calendar = Calendar.load()
+        self.progress = schedule.progress(as_of)
+
+
 class _Supply:
     """What is left to claim per part: stock, PO lines, then pending receipts (D-025, D-029)."""
 
-    def __init__(self, deliveries):
-        self.stock = {s.part_id: s.quantity_on_hand for s in Stock.objects.all()}
+    def __init__(self, records, deliveries):
+        self.stock = dict(records.stock)
         self.po_lines = defaultdict(list)
-        po_lines = list(PurchaseOrderLine.objects.filter(quantity_open__gt=0))
-        updates = DeliveryUpdate.latest_applied()
+        po_lines, updates = records.po_lines, records.updates
         for line in po_lines:  # dates here are never saved (D-104, D-109)
             update = updates.get(line.pk)
             line.arrived = bool(update and update.event == DeliveryUpdate.Event.ARRIVED)
@@ -179,10 +188,7 @@ class _Supply:
         )):
             self.po_lines[line.part_id].append([line, line.quantity_open])
         self.pending = defaultdict(list)
-        pending = Receipt.objects.filter(verification=Receipt.Verification.PENDING)
-        for receipt in pending.select_related("po_line").order_by(
-            "received_date", "receipt_number"
-        ):
+        for receipt in records.pending:
             self.pending[receipt.po_line.part_id].append([receipt, receipt.quantity_received])
 
     def claim(self, bom_line, as_of):
@@ -280,54 +286,73 @@ def _jobs():
 def _cover(job, supply, as_of, substitutions):
     bom = [line for line in job.bomline_set.all() if line.revision == job.revision]
     deviations.apply(bom, substitutions)
-    routing = [step for step in job.routingstep_set.all() if step.revision == job.revision]
     lines = [supply.claim(line, as_of) for line in bom]
 
     reasons = []
     if not bom:
         reasons.append(f"No bill of materials lines at revision {job.revision}.")
-    if not routing:
+    if not _routing(job):
         reasons.append(f"No routing at revision {job.revision}.")
-    days = production_days(sum(step.hours for step in routing)) if routing else None
-
-    start = ship = None
     statuses = {line.status for line in lines}
+    status, parts_date = Status.NEEDS_REVIEW, None
     if LineStatus.SHORT in statuses:
         status = Status.SHORT
-    elif reasons or LineStatus.NEEDS_REVIEW in statuses:
-        status = Status.NEEDS_REVIEW
-    else:
-        start = next_working_day(max(line.covered_date for line in lines))
-        ship = add_working_days(start, days)
-        status = Status.AT_RISK if ship > job.promised_ship_date else Status.ON_TIME
-
+    elif bom and LineStatus.NEEDS_REVIEW not in statuses:
+        parts_date = max(line.covered_date for line in lines)
     return JobCoverage(
         job_number=job.job_number,
         priority=job.priority,
         promised_ship_date=job.promised_ship_date,
         status=status,
-        start_date=start,
-        production_days=days,
-        ship_date=ship,
+        parts_date=parts_date,
+        start_date=None,
+        production_days=None,
+        ship_date=None,
         lines=lines,
+        steps=[],
         reasons=reasons,
     )
 
 
-def _evaluate_all(as_of, substitutions=None, deliveries=None):
+def _routing(job):
+    return [step for step in job.routingstep_set.all() if step.revision == job.revision]
+
+
+def _add_dates(result, steps, reasons):
+    """Date a job from its steps. Without them its status stays as it is: short or in review."""
+    result.reasons += reasons
+    if not steps:
+        return
+    days = {day for step in steps for day in step.days}
+    result.steps = steps
+    result.start_date, result.production_days = min(days), len(days)
+    result.ship_date = _next_weekday(max(days))
+    late = result.ship_date > result.promised_ship_date
+    result.status = Status.AT_RISK if late else Status.ON_TIME
+
+
+def _evaluate_all(as_of, substitutions=None, deliveries=None, records=None):
     """(job, coverage) for every job that claims parts, released jobs first (D-136)."""
     substitutions = deviations.approved() if substitutions is None else substitutions
-    supply = _Supply(deliveries or {})
-    return [(job, _cover(job, supply, as_of, substitutions)) for job in _jobs()]
+    records = records or Records(as_of)
+    supply = _Supply(records, deliveries or {})
+    covered = [(job, _cover(job, supply, as_of, substitutions)) for job in records.jobs]
+    planned = schedule.plan(as_of, [
+        (job.job_number, _routing(job), result.parts_date)
+        for job, result in covered
+    ], records.calendar, records.progress)
+    for job, result in covered:
+        _add_dates(result, *planned[job.job_number])
+    return covered
 
 
-def evaluate(as_of, substitutions=None, deliveries=None):
+def evaluate(as_of, substitutions=None, deliveries=None, records=None):
     """Every open job's coverage, in allocation order (D-025); released jobs claim first
     (D-136). Approved substitutes take the place of the original parts, or those of the given
     overlay (D-053). A supplier's latest delivery update
     replaces the ERP promised date (D-109), and deliveries gives some purchase-order lines, by id,
-    another date on top (D-104)."""
-    covered = _evaluate_all(as_of, substitutions, deliveries)
+    another date on top (D-104). records can be passed back in for the same substitutions."""
+    covered = _evaluate_all(as_of, substitutions, deliveries, records)
     return [result for job, result in covered if job.status == Job.Status.OPEN]
 
 

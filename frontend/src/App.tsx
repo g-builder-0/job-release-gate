@@ -16,6 +16,7 @@ import { Reviews } from "./screens/Reviews";
 import { Rules } from "./screens/Rules";
 import { Shortages } from "./screens/Shortages";
 import { SignIn } from "./screens/SignIn";
+import { WorkCenters } from "./screens/WorkCenters";
 import { homeFor, SCREENS } from "./routes";
 import { SessionProvider, useSession } from "./session";
 import { words } from "./status";
@@ -156,6 +157,7 @@ function Screens() {
       <Route path="/" element={<RequireSignIn><Home /></RequireSignIn>} />
       <Route path="/board" element={signedIn(<Board />)} />
       <Route path="/jobs/:jobNumber" element={signedIn(<JobScreen />)} />
+      <Route path="/work-centers" element={signedIn(<WorkCenters />)} />
       <Route path="/shortages" element={signedIn(<Shortages />)} />
       <Route path="/updates" element={signedIn(<DeliveryUpdates />)} />
       <Route path="/reviews" element={signedIn(<Reviews />)} />

@@ -119,16 +119,19 @@ export function nextStep({ verdict, compliance, coverage, requests, asOf, user }
       link: { to: "/rules", label: "Open Rules" },
     };
 
-  // 11. Late: the last part sets the start date, unless every part is already here.
+  // 11. Late: the last part sets the start date, unless every part is already here or the job waits
+  // for a work center.
   if (verdict.verdict === "at_risk") {
     const last = coverage.lines.reduce<Line | null>(
       (latest, line) => ((line.covered_date ?? "") > (latest?.covered_date ?? "") ? line : latest),
       null,
     );
+    const places = [...new Set(coverage.steps.filter((step) => step.waits).map((step) => step.work_center))];
+    const waits = `The job waits its turn at ${places.join(" and ")}. More people or hours there, or a higher priority, could bring the ship date forward.`;
     if (!last?.covered_date || last.covered_date <= asOf)
-      return { text: "Every part is covered now. The ship date is set by the production time." };
+      return { text: `Every part is covered now. ${places.length ? waits : "The ship date is set by the production time."}` };
     return {
-      text: `${last.part} arrives last, on ${last.covered_date}. An earlier delivery or a substitute could bring the ship date forward.`,
+      text: `${last.part} arrives last, on ${last.covered_date}. An earlier delivery or a substitute could bring the ship date forward.${places.length ? ` ${waits}` : ""}`,
       ...(canPropose && !replaced.has(last.line_number) ? { propose: last } : {}),
     };
   }

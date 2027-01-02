@@ -121,7 +121,7 @@ def test_the_contract_states_the_number_rules(contract):
 def test_the_contract_states_what_refuses_a_set(contract):
     """Slice 24 rules 1, 2, 4 and 5."""
     assert [n for n, s in contract["$defs"].items() if s["x-needs-rows"]] == [
-        "components", "jobs", "stock",
+        "components", "jobs", "stock", "capacity",
     ]
     for words in ("complete set", "nothing is imported", "no longer used"):
         assert words in contract["description"]

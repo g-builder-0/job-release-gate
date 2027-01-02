@@ -104,7 +104,10 @@ def _verdict(supply, checked, deviations_in_force, to_confirm):
         return Verdict.NEEDS_REVIEW, problems
     ship, promised = supply.ship_date.isoformat(), supply.promised_ship_date.isoformat()
     if supply.status == coverage.Status.AT_RISK:
-        return Verdict.AT_RISK, [f"Ships {ship}, after the promised {promised}."]
+        reasons = [f"Ships {ship}, after the promised {promised}."]
+        if waits := supply.waits_at():
+            reasons.append(f"It waits for other jobs at {' and '.join(waits)}.")
+        return Verdict.AT_RISK, reasons
     reasons = [f"Ships {ship}, on or before the promised {promised}, and every rule passes."]
     if deviations_in_force:
         reasons += [

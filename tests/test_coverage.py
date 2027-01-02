@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from shop.coverage import evaluate, job_coverage, shortages
-from tests.coverage_data import AS_OF, day, example_c, job, part, po_line, receipt
+from tests.coverage_data import AS_OF, capacity, day, example_c, job, part, po_line, receipt
 
 pytestmark = pytest.mark.django_db
 
@@ -239,20 +239,15 @@ def test_status_precedence():
     assert results["J-15"].status == "needs_review"
 
 
-def test_shop_hours_setting_changes_production_days(settings):
+def test_longer_days_at_the_work_center_change_production_days():
     p100 = part("P-100", stock=5)
+    capacity(hours=10)
     job("J-10", 1, day(7), [(p100, 1)], hours=(20,))
-
-    settings.SHOP_HOURS_PER_DAY = 10
 
     result = job_coverage("J-10", AS_OF)
 
     assert result.production_days == 2
     assert result.ship_date == day(6)
-
-
-def test_shop_hours_default_is_eight(settings):
-    assert settings.SHOP_HOURS_PER_DAY == 8
 
 
 # Slice 16, Examples B and C: the lead-time estimate (D-146, D-147).

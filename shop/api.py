@@ -12,7 +12,16 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from shop import compliance, coverage, delivery_updates, deviations, verdict, whatif, workflow
+from shop import (
+    compliance,
+    coverage,
+    delivery_updates,
+    deviations,
+    verdict,
+    whatif,
+    work_centers,
+    workflow,
+)
 from shop.models import AuditEvent, DeliveryUpdate, ErpImport, Job, SubstitutionRequest
 
 
@@ -67,6 +76,17 @@ class LineSerializer(serializers.Serializer):
     reasons = serializers.ListField(child=serializers.CharField())
 
 
+class StepDatesSerializer(serializers.Serializer):
+    sequence = serializers.IntegerField()
+    work_center = serializers.CharField()
+    hours = serializers.DecimalField(max_digits=12, decimal_places=2)
+    first_day = serializers.DateField()
+    last_day = serializers.DateField()
+    waits = serializers.BooleanField(
+        help_text="Starts later because other jobs are using the work center (D-169)."
+    )
+
+
 class JobCoverageSerializer(serializers.Serializer):
     job_number = serializers.CharField()
     priority = serializers.IntegerField()
@@ -79,9 +99,17 @@ class JobCoverageSerializer(serializers.Serializer):
             coverage.Status.SHORT,
         ]
     )
-    start_date = serializers.DateField(allow_null=True)
-    production_days = serializers.IntegerField(allow_null=True)
+    parts_date = serializers.DateField(
+        allow_null=True, help_text="The day every part is here, or null if that is not known."
+    )
+    start_date = serializers.DateField(allow_null=True, help_text="The first day of work.")
+    production_days = serializers.IntegerField(
+        allow_null=True, help_text="On how many days the job is worked on."
+    )
     ship_date = serializers.DateField(allow_null=True)
+    steps = StepDatesSerializer(
+        many=True, help_text="When each routing step is done; empty if the job has no ship date."
+    )
     reasons = serializers.ListField(child=serializers.CharField())
     lines = LineSerializer(many=True)
 
@@ -733,6 +761,107 @@ class RetryDeliveryUpdateView(APIView):
         except delivery_updates.Conflict as exc:
             return Response({"detail": str(exc)}, status=http.HTTP_409_CONFLICT)
         return Response(DeliveryUpdateSerializer(record).data)
+
+
+class CheckSerializer(serializers.Serializer):
+    """Hours over the last 4 weeks (D-172)."""
+
+    expected = serializers.DecimalField(max_digits=14, decimal_places=2)
+    worked = serializers.DecimalField(max_digits=14, decimal_places=2)
+    percent = serializers.DecimalField(
+        max_digits=12, decimal_places=1, allow_null=True,
+        help_text="How far the hours worked are above (or, if negative, below) the expected "
+        "ones, rounded toward zero. Null if none were expected.",
+    )
+    warning = serializers.CharField(allow_null=True)
+
+
+class WorkCenterSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    people = serializers.IntegerField(
+        allow_null=True, help_text="On the as-of date. Null if no capacity is recorded."
+    )
+    hours_per_person = serializers.DecimalField(
+        max_digits=5, decimal_places=2, allow_null=True
+    )
+    routing_check = CheckSerializer(
+        allow_null=True, help_text="Planned against real hours on the steps finished."
+    )
+    capacity_check = CheckSerializer(
+        allow_null=True, help_text="Hours people were available against hours worked."
+    )
+
+
+class AddedDaysSerializer(serializers.Serializer):
+    days = serializers.IntegerField()
+    from_date = serializers.DateField(help_text="The first of the days; they count down from it.")
+    reason = serializers.CharField()
+    set_by = serializers.CharField(source="set_by.username")
+
+
+class RunningOverSerializer(serializers.Serializer):
+    job_number = serializers.CharField(source="step.job.job_number")
+    sequence = serializers.IntegerField(source="step.sequence")
+    work_center = serializers.CharField(source="step.work_center")
+    routing_hours = serializers.DecimalField(
+        source="step.hours", max_digits=8, decimal_places=2
+    )
+    hours_worked = serializers.DecimalField(max_digits=12, decimal_places=2)
+    days_left = serializers.IntegerField(help_text="Working days the tool still allows for it.")
+    added = AddedDaysSerializer(
+        allow_null=True, help_text="What the production supervisor set, while it still counts."
+    )
+
+
+class WorkCentersResponse(serializers.Serializer):
+    as_of = serializers.DateField()
+    work_centers = WorkCenterSerializer(many=True)
+    running_over = RunningOverSerializer(
+        many=True, help_text="Steps on the floor that have used all their routing hours (D-166)."
+    )
+
+
+class WorkCentersView(APIView):
+    @extend_schema(
+        description="Each work center's people and hours, whether those numbers still match the "
+        "hours worked, and the steps that have run over (Slice 22).",
+        parameters=[AS_OF_PARAMETER],
+        responses=WorkCentersResponse,
+    )
+    def get(self, request):
+        as_of = _as_of(request)
+        centers, running_over = work_centers.work_centers(as_of)
+        return Response(WorkCentersResponse(
+            {"as_of": as_of, "work_centers": centers, "running_over": running_over}
+        ).data)
+
+
+class SetAddedDaysSerializer(serializers.Serializer):
+    job_number = serializers.CharField()
+    sequence = serializers.IntegerField()
+    days = serializers.IntegerField(help_text="Working days still needed, from the as-of date on.")
+    reason = serializers.CharField(allow_blank=True)
+
+
+class RunningOverView(APIView):
+    @extend_schema(
+        description="The production supervisor sets how many working days a step that has run "
+        "over still needs (D-168).",
+        parameters=[AS_OF_PARAMETER],
+        request=SetAddedDaysSerializer,
+        responses={201: RunningOverSerializer, 409: RefusedSerializer},
+    )
+    def post(self, request):
+        as_of = _as_of(request)
+        body = SetAddedDaysSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            row = _workflow(lambda: workflow.set_added_days(
+                request.user, as_of=as_of, **body.validated_data
+            ))
+        except workflow.Conflict as exc:
+            return _conflict(exc)
+        return Response(RunningOverSerializer(row).data, status=http.HTTP_201_CREATED)
 
 
 class LastImportResponse(serializers.Serializer):

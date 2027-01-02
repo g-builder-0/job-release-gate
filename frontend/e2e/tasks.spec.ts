@@ -186,6 +186,22 @@ test("P-1 to P-3: planner", async ({ page }) => {
   clicks.within(0);
 });
 
+test("PS-4: a production supervisor sets the days for a step that ran over (Slice 22)", async ({ page }) => {
+  await signIn(page, "production-supervisor-1", "Release board");
+  const clicks = new Clicks();
+  await clicks.click(page.getByRole("link", { name: /^Work centers/ }));
+  const step = row(page, "J-86");
+  await expect(step).toContainText("1 day, assumed");
+  await expectAccessible(page);
+  await clicks.click(step.getByRole("button", { name: "Set days for J-86 step 10" }));
+  await page.getByLabel("Working days still needed, counting today").fill("3");
+  await page.getByLabel("Reason").fill("Rework on two terminals.");
+  await expectAccessible(page);
+  await clicks.click(page.getByRole("button", { name: "Save" }));
+  await expect(step).toContainText("3 of 3 days set by production-supervisor-1 from 2027-01-04: Rework on two terminals.");
+  clicks.within(3);
+});
+
 test("RA-1: rule approver", async ({ page }) => {
   await signIn(page, "rule-approver-1", "Rules");
   const clicks = new Clicks();
@@ -231,7 +247,7 @@ test("no screen scrolls sideways at 1366 pixels wide (Slice 7 case 9)", async ({
   await signIn(page, "rule-approver-1", "Rules");
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   const links = page.getByRole("navigation", { name: "Screens" }).getByRole("link");
-  await expect(links).toHaveCount(9);
+  await expect(links).toHaveCount(10);
   for (const name of await links.locator(".nav-label").allTextContents()) {
     await links.filter({ hasText: name }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
