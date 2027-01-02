@@ -42,8 +42,12 @@ class StepDates:
     sequence: int
     work_center: str
     hours: Decimal  # still to do
-    days: list[datetime.date]  # the days it is worked on
+    spans: list[tuple]  # when it is worked on: (date, from hour, to hour)
     waits: bool  # for other jobs at the work center
+
+    @property
+    def days(self):
+        return [date for date, _, _ in self.spans]
 
     @property
     def first_day(self):
@@ -170,8 +174,7 @@ class Floor:
             self.log.append(((step.work_center, date), (start, end)))
         (first_day, start, _), (last_day, _, end) = run[0], run[-1]
         waits = (first_day, start) > self._opening(step.work_center, ready)
-        days = [date for date, _, _ in run]
-        return StepDates(step.sequence, step.work_center, hours, days, waits), (last_day, end)
+        return StepDates(step.sequence, step.work_center, hours, run, waits), (last_day, end)
 
 
 def unknown_work_centers(routing, calendar):

@@ -30,6 +30,8 @@ Four things to know first:
 - The tool gives a verdict but cannot release a job or stop a release. A person releases the job in the ERP, and nothing there shows whether they read the verdict. The import brings in the new status, not who released the job or when.
 - A released job's shortages are listed only on the Shortages and Backlog screens (D-154). If the ERP does not send `quantity_issued`, the list can show parts the job already has.
 - The Receiving screen and the delivery timeline still leave out what released jobs are waiting for.
+- If a job is released before all its parts are here, and an open purchase order covers the missing part, no screen shows that the job is waiting. It leaves the release board, and the Shortages screen lists only parts that nothing covers, even if the purchase order has no confirmed date.
+- The tool counts open purchase orders before receipts that wait for verification (D-029). If files are imported between a delivery's arrival and its verification, a job can be planned on a later purchase order for the same part and wrongly show as at risk until the receipt is verified.
 - Ship dates are only as good as the ERP's capacity numbers and routing hours. The Work centers screen warns when they drift from the hours worked (D-172), but only for the last 4 weeks, and only if the ERP sends those hours.
 - The schedule is an estimate of when work fits. It does not tell the floor what to do next, and the floor may work in another order (D-169).
 - One person works on a job at a time at a work center (D-161), and a step is not paused when people are away (D-206). Where the floor shares or pauses work, dates come out later than needed.
@@ -94,3 +96,9 @@ Four things to know first:
 - The GitHub checks report a result but do not block a merge: `main` has no branch protection.
 - The git rules in `.claude/settings.json` apply only to Claude Code. They do not protect `main` on GitHub.
 - The demo data for the walk-through is built from the Slice 3 and 4 worked examples; it is not the shop's seed data.
+
+## Simulated ERP
+
+- It shows that the tool's forecast agrees with a shop that follows the tool's own plan. It does not show that a real shop works that way.
+- It releases a job only when the verdict is ready or ready with deviations (D-216, D-218), so a job that is at risk is never built unless a test releases it.
+- It does not create new jobs or purchase orders, reschedule a late delivery, send approved substitutions back (D-061) or invent random problems (D-217).

@@ -369,6 +369,18 @@ def evaluate(as_of, substitutions=None, deliveries=None, records=None, unfixed=N
     return [result for job, result in covered if job.status == Job.Status.OPEN]
 
 
+def work_on(day):
+    """The work planned for released jobs on that day, in the order it starts: (job number, step
+    number, hours)."""
+    found = [
+        (start, job.job_number, step.sequence, end - start)
+        for job, result in _evaluate_all(day) if job.status == Job.Status.RELEASED
+        for step in result.steps
+        for date, start, end in step.spans if date == day
+    ]
+    return [(number, sequence, hours) for _, number, sequence, hours in sorted(found)]
+
+
 def job_coverage(job_number, as_of):
     """One job's coverage. Every job ahead of it claims first, so the whole order is evaluated."""
     for result in evaluate(as_of):
