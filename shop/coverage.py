@@ -340,28 +340,32 @@ def _add_dates(result, steps, reasons):
     result.status = Status.AT_RISK if late else Status.ON_TIME
 
 
-def _evaluate_all(as_of, substitutions=None, deliveries=None, records=None):
+def _evaluate_all(as_of, substitutions=None, deliveries=None, records=None, unfixed=None):
     """(job, coverage) for every job that claims parts, released jobs first (D-136)."""
+    from shop import compliance  # it reads this module's results, so it is imported late
+
     substitutions = deviations.approved() if substitutions is None else substitutions
+    unfixed = compliance.unfixed(substitutions) if unfixed is None else unfixed
     records = records or Records(as_of)
     supply = _Supply(records, deliveries or {})
     covered = [(job, _cover(job, supply, as_of, substitutions)) for job in records.jobs]
     planned = schedule.plan(as_of, [
         (job.job_number, _routing(job), result.parts_date)
         for job, result in covered
-    ], records.calendar, records.progress)
+    ], records.calendar, records.progress, unfixed)
     for job, result in covered:
         _add_dates(result, *planned[job.job_number])
     return covered
 
 
-def evaluate(as_of, substitutions=None, deliveries=None, records=None):
+def evaluate(as_of, substitutions=None, deliveries=None, records=None, unfixed=None):
     """Every open job's coverage, in allocation order (D-025); released jobs claim first
     (D-136). Approved substitutes take the place of the original parts, or those of the given
     overlay (D-053). A supplier's latest delivery update
     replaces the ERP promised date (D-109), and deliveries gives some purchase-order lines, by id,
-    another date on top (D-104). records can be passed back in for the same substitutions."""
-    covered = _evaluate_all(as_of, substitutions, deliveries, records)
+    another date on top (D-104). records can be passed back in for the same substitutions.
+    unfixed names the jobs with an unfixed compliance problem, if the caller already knows."""
+    covered = _evaluate_all(as_of, substitutions, deliveries, records, unfixed)
     return [result for job, result in covered if job.status == Job.Status.OPEN]
 
 

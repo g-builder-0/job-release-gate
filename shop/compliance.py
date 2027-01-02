@@ -144,7 +144,7 @@ class _Job:
     bom: list[BomLine]
     has_routing: bool
     has_design_revision: bool
-    coverage: coverage.JobCoverage
+    coverage: coverage.JobCoverage | None  # only R-06 reads it
     originals: dict = dataclasses.field(default_factory=dict)  # line id -> replaced part
 
     @property
@@ -264,12 +264,12 @@ def envelope(j):
 
 
 def verified_receipts(j):
-    lines = {line.line_number: line for line in j.coverage.lines}
+    lines = {line.line_number: line.sources for line in j.coverage.lines} if j.coverage else {}
     reasons = [
         f"Line {bom.line_number} ({bom.part.part_number}) relies on receipt {source.reference}, "
         "which is still waiting on verification."
         for bom in j.power
-        for source in lines[bom.line_number].sources
+        for source in lines.get(bom.line_number, [])
         if source.kind == coverage.SourceKind.PENDING_RECEIPT
     ]
     if reasons:
@@ -462,11 +462,11 @@ def _jobs():
     )
 
 
-def _check(job, job_coverage, rules, substitutions):
+def _read(job, substitutions, job_coverage=None):
     revision = job.revision
     bom = [line for line in job.bomline_set.all() if line.revision == revision]
     originals = deviations.apply(bom, substitutions)
-    j = _Job(
+    return _Job(
         job=job,
         power=[line for line in bom if line.circuit_role == BomLine.CircuitRole.POWER],
         bom=bom,
@@ -475,6 +475,29 @@ def _check(job, job_coverage, rules, substitutions):
         coverage=job_coverage,
         originals=originals,
     )
+
+
+def unfixed(substitutions=None, rules=None, settled_line=None):
+    """The open jobs with a compliance problem that nobody has fixed: a rule fails or needs a
+    review, or an engineer must confirm the ERP's part (D-173). They cannot be released, so they
+    get no place in the forecast (D-224). Where the parts come from is not known yet, but a job
+    that relies on an unverified receipt (R-06) has no dates, so it takes no time anyway.
+    settled_line is the id of a line to treat as if an engineer had settled its part."""
+    rules = load_rules() if rules is None else rules
+    substitutions = deviations.approved() if substitutions is None else substitutions
+    found = {
+        request.bom_line.job.job_number for request in deviations.to_confirm()
+        if request.bom_line_id != settled_line
+    }
+    for job in _jobs():
+        j = _read(job, substitutions)
+        if _overall([_apply(rule, j) for rule in rules]) != Result.PASS:
+            found.add(job.job_number)
+    return found
+
+
+def _check(job, job_coverage, rules, substitutions):
+    j = _read(job, substitutions, job_coverage)
     results = [_apply(rule, j) for rule in rules]
     return JobCompliance(
         job_number=job.job_number,
@@ -492,7 +515,9 @@ def evaluate(as_of, rules=None, substitutions=None):
     substitutes take the place of the original parts, or those of the given overlay (D-053)."""
     rules = load_rules() if rules is None else rules
     substitutions = deviations.approved() if substitutions is None else substitutions
-    covered = {c.job_number: c for c in coverage.evaluate(as_of, substitutions)}
+    covered = {  # the rules read where the parts come from, not the dates
+        c.job_number: c for c in coverage.evaluate(as_of, substitutions, unfixed=frozenset())
+    }
     return [_check(job, covered[job.job_number], rules, substitutions) for job in _jobs()]
 
 

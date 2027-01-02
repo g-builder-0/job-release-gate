@@ -124,7 +124,11 @@ def evaluate(as_of, substitutions=None, rules=None, deliveries=None, settled_lin
     the given overlay. deliveries gives some purchase-order lines another date (D-104).
     settled_line is the id of a line to treat as if an engineer had settled its part."""
     substitutions = deviations.approved() if substitutions is None else substitutions
-    supply = {c.job_number: c for c in coverage.evaluate(as_of, substitutions, deliveries)}
+    unfixed = compliance.unfixed(substitutions, rules, settled_line)
+    supply = {
+        c.job_number: c
+        for c in coverage.evaluate(as_of, substitutions, deliveries, unfixed=unfixed)
+    }
     by_job = _deviations(substitutions)
     to_confirm = defaultdict(list)
     for request in deviations.to_confirm():

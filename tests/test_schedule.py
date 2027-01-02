@@ -330,5 +330,5 @@ def test_queries_do_not_grow_with_jobs(stocked, django_assert_max_num_queries):
     capacity("Wiring", 3)
     for number in range(30):
         wiring(f"J-{number}", number, 8, stocked)
-    with django_assert_max_num_queries(12):
+    with django_assert_max_num_queries(17):  # 5 of them check compliance (Slice 28)
         coverage.evaluate(AS_OF)

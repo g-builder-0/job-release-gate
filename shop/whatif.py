@@ -9,7 +9,7 @@ import datetime
 
 from django.db import transaction
 
-from shop import coverage, deviations, verdict
+from shop import compliance, coverage, deviations, verdict
 from shop.models import DeliveryUpdate, PurchaseOrderLine
 
 LAST_DAY = datetime.timedelta(days=366)
@@ -46,9 +46,10 @@ def risks(as_of):
     between, because another job's work moved into its time, is left to the what-if (D-207).
     """
     substitutions, records = deviations.approved(), coverage.Records(as_of)
+    unfixed = compliance.unfixed(substitutions)
 
     def late(line, date):
-        jobs = coverage.evaluate(as_of, substitutions, {line.pk: date}, records)
+        jobs = coverage.evaluate(as_of, substitutions, {line.pk: date}, records, unfixed)
         return {job.job_number: job for job in jobs if job.status == coverage.Status.AT_RISK}
 
     updates = DeliveryUpdate.latest_applied()

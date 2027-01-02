@@ -1284,6 +1284,9 @@ components:
           type: string
           format: date
           nullable: true
+          description: The earliest ship date. For a job with an unfixed compliance
+            problem, the date it would have if the problem were fixed today; no work-center
+            time is set aside for it.
         steps:
           type: array
           items:

@@ -1,7 +1,7 @@
 // Slice 9 case 5: every row of the spec's next-step table. All data is synthetic.
 import type { JobCompliance, Line, Role, Substitution } from "../api/types";
 import { coverage, verdict } from "../test/data";
-import { nextStep, type Facts } from "./nextStep";
+import { nextStep, productionCaption, type Facts } from "./nextStep";
 
 type Result = JobCompliance["results"][number];
 type Problem = JobCompliance["part_problems"][number];
@@ -180,6 +180,18 @@ test("row 12: a ready job can start, and the floor hears about a substitute", ()
   const deviations = [{ substitution_id: 1, line_number: 1, original_part: "CB-16", substitute: "CB-25", approved_by: "e", reason: "r" }];
   expect(nextStep(facts({ verdict: verdict("J-1", "ready_with_deviations", { deviations }) }))?.text).toBe(
     "This job can start production. Tell the floor that CB-25 replaces CB-16: the ERP still lists the original.",
+  );
+});
+
+test.each(["blocked", "needs_review"] as const)("a %s job's production dates are only what a fix today would give", (status) => {
+  expect(productionCaption(status)).toBe(
+    "When each step would be done if this job's problem were fixed today. Until it is fixed, no work-center time is set aside for the job.",
+  );
+});
+
+test.each(["ready", "ready_with_deviations", "at_risk"] as const)("a %s job's production dates are its place in the forecast", (status) => {
+  expect(productionCaption(status)).toBe(
+    "When each step is done, allowing for more urgent jobs. Estimates, not instructions to the floor.",
   );
 });
 

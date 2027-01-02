@@ -111,7 +111,11 @@ class JobCoverageSerializer(serializers.Serializer):
     production_days = serializers.IntegerField(
         allow_null=True, help_text="On how many days the job is worked on."
     )
-    ship_date = serializers.DateField(allow_null=True)
+    ship_date = serializers.DateField(
+        allow_null=True,
+        help_text="The earliest ship date. For a job with an unfixed compliance problem, the date "
+        "it would have if the problem were fixed today; no work-center time is set aside for it.",
+    )
     steps = StepDatesSerializer(
         many=True, help_text="When each routing step is done; empty if the job has no ship date."
     )

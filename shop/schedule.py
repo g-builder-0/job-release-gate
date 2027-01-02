@@ -188,12 +188,13 @@ def unknown_work_centers(routing, calendar):
     ]
 
 
-def plan(as_of, jobs, calendar, states):
+def plan(as_of, jobs, calendar, states, unfixed=frozenset()):
     """{job number: (its steps' dates, reasons it has no date)}. jobs: (job number, routing,
     the day its parts can be used or None), in allocation order. states: progress(as_of).
 
     A step that has started carries on first, whoever else is waiting (D-170). Apart from that, a
-    job with no parts date takes no time (D-202).
+    job with no parts date takes no time (D-202). Nor does a job in unfixed, whose compliance
+    problem nobody has fixed: its dates say when it would be done if it were fixed today (D-224).
     """
     floor = Floor(as_of, calendar)
     today = (as_of, ZERO)
@@ -230,6 +231,8 @@ def plan(as_of, jobs, calendar, states):
             reasons.append(str(exc))
             continue
         planned[job_number] = steps, reasons
+        if job_number in unfixed:
+            floor.undo(mark)
     return planned
 
 
